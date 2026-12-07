@@ -146,7 +146,7 @@ Como as partes deste repositório se encaixam: quem o usa, o que contém e de qu
 | Um nó que fica sem memória ou bloqueia | um guarda vigia as tarefas e a memória interna e reinicia sem formar um ciclo; um portão à porta do painel quando falta memória |
 | Alguém com o nó nas mãos | manter BOOT oito segundos nos primeiros trinta depois de ligar apaga as definições e os utilizadores (o acesso físico é um reinício por desenho) |
 
-**O que não é defendido:** o nó ainda não tem entrada de paragem de emergência e só vê os fins de curso pelos LED; a atualização não está assinada (a atualização a partir do GitHub verifica o SHA-256 que a versão publica, por HTTPS, e só quando um administrador o pede; falta ainda uma chave de assinatura); o certificado próprio do painel HTTPS faz o navegador avisar; nada correu numa placa e não houve revisão independente. Comunique uma vulnerabilidade em privado (ver [SECURITY.md](SECURITY.md)).
+**O que não é defendido:** o nó ainda não tem entrada de paragem de emergência e só vê os fins de curso pelos LED; o carregamento de um ficheiro de firmware no painel não é verificado contra a assinatura das versões (a atualização a partir do GitHub é: impressão e assinatura da chave das versões EH3D); a ligação de comando não é cifrada (o token é provado, nunca enviado, e cada ordem é selada com um contador); o certificado próprio do painel HTTPS faz o navegador avisar; nada correu numa placa e não houve revisão independente. Comunique uma vulnerabilidade em privado (ver [SECURITY.md](SECURITY.md)).
 
 ## 🔌 Interfaces
 
@@ -280,7 +280,7 @@ EH3D-NODE-BUNGARD/
 * Gravar uma imagem em cada placa, fazer a primeira configuração e verificar a ligação com a biblioteca Rust.
 * Desenhar e construir a placa de suporte e ligar um variador de fuso e uma máquina.
 * Acrescentar a entrada de botão para uma paragem física.
-* Assinar as versões e verificar a assinatura na atualização a partir do GitHub.
+* Dar a prova do token no programa que comanda o nó, para que o token em claro deixe de ser aceite.
 
 ## 🌍 Idiomas
 

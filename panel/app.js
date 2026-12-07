@@ -130,7 +130,7 @@ function setValue(store, path, value) {
 // What the node is sent. The machine's settings go as they are read; the network's go as the parts the panel edits, so nothing else is overwritten.
 function machineBody() {
   const m = S.machine;
-  const link = { port: m.link.port, allow_open: m.link.allow_open, idle_ms: m.link.idle_ms, hello_timeout_ms: m.link.hello_timeout_ms, max_bad_hellos: m.link.max_bad_hellos, queue_bytes: m.link.queue_bytes, finish_on_loss: m.link.finish_on_loss, max_drain_s: m.link.max_drain_s };
+  const link = { port: m.link.port, allow_open: m.link.allow_open, allow_plain_token: m.link.allow_plain_token, idle_ms: m.link.idle_ms, hello_timeout_ms: m.link.hello_timeout_ms, max_bad_hellos: m.link.max_bad_hellos, queue_bytes: m.link.queue_bytes, finish_on_loss: m.link.finish_on_loss, max_drain_s: m.link.max_drain_s };
   if (S.token.state === "set") link.token = S.token.value;
   if (S.token.state === "clear") link.clear_token = true;
   return { link, uart: Object.assign({}, m.uart), lamps: Object.assign({}, m.lamps), spindle: Object.assign({}, m.spindle) };
@@ -576,6 +576,8 @@ function machinePage() {
         tokenField(),
         field("fAllowOpen", "machine", "link.allow_open", { type: "checkbox", rerender: true, hint: t("fAllowOpenHint") }),
         m.link.allow_open ? note(t("allowOpenWarn"), "bad") : null,
+        field("fAllowPlain", "machine", "link.allow_plain_token", { type: "checkbox", rerender: true, hint: t("fAllowPlainHint") }),
+        m.link.allow_plain_token ? note(t("allowPlainWarn"), "bad") : null,
         !m.link.allow_open && !m.link.token_set && S.token.state !== "set" ? note(t("noTokenNote"), "info") : null),
       card(t("mUart"), el("p", { class: "muted" }, t("mUartIntro")),
         el("div", { class: "row" }, pinField("fTx", "uart.tx", "17", false), pinField("fRx", "uart.rx", "18", true, t("fRxHint")), pinField("fDtr", "uart.dtr", "15", false)),

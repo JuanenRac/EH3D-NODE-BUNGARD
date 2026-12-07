@@ -146,7 +146,7 @@ Come si incastrano le parti di questo repository: chi lo usa, che cosa contiene 
 | Un nodo che finisce la memoria o si blocca | un guardiano osserva i task e la memoria interna e riavvia senza creare un ciclo; un cancello alla porta del pannello quando la memoria scarseggia |
 | Qualcuno ha il nodo tra le mani | tenere premuto BOOT otto secondi nei primi trenta dopo l'accensione cancella impostazioni e utenti (l'accesso fisico è un reset per progetto) |
 
-**Ciò che non è difeso:** il nodo non ha ancora un ingresso di arresto di emergenza e non vede i finecorsa se non tramite i LED; l'aggiornamento non è firmato (l'aggiornamento da GitHub controlla lo SHA-256 che la versione pubblica, via HTTPS, e solo quando un amministratore lo chiede; manca ancora una chiave di firma); il certificato autoprodotto del pannello HTTPS fa avvisare il browser; nulla è stato eseguito su una scheda e non c'è stata una revisione indipendente. Segnala una vulnerabilità in privato (vedi [SECURITY.md](SECURITY.md)).
+**Ciò che non è difeso:** il nodo non ha ancora un ingresso di arresto di emergenza e non vede i finecorsa se non tramite i LED; il caricamento di un file di firmware nel pannello non è verificato contro la firma delle versioni (l'aggiornamento da GitHub sì: impronta e firma della chiave delle versioni EH3D); il collegamento di comando non è cifrato (il token è dimostrato, mai inviato, e ogni ordine è sigillato con un contatore); il certificato autoprodotto del pannello HTTPS fa avvisare il browser; nulla è stato eseguito su una scheda e non c'è stata una revisione indipendente. Segnala una vulnerabilità in privato (vedi [SECURITY.md](SECURITY.md)).
 
 ## 🔌 Interfacce
 
@@ -280,7 +280,7 @@ EH3D-NODE-BUNGARD/
 * Scrivere un'immagine su ciascuna scheda, fare la prima configurazione e verificare il collegamento con la libreria Rust.
 * Disegnare e costruire la scheda portante e collegare un variatore del mandrino e una macchina.
 * Aggiungere l'ingresso a pulsante per uno stop fisico.
-* Firmare le versioni e controllare la firma nell'aggiornamento da GitHub.
+* Dare la prova del token nel programma che pilota il nodo, così il token in chiaro non viene più accettato.
 
 ## 🌍 Lingue
 

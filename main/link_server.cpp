@@ -21,6 +21,7 @@ extern "C" {
 }
 
 #include "central_uart.hpp"
+#include "entropy.hpp"
 #include "core/frame.hpp"
 #include "core/send_loop.hpp"
 #include "core/drain.hpp"
@@ -149,6 +150,7 @@ void serve(int fd) {
     if (stored) {
       settings.token = stored->machine.link.token;
       settings.allow_open = stored->machine.link.allow_open;
+      settings.allow_plain_token = stored->machine.link.allow_plain_token;
       settings.idle_ms = static_cast<std::uint32_t>(stored->machine.link.idle_ms);
       settings.hello_timeout_ms = static_cast<std::uint32_t>(stored->machine.link.hello_timeout_ms);
       settings.max_bad_hellos = static_cast<std::uint32_t>(stored->machine.link.max_bad_hellos);
@@ -161,6 +163,12 @@ void serve(int fd) {
   settings.max_rpm = spindle_max_rpm();   // the output was set up for this top speed when the node started
   settings.draining = g_drain.active();    // a node that is still finishing a job of an earlier connection takes nothing new
   bungard::Session session(settings, make_info(), hw);
+  // a new nonce for every connection: the program proves the token with it (HelloMac), so neither the token nor an old greeting is of use to whoever listens
+  {
+    bungard::link_auth::Nonce nonce{};
+    random_bytes(nonce.data(), nonce.size());
+    session.challenge(nonce);
+  }
   static bungard::Decoder decoder;  // 4 KB: not on the stack; one client at a time
   decoder.reset();
   static bungard::Frame frame;  // 2 KB: not on the stack

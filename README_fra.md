@@ -146,7 +146,7 @@ Comment les parties de ce dépôt s'articulent : qui l'utilise, ce qu'il contien
 | Un nœud qui manque de mémoire ou se bloque | un gardien surveille les tâches et la mémoire interne et redémarre sans former de boucle ; une porte à l'entrée du panneau quand la mémoire manque |
 | Quelqu'un qui a le nœud entre les mains | maintenir BOOT huit secondes dans les trente premières après la mise sous tension efface les réglages et les utilisateurs (l'accès physique est une réinitialisation par conception) |
 
-**Ce qui n'est pas défendu :** le nœud n'a pas encore d'entrée d'arrêt d'urgence et ne voit les fins de course que par les voyants ; la mise à jour n'est pas signée (la mise à jour depuis GitHub vérifie le SHA-256 que la version publie, en HTTPS, et seulement quand un administrateur le demande ; une clé de signature manque encore) ; le certificat fait maison du panneau HTTPS fait avertir un navigateur ; rien n'a tourné sur une carte et il n'y a pas eu de revue indépendante. Signale une vulnérabilité en privé (voir [SECURITY.md](SECURITY.md)).
+**Ce qui n'est pas défendu :** le nœud n'a pas encore d'entrée d'arrêt d'urgence et ne voit les fins de course que par les voyants ; le téléversement d'un fichier de firmware dans le panneau n'est pas vérifié contre la signature des versions (la mise à jour depuis GitHub l'est : empreinte et signature de la clé des versions EH3D) ; la liaison de commande n'est pas chiffrée (le jeton est prouvé, jamais envoyé, et chaque ordre est scellé avec un compteur) ; le certificat fait maison du panneau HTTPS fait avertir un navigateur ; rien n'a tourné sur une carte et il n'y a pas eu de revue indépendante. Signale une vulnérabilité en privé (voir [SECURITY.md](SECURITY.md)).
 
 ## 🔌 Interfaces
 
@@ -280,7 +280,7 @@ EH3D-NODE-BUNGARD/
 * Flasher une image sur chaque carte, faire la première mise en service et vérifier le lien avec la bibliothèque Rust.
 * Dessiner et construire la carte porteuse, et brancher un variateur de broche et une machine.
 * Ajouter l'entrée de bouton-poussoir pour un arrêt physique.
-* Signer les versions et vérifier la signature dans la mise à jour depuis GitHub.
+* Donner la preuve du jeton dans le programme qui pilote le nœud, pour ne plus accepter du tout le jeton en clair.
 
 ## 🌍 Langues
 

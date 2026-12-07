@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- **The token never travels on the control link (security):** the node sends a challenge with a new nonce when a program connects, the program proves the token with an HMAC of it (`HelloMac`), and every later frame comes sealed with a key of that session and a counter (`Sealed`); a frame with a wrong tag, an old counter or a skipped one is refused and the connection closed. A Hello with the token in the clear is refused while a token is set, unless the new setting `machine.link.allow_plain_token` is on (off by default, with a warning in the panel), for a program that cannot give the proof yet. Tested on a computer with known answers made by another implementation; not tried on a board.
+- **The update from GitHub checks the signature of the releases (security):** besides the SHA-256, the image must carry its `<image>.sig`, an OpenSSH signature by the key of the EH3D releases, which the node checks while nothing is set to boot yet; a release without it, or signed by another key or over other bytes, is refused with a message in the panel. The upload of a file in the panel is not checked against it. Tested on a computer against a signature made by `ssh-keygen`; not tried on a board.
+- **The run lines of the spindle never pass through "run" while the node starts (safety):** the inactive level is written before each pin becomes an output, which matters with `spindle.outputs_active_low`; a check of the source keeps it so, and the wiring page asks for a resistor that holds each line off between the reset and that moment. Not tried on a board.
+- **The launchers wait before they close without python:** `build.bat` and `test.bat` pause at the end when the pretty runner cannot start, and `build.sh` and `test.sh` wait for Enter in a terminal; `NOPAUSE=1` skips the wait. A `.gitattributes` keeps the line ends and Dependabot keeps the pinned actions up to date.
+
 ## [0.1.2] - Third-party notices - firmware not tested on hardware
 
 - **Third-party notices:** `docs/THIRD_PARTY_NOTICES` holds the licences and copyright notices of ESP-IDF, of the third-party code inside it and of the components the firmware is built with, made by `tools/third_party_notices.py` from the build of every board. The CI fails when a declared dependency is not listed.

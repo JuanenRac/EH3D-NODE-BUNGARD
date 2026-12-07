@@ -18,7 +18,7 @@ constexpr std::size_t kMaxFrameBytes = kHeaderBytes + kMaxPayload + 2;
 
 enum class Type : std::uint8_t {
   // program -> node
-  Hello = 0x01,  // payload: the access token (text); must be the first frame
+  Hello = 0x01,  // payload: the access token (text); must be the first frame. Refused while a token is set unless machine.link.allow_plain_token is on: use HelloMac
   Arm = 0x02,    // the operator allows the machine to be moved
   Disarm = 0x03,
   Dtr = 0x04,    // payload: 1 byte, 0 = DTR off, otherwise on
@@ -26,6 +26,8 @@ enum class Type : std::uint8_t {
   Abort = 0x06,  // empty the queue, switch the drivers off, disarm
   Ping = 0x07,   // keeps an armed session alive
   StopOnHome = 0x09,  // payload: 1 byte, the axes to watch (bit 0 X, bit 1 Y, bit 2 Z; 0 cancels). When the HOME lamp of one of them lights, the node empties its queue
+  HelloMac = 0x0A,  // payload: HMAC-SHA256(token, "eh3d-bungard-hello" | the nonce of the Challenge), 32 bytes (core/link_auth.hpp); the token itself never travels
+  Sealed = 0x0B,    // payload: counter (u32 LE, from 1) | type | payload | tag (16 bytes): every frame after a HelloMac comes this way (core/link_auth.hpp)
   Spindle = 0x08,  // payload: speed in rpm (u16 LE), optionally 1 byte direction (0 forward, 1 reverse; left out: the last one) and 1 byte of flags (bit 0: at the end of the queue, not now); 0 rpm stops it
   // node -> program
   Info = 0x81,    // payload: major, minor, patch (3 bytes), baud (u32 LE), queue capacity (u32 LE)
@@ -33,6 +35,7 @@ enum class Type : std::uint8_t {
   Rx = 0x83,      // payload: bytes the control unit sent
   Error = 0x84,   // payload: 1 byte, see Error below
   HomeSeen = 0x85,  // payload: 1 byte, the lamps (see Status) when a StopOnHome made the node empty its queue
+  Challenge = 0x86,  // payload: the nonce of this connection (16 bytes), sent as soon as the program connects
 };
 
 enum class Error : std::uint8_t {
@@ -47,6 +50,9 @@ enum class Error : std::uint8_t {
   SpindleDirection = 9,  // the direction cannot change while the spindle turns: stop it first
   SpindleSettling = 10,  // the spindle was stopped too recently to turn the other way
   Draining = 11,         // the node is finishing the job it holds and takes nothing new: wait, or send Abort
+  PlainRefused = 12,     // a Hello with the token in the clear, while the node asks for the proof (HelloMac)
+  BadSeal = 13,          // a sealed frame with a wrong tag or counter: the connection is closed
+  NotSealed = 14,        // a frame in the clear in a session opened with HelloMac
 };
 
 inline std::uint16_t crc16(const std::uint8_t* data, std::size_t n, std::uint16_t crc = 0xFFFF) {

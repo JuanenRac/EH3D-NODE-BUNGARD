@@ -146,7 +146,7 @@ How the parts of this repository fit together: who uses it, what it holds and wh
 | A node that runs out of memory or hangs | a guard watches the tasks and the internal memory and restarts without making a loop; a gate at the door of the panel when memory is short |
 | Someone with the node in their hands | holding BOOT for eight seconds in the first thirty after power-up erases the settings and the users (physical access is a reset by design) |
 
-**What is not defended:** the node has no emergency-stop input yet and does not see the limit switches except through the lamps; the update is not signed (the update from GitHub checks the SHA-256 that the release publishes, over HTTPS, and only when an administrator asks for it; a signing key is still missing); the self-made certificate of the HTTPS panel makes a browser warn; nothing has run on a board, and there has been no independent review. Report a vulnerability privately (see [SECURITY.md](SECURITY.md)).
+**What is not defended:** the node has no emergency-stop input yet and does not see the limit switches except through the lamps; the upload of a firmware file in the panel is not checked against the signature of the releases (the update from GitHub is: hash and signature of the key of the EH3D releases); the control link is not encrypted (the token is proved, never sent, and every order is sealed with a counter); the self-made certificate of the HTTPS panel makes a browser warn; nothing has run on a board, and there has been no independent review. Report a vulnerability privately (see [SECURITY.md](SECURITY.md)).
 
 ## 🔌 Interfaces
 
@@ -280,7 +280,7 @@ EH3D-NODE-BUNGARD/
 * Flash an image to each board, do the first set-up and check the link against the Rust library.
 * Draw and build the carrier board, and connect a spindle drive and a machine.
 * Add the push-button input for a physical stop.
-* Sign the releases and check the signature in the update from GitHub.
+* Give the proof of the token in the program that drives the node, so the token in the clear is no longer accepted at all.
 
 ## 🌍 Languages
 

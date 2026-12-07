@@ -23,9 +23,11 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "mbedtls/sha256.h"
+#include "mbedtls/sha512.h"
 
 #include "core/json.hpp"
 #include "core/release_assets.hpp"
+#include "core/release_sig.hpp"
 #include "core/semver.hpp"
 #include "node_guard.hpp"
 
@@ -151,8 +153,10 @@ CheckResult check(const char* repo, const char* image, const char* board_id) {
   const release::Picked picked = release::pick(document.get("assets"), image, board_id);
   result.asset_url = picked.image_url;
   const std::string checksum_url = picked.checksum_url;
+  const std::string signature_url = picked.signature_url;
   // Everything this node will download comes out of the release's JSON; it is used only if it is a file of this repository's own releases.
-  if ((!result.asset_url.empty() && !release::is_official_url(result.asset_url, repo)) || (!checksum_url.empty() && !release::is_official_url(checksum_url, repo))) {
+  if ((!result.asset_url.empty() && !release::is_official_url(result.asset_url, repo)) || (!checksum_url.empty() && !release::is_official_url(checksum_url, repo)) ||
+      (!signature_url.empty() && !release::is_official_url(signature_url, repo))) {
     result.asset_url.clear();
     result.error = "bad_url";
     return result;
@@ -171,6 +175,10 @@ CheckResult check(const char* repo, const char* image, const char* board_id) {
     if (!get_bounded(checksum_url, nullptr, text, problem)) { ESP_LOGW(kTag, "the checksum of the release could not be read: %s", problem.c_str()); result.error = release::fetch_error(problem); return result; }
     result.sha256 = parse_sha256(text);
     if (result.sha256.empty()) { result.error = "no_checksum"; return result; }
+    // and only with the signature of the key of the releases: the hash alone says the download is whole, not who made it
+    if (signature_url.empty()) { result.error = "no_signature"; return result; }
+    if (!get_bounded(signature_url, nullptr, result.signature, problem)) { ESP_LOGW(kTag, "the signature of the release could not be read: %s", problem.c_str()); result.error = release::fetch_error(problem); return result; }
+    if (result.signature.size() > release_sig::kMaxSignatureText) { result.error = "bad_signature_file"; return result; }
   }
   result.ok = true;
   result.update_available = newer;
@@ -184,6 +192,7 @@ InstallResult install(const char* repo, const CheckResult& offer) {
   if (asset_url.empty()) { result.error = "no_asset"; return result; }
   if (!release::is_official_url(asset_url, repo)) { result.error = "bad_url"; return result; }
   if (expected_sha256.size() != 64) { result.error = "no_checksum"; return result; }
+  if (offer.signature.empty()) { result.error = "no_signature"; return result; }
   if (g_installing.exchange(true)) { result.error = "ota_busy"; return result; }
   struct Done { ~Done() { g_installing = false; } } done;
   esp_http_client_config_t config{};
@@ -218,9 +227,12 @@ InstallResult install(const char* repo, const CheckResult& offer) {
   mbedtls_sha256_context sha;
   mbedtls_sha256_init(&sha);
   mbedtls_sha256_starts(&sha, 0);
+  mbedtls_sha512_context sha512;   // what the signature of the release covers (ssh-keygen hashes with SHA-512)
+  mbedtls_sha512_init(&sha512);
+  mbedtls_sha512_starts(&sha512, 0);
   constexpr std::size_t kChunk = 2048;
   std::unique_ptr<std::uint8_t[]> buffer(new (std::nothrow) std::uint8_t[kChunk]);
-  if (!buffer) { result.error = "no_memory"; esp_ota_abort(handle); mbedtls_sha256_free(&sha); esp_http_client_close(client); esp_http_client_cleanup(client); return result; }
+  if (!buffer) { result.error = "no_memory"; esp_ota_abort(handle); mbedtls_sha256_free(&sha); mbedtls_sha512_free(&sha512); esp_http_client_close(client); esp_http_client_cleanup(client); return result; }
   std::uint8_t* const chunk = buffer.get();
   std::size_t got = 0;
   bool first = true, failed = false;
@@ -234,21 +246,33 @@ InstallResult install(const char* repo, const CheckResult& offer) {
     }
     if (esp_ota_write(handle, chunk, static_cast<std::size_t>(n)) != ESP_OK) { result.error = "ota_write"; failed = true; break; }
     mbedtls_sha256_update(&sha, chunk, static_cast<std::size_t>(n));
+    mbedtls_sha512_update(&sha512, chunk, static_cast<std::size_t>(n));
     got += static_cast<std::size_t>(n);
     { std::lock_guard<std::mutex> guard(g_lock); g_progress.got = got; }
   }
   esp_http_client_close(client);
   esp_http_client_cleanup(client);
-  if (failed) { esp_ota_abort(handle); mbedtls_sha256_free(&sha); return result; }
+  if (failed) { esp_ota_abort(handle); mbedtls_sha256_free(&sha); mbedtls_sha512_free(&sha512); return result; }
   { std::lock_guard<std::mutex> guard(g_lock); g_progress.state = "verifying"; }
   std::uint8_t digest[32];
   mbedtls_sha256_finish(&sha, digest);
   mbedtls_sha256_free(&sha);
+  std::uint8_t digest512[64];
+  mbedtls_sha512_finish(&sha512, digest512);
+  mbedtls_sha512_free(&sha512);
   if (to_hex(digest, sizeof digest) != expected_sha256) {
     // What arrived is not what the release published: the slot is left as it was and nothing is set to boot.
     esp_ota_abort(handle);
     ESP_LOGE(kTag, "the downloaded image does not match the hash of the release: refused");
     result.error = "checksum_mismatch";
+    return result;
+  }
+  // the signature of the key of the releases over the image: without it nothing is set to boot, whatever the release on GitHub says
+  const release_sig::Verdict verdict = release_sig::check(offer.signature, digest512, digest);
+  if (verdict != release_sig::Verdict::Good) {
+    esp_ota_abort(handle);
+    ESP_LOGE(kTag, "the downloaded image is not signed by the key of the releases: refused");
+    result.error = release_sig::error_code(verdict);
     return result;
   }
   if (esp_ota_end(handle) != ESP_OK) { result.error = "image_invalid"; return result; }

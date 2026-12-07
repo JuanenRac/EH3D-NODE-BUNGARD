@@ -1,10 +1,12 @@
 // EH3D-NODE-BUNGARD - host tests of the update from GitHub: which file of a release is this board's image, which addresses may be downloaded from, and which versions are newer.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+#include <cstdint>
 #include <cstdio>
 #include <string>
 
 #include "../core/json.hpp"
 #include "../core/release_assets.hpp"
+#include "../core/release_sig.hpp"
 #include "../core/semver.hpp"
 
 static int failures = 0;
@@ -80,11 +82,54 @@ static void versions() {
   CHECK(!semver::is_newer("0.0.4-rc1", "0.0.3") && !semver::is_newer("junk", "0.0.3"));   // a release that is not a plain version is never offered
 }
 
+// A signature made by ssh-keygen -Y sign -n eh3d-release with a key made for this test only (its public half below), over the message below.
+static const std::uint8_t kTestKey[32] = {0xb0, 0x8a, 0xb0, 0x24, 0x74, 0x4a, 0xbe, 0x21, 0x24, 0x78, 0xaa, 0x92, 0x6c, 0xe7, 0x77, 0x49, 0xbb, 0x90, 0x6c, 0x57, 0x76, 0x27, 0x87, 0xf2, 0xe3, 0x59, 0x01, 0xdc, 0x85, 0xf5, 0x39, 0xc9};
+static const char* kTestMessage = "EH3D node image for the test of the signature\n";
+static const char* kTestSignature =
+    "-----BEGIN SSH SIGNATURE-----\n"
+    "U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgsIqwJHRKviEkeKqSbOd3SbuQbF\n"
+    "d2J4fy41kB3IX1OckAAAAMZWgzZC1yZWxlYXNlAAAAAAAAAAZzaGE1MTIAAABTAAAAC3Nz\n"
+    "aC1lZDI1NTE5AAAAQFqGnIlGGzxTu6ZIDQq9hTtyfP2ZJYtwU6jFYoGaKmxh2ocQnvUmiJ\n"
+    "tv1AyrbvjL8QcBZ233LGprMAe2T/sqLA4=\n"
+    "-----END SSH SIGNATURE-----\n";
+
+static void signatures() {
+  const std::string message = kTestMessage;
+  std::uint8_t sha512[64];
+  ed25519::sha512(reinterpret_cast<const std::uint8_t*>(message.data()), message.size(), sha512);
+  CHECK(release_sig::check(kTestSignature, sha512, nullptr, kTestKey) == release_sig::Verdict::Good);
+  // another key (the one of the releases did not make this test signature), another message, a damaged file, a file that is not a signature
+  CHECK(release_sig::check(kTestSignature, sha512, nullptr) == release_sig::Verdict::OtherKey);
+  std::uint8_t other[64];
+  const std::string changed = message + "x";
+  ed25519::sha512(reinterpret_cast<const std::uint8_t*>(changed.data()), changed.size(), other);
+  CHECK(release_sig::check(kTestSignature, other, nullptr, kTestKey) == release_sig::Verdict::Bad);
+  std::string damaged = kTestSignature;
+  damaged[200] = damaged[200] == 'A' ? 'B' : 'A';
+  CHECK(release_sig::check(damaged, sha512, nullptr, kTestKey) != release_sig::Verdict::Good);
+  CHECK(release_sig::check("not a signature", sha512, nullptr, kTestKey) == release_sig::Verdict::NotASignature);
+  CHECK(release_sig::check(std::string(4096, 'A'), sha512, nullptr, kTestKey) == release_sig::Verdict::NotASignature);
+  // the hash the signature names must be the one computed: a sha512 signature cannot be checked with only the sha256
+  std::uint8_t sha256[32] = {};
+  CHECK(release_sig::check(kTestSignature, nullptr, sha256, kTestKey) == release_sig::Verdict::OtherHash);
+  // the signature is found next to the image of this board, and not taken from another file
+  json::Value signed_release;
+  CHECK(json::parse("{\"assets\":[" + asset("eh3d-node-bungard-0.0.4-s3-eth-app.bin") + "," + asset("eh3d-node-bungard-0.0.4-s3-eth-app.bin.sig") + "," + asset("eh3d-node-bungard-0.0.4-s3-wifi-app.bin") + "]}", signed_release));
+  CHECK(release::pick(signed_release.get("assets"), "eh3d-node-bungard", "s3-eth").signature_url == kBase + "eh3d-node-bungard-0.0.4-s3-eth-app.bin.sig");
+  CHECK(release::pick(signed_release.get("assets"), "eh3d-node-bungard", "s3-wifi").signature_url.empty());
+  // what the parts say
+  release_sig::Signature s;
+  CHECK(release_sig::parse(kTestSignature, s) && s.name_space == "eh3d-release" && s.hash_algorithm == "sha512" && s.reserved.empty());
+  CHECK(std::string(release_sig::error_code(release_sig::Verdict::OtherKey)) == "signature_other_key");
+  CHECK(std::string(release_sig::error_code(release_sig::Verdict::Good)).empty());
+}
+
 int main() {
   official_addresses();
   picking_the_image();
   buffers_and_errors();
   versions();
+  signatures();
   std::printf("%d checks, %d failures\n", checks, failures);
   return failures == 0 ? 0 : 1;
 }

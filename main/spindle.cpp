@@ -39,8 +39,12 @@ void out_level(int gpio, bool active) {
   gpio_set_level(static_cast<gpio_num_t>(gpio), active ? 1 : 0);
 }
 
+// The inactive level is written to the output register BEFORE the pin becomes an output: the register starts at 0, so with active-low outputs a pin made an
+// output first would drive "run" for the moment until the level was written. No pull resistor is turned on here: what holds the line between the reset and
+// this call is the resistor on the board (docs/WIRING.md).
 void out_init(int gpio) {
   if (gpio < 0) return;
+  out_level(gpio, false);
   gpio_config_t cfg{};
   cfg.pin_bit_mask = 1ULL << gpio;
   cfg.mode = GPIO_MODE_OUTPUT;

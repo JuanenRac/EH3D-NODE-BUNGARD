@@ -104,6 +104,7 @@ class DefaultsTests(unittest.TestCase):
         text = read(CONFIG)
         self.assertRegex(text, r"bool allow_open = false;")
         self.assertRegex(text, r"bool finish_on_loss = false;")
+        self.assertRegex(text, r"bool allow_plain_token = false;")
 
     def test_what_the_node_accepts_is_narrower_than_what_it_reads(self):
         # the document of the settings reads a wide range and the validation of the whole document narrows it: the narrow ones are the ones a person can rely on

@@ -25,6 +25,7 @@ struct LinkSetting {
   int port = 5800;
   std::string token;          // write-only: empty means the node refuses to be controlled (unless allow_open)
   bool allow_open = false;    // accept control with no token (a bench setting)
+  bool allow_plain_token = false;   // also accept the token in the clear (Hello), for a program that cannot give the proof of it yet (HelloMac)
   int idle_ms = 3000;         // an armed session that sends nothing for this long is stopped
   int hello_timeout_ms = 5000;   // a connection with no good Hello after this long is closed (0: no limit)
   int max_bad_hellos = 5;     // a connection that sends this many wrong Hellos is closed (0: no limit)
@@ -110,6 +111,7 @@ inline void machine_read(const json::Value& machine, MachineSettings& m, Problem
     read_int(*link, "port", m.link.port, 1, 65535, p + "port", problems);
     read_secret(*link, "token", m.link.token, p + "token", problems);
     read_bool(*link, "allow_open", m.link.allow_open, p + "allow_open", problems);
+    read_bool(*link, "allow_plain_token", m.link.allow_plain_token, p + "allow_plain_token", problems);
     read_int(*link, "idle_ms", m.link.idle_ms, 1, 3600000, p + "idle_ms", problems);
     read_int(*link, "hello_timeout_ms", m.link.hello_timeout_ms, 0, 3600000, p + "hello_timeout_ms", problems);
     read_int(*link, "max_bad_hellos", m.link.max_bad_hellos, 0, 1000, p + "max_bad_hellos", problems);
@@ -228,7 +230,7 @@ inline Problems validate(const Settings& s) {
 inline void machine_write(json::Writer& w, const MachineSettings& m, bool secrets) {
   w.key("link").begin_object().field("port", m.link.port);
   if (secrets) w.field("token", m.link.token); else w.field("token_set", !m.link.token.empty());
-  w.field("allow_open", m.link.allow_open).field("idle_ms", m.link.idle_ms).field("hello_timeout_ms", m.link.hello_timeout_ms)
+  w.field("allow_open", m.link.allow_open).field("allow_plain_token", m.link.allow_plain_token).field("idle_ms", m.link.idle_ms).field("hello_timeout_ms", m.link.hello_timeout_ms)
       .field("max_bad_hellos", m.link.max_bad_hellos).field("queue_bytes", m.link.queue_bytes)
       .field("finish_on_loss", m.link.finish_on_loss).field("max_drain_s", m.link.max_drain_s).end_object();
   w.key("uart").begin_object().field("tx", m.uart.tx).field("rx", m.uart.rx).field("dtr", m.uart.dtr).field("dcd", m.uart.dcd).field("ri", m.uart.ri)
@@ -285,6 +287,7 @@ inline void clear_live_settings(Settings& s) {
   s.time.zone.clear();
   s.machine.link.token.clear();
   s.machine.link.allow_open = false;
+  s.machine.link.allow_plain_token = false;
   s.machine.link.idle_ms = 0;
   s.machine.link.hello_timeout_ms = 0;
   s.machine.link.max_bad_hellos = 0;

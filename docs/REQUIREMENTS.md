@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md` and the README files cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on a real machine and the evidence of the manifest says `bench` or `field`; nothing here is validated, because the firmware has not been flashed or run on a board, nothing has been connected to a machine, and the carrier board is a design on paper.
 
-The register has 40 requirements: 22 implemented, 11 prototype, 7 planned and 0 validated. By progress: 22 done, 11 partial, 2 pending and 5 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 42 requirements: 23 implemented, 13 prototype, 6 planned and 0 validated. By progress: 23 done, 13 partial, 1 pending and 5 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -68,7 +68,7 @@ The check is `tools/test_requirements.py`: it reads this table, finds each test 
 | NBGD-032 | Only the release files of this repository are downloaded. | implemented | done | host-test | `test_more::only_the_release_files_of_this_repository_are_downloaded` | Against a model of the answers of GitHub. |
 | NBGD-033 | The image picked is the one with a version for this board. | implemented | done | host-test | `test_release::picking_the_image` | - |
 
-## Not written yet
+## Not written yet, or not complete
 
 | ID | Requirement | State | Progress | Evidence | Test | Limits |
 |---|---|---|---|---|---|---|
@@ -77,5 +77,12 @@ The check is `tools/test_requirements.py`: it reads this table, finds each test 
 | NBGD-036 | The lamps of the machine are read on a board. | planned | blocked | none | `planned:real_lamps::the_lamps_are_read_on_a_board` | Needs the carrier board. |
 | NBGD-037 | The 0-10 V signal and the run and direction lines drive a real spindle. | planned | blocked | none | `planned:real_spindle::the_signal_drives_a_real_spindle` | Needs the carrier board and a spindle. |
 | NBGD-038 | The stop on a silent link is shown on a real machine. | planned | blocked | none | `planned:real_stop::a_silent_link_stops_a_real_machine` | Needs a machine and a person ready to stop it. |
-| NBGD-039 | The update is signed and the node verifies the signature. | planned | pending | none | `planned:signed_update::the_node_refuses_an_update_with_a_wrong_signature` | Not written; the signing key is missing. |
+| NBGD-039 | The update from GitHub is installed only with the signature of the key of the releases over the image. | prototype | partial | host-test | `test_release::signatures` | The check of the signature is tested on a computer against a signature made by ssh-keygen; the download and the check together have not run on a board, and the upload of a file in the panel is not checked (the act of an administrator). |
 | NBGD-040 | The node reads an emergency-stop input. | planned | pending | none | `planned:estop_input::the_emergency_input_stops_the_machine` | Not written; the carrier board is a design on paper. |
+
+## Link security and start-up
+
+| ID | Requirement | State | Progress | Evidence | Test | Limits |
+|---|---|---|---|---|---|---|
+| NBGD-041 | The token never travels on the link: the node sends a challenge, the program proves the token with an HMAC of it, and every later frame is sealed with a counter. | prototype | partial | host-test | `core_tests::link_auth_tests` | Tried against the host model of the link; the program that drives the node does not give the proof yet, so the setting that also accepts the token in the clear is there for it. The connection is not encrypted and the replies of the node are not sealed. |
+| NBGD-042 | The run lines of the spindle get their inactive level before they become outputs, so they never pass through "run" while the node starts. | implemented | done | host-test | `tests/check_output_init.py::problems` | - |

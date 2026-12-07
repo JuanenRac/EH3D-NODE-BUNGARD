@@ -47,6 +47,7 @@ inline std::string fetch_error(const std::string& problem) {
 struct Picked {
   std::string image_url;      // empty: the release has no image for this board
   std::string checksum_url;   // empty: it has the image but not the checksum file next to it
+  std::string signature_url;  // empty: it has the image but not its signature (`<image>.sig`, see release_sig.hpp)
 };
 
 inline bool starts_with(const std::string& text, const std::string& prefix) { return text.compare(0, prefix.size(), prefix) == 0; }
@@ -71,6 +72,7 @@ inline Picked pick(const json::Value* assets, const char* image, const char* boa
   if (name_found.empty()) return picked;
   for (const json::Value& asset : assets->items) {
     if (asset.string_or("name", "") == name_found + ".sha256") picked.checksum_url = asset.string_or("browser_download_url", "");
+    if (asset.string_or("name", "") == name_found + ".sig") picked.signature_url = asset.string_or("browser_download_url", "");
   }
   return picked;
 }

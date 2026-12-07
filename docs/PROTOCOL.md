@@ -1,6 +1,6 @@
 # The control link
 
-A program on the network drives the machine through one TCP connection to the node (port 5800 by default). The node holds no job and makes no decisions about motion: it checks who is asking, keeps a queue of bytes and sends them out of its UART at the line's own pace.
+A program on the network drives the machine through one TCP connection to the node (port 5800 by default). The connection itself is not encrypted: the token is proved, never sent, and every order is sealed (see below). The node holds no job and makes no decisions about motion: it checks who is asking, keeps a queue of bytes and sends them out of its UART at the line's own pace.
 
 ## Why the program sends bytes already spaced
 
@@ -16,7 +16,9 @@ The CRC covers the type, the length and the payload. The largest payload is 2048
 
 | Type | Name | Direction | Payload |
 |---|---|---|---|
-| 0x01 | Hello | to node | the access token (text). Must be the first frame |
+| 0x01 | Hello | to node | the access token (text). Refused while a token is set (`PlainRefused`) unless `machine.link.allow_plain_token` is on: use HelloMac |
+| 0x0A | HelloMac | to node | 32 bytes: HMAC-SHA256(token, `eh3d-bungard-hello` followed by the nonce of the Challenge). Must be the first frame; the token itself never travels |
+| 0x0B | Sealed | to node | counter (u32, 1 for the first frame after HelloMac, then 2, 3...), the type and the payload of the frame it carries, and a tag of 16 bytes: the first half of HMAC-SHA256(K, counter, type and payload), where K = HMAC-SHA256(token, `eh3d-bungard-session` followed by the nonce). Every frame after a HelloMac comes this way |
 | 0x02 | Arm | to node | none. The operator allows the machine to be moved |
 | 0x03 | Disarm | to node | none. Empties the queue and releases the control unit's spindle (see below) |
 | 0x04 | Dtr | to node | 1 byte: 0 = off, otherwise on |
@@ -29,13 +31,15 @@ The CRC covers the type, the length and the payload. The largest payload is 2048
 | 0x82 | Status | to program | queue fill (u32), bytes sent (u32), armed (1), lines (1: CTS 1, DSR 2, RI 4, DCD 8), spindle rpm (u16), spindle direction (1), lamps (1: HOME X 1, HOME Y 2, HOME Z 4, ENABLE 8, TOOL 16), flags (1: bit 0 the node is finishing the job it holds) |
 | 0x83 | Rx | to program | bytes the control unit sent |
 | 0x85 | HomeSeen | to program | 1 byte: the lamps when a StopOnHome emptied the queue |
-| 0x84 | Error | to program | 1 byte: 1 not logged in, 2 bad token, 3 not armed, 4 queue full, 5 bad frame, 6 open control refused, 7 idle timeout, 8 no spindle output, 9 spindle must stop before reversing, 10 spindle stopped too recently to reverse, 11 the node is finishing the job it holds |
+| 0x86 | Challenge | to program | 16 bytes: the nonce of this connection, new each time, sent as soon as the program connects |
+| 0x84 | Error | to program | 1 byte: 1 not logged in, 2 bad token, 3 not armed, 4 queue full, 5 bad frame, 6 open control refused, 7 idle timeout, 8 no spindle output, 9 spindle must stop before reversing, 10 spindle stopped too recently to reverse, 11 the node is finishing the job it holds, 12 the token was sent in the clear and the node asks for the proof, 13 a sealed frame with a wrong tag or counter (the connection is closed), 14 a frame in the clear in a sealed session |
 
 Status is sent every 200 ms to a logged-in program.
 
 ## Rules that keep the machine from moving by accident
 
-- Nothing but Hello is accepted before a Hello with the right token. A node with no token refuses control unless the setting `machine.link.allow_open` is on (a bench setting, off by default). The token, the port, the idle time and the queue are settings of the panel, not compiled into the image.
+- **The token never travels.** The node sends a Challenge with a new nonce when a program connects; the program answers with HelloMac, the HMAC of that nonce with the token, and then seals every frame with the key of the session and a counter that goes up by one. Whoever listens to the network sees neither the token nor a frame he could send again: a sealed frame with a wrong tag, an old counter or a skipped one is refused and the connection is closed, and a frame in the clear is refused in a sealed session. The replies of the node are not sealed: they tell the state of the machine and move nothing. A Hello with the token in the clear is refused while a token is set, unless the setting `machine.link.allow_plain_token` is on (off by default), for a program that cannot give the proof yet.
+- Nothing but Hello or HelloMac is accepted before a good greeting. A node with no token refuses control unless the setting `machine.link.allow_open` is on (a bench setting, off by default). The token, the port, the idle time and the queue are settings of the panel, not compiled into the image.
 - A connection that does not send a good Hello within `machine.link.hello_timeout_ms` (five seconds by default; 0 = no limit) is closed, and so is one that sends `machine.link.max_bad_hellos` wrong Hellos (five by default; 0 = no limit), so a silent or guessing client cannot hold the only connection of the node for ever.
 - Bytes for the control unit are accepted only while armed, and only if the whole frame fits in the queue (`QueueFull` otherwise: the program waits for the Status to show room).
 - An armed session that sends nothing for `machine.link.idle_ms` (three seconds by default) is stopped, and so is one whose connection drops: the queue is emptied and `0xC0` (stepper drivers off) is sent. A lost cable cannot leave the machine running the rest of a move. Send Ping while a long move is queued and nothing else is being sent.

@@ -15,6 +15,7 @@
 #include <string>
 
 #include "frame.hpp"
+#include "link_auth.hpp"
 
 namespace eh3d::bungard {
 
@@ -113,6 +114,9 @@ struct Settings {
   std::uint32_t reverse_delay_ms = 3000;  // how long a spindle must have been stopped before it may turn the other way
   bool finish_on_loss = false;   // when the program goes away, finish the job already in the queue instead of stopping at once
   bool draining = false;         // the node is already finishing a job from an earlier connection
+  // accept the token in the clear (Hello) besides the proof (HelloMac). The node's own setting (machine.link.allow_plain_token) is off by default and is what the firmware
+  // passes here; a Settings made in code keeps the old behaviour so the rules of the session are tested with either greeting.
+  bool allow_plain_token = true;
 };
 
 // Time one byte takes on the line at 38400 baud 8N1 (10 bits), in microseconds: the filler bytes of a stream are the pauses of a job.
@@ -137,11 +141,47 @@ class Session {
   std::uint8_t stop_on_home() const { return stop_mask_; }
   bool spindle_reverse() const { return spindle_reverse_; }
 
+  // The nonce of this connection, sent to the program as the Challenge frame: call it once, when the connection opens, with a fresh random nonce.
+  void challenge(const link_auth::Nonce& nonce) {
+    nonce_ = nonce;
+    challenged_ = true;
+    hw_.reply(Type::Challenge, nonce_.data(), nonce_.size());
+  }
+
+  // Whether this session was opened with the proof of the token, so every frame of the program comes sealed.
+  bool sealed() const { return sealed_; }
+
   void on_frame(const Frame& f, std::uint32_t now_ms) {
+    if (sealed_ && f.type == Type::Sealed) {
+      // one connection at a time: the opened frame is kept off the small stack of the link's task
+      static Frame inner;
+      std::uint8_t type = 0;
+      std::size_t at = 0, n = 0;
+      if (!link_auth::open(key_, next_counter_, f.payload.data(), f.length, type, at, n)) {
+        if (!close_requested_) error(Error::BadSeal);
+        close_requested_ = true;   // a frame somebody changed or sent again: nothing more is taken from this connection
+        return;
+      }
+      ++next_counter_;
+      inner.type = static_cast<Type>(type);
+      inner.length = static_cast<std::uint16_t>(n);
+      for (std::size_t i = 0; i < n; ++i) inner.payload[i] = f.payload[at + i];
+      if (inner.type == Type::Hello || inner.type == Type::HelloMac || inner.type == Type::Sealed) { error(Error::BadFrame); return; }
+      handle(inner, now_ms);
+      return;
+    }
+    if (sealed_) { error(Error::NotSealed); return; }   // a session opened with the proof takes nothing in the clear
+    if (f.type == Type::Sealed) { error(Error::NotAuthenticated); return; }
+    handle(f, now_ms);
+  }
+
+ private:
+  void handle(const Frame& f, std::uint32_t now_ms) {
     // The link closes this connection: what was already received behind the frame that decided it is not obeyed (the limit of wrong Hellos would otherwise count for nothing when
     // many of them, or a right one with orders behind it, arrive in one read). A program that was let in may still stop the machine.
     if (close_requested_ && !(authenticated_ && (f.type == Type::Abort || f.type == Type::Disarm))) return;
     if (f.type == Type::Hello) { hello(f, now_ms); return; }
+    if (f.type == Type::HelloMac) { hello_mac(f, now_ms); return; }
     if (!authenticated_) { error(Error::NotAuthenticated); return; }
     last_ms_ = now_ms;
     now_ms_ = now_ms;
@@ -182,6 +222,7 @@ class Session {
     }
   }
 
+ public:
   // The lamps of the machine (HOME X 1, HOME Y 2, HOME Z 4, ENABLE 8, TOOL 16), read by the firmware every few milliseconds. When one of
   // the axes asked for with StopOnHome comes home, the rest of the queue (the surplus of the search) is dropped at once. The control
   // unit has already stopped the axis by itself: this only saves the wait.
@@ -216,11 +257,18 @@ class Session {
   void on_disconnect() {
     if (armed_) lose_the_program();
     authenticated_ = false;
+    sealed_ = false;
   }
 
  private:
   void hello(const Frame& f, std::uint32_t now_ms) {
     if (settings_.token.empty() && !settings_.allow_open) { error(Error::OpenRefused); return; }
+    if (!settings_.token.empty() && !settings_.allow_plain_token) {
+      // the token in the clear could have been read by anybody on the network: only the proof is taken
+      error(Error::PlainRefused);
+      count_bad_hello();
+      return;
+    }
     if (!settings_.token.empty()) {
       // constant-time comparison
       unsigned diff = static_cast<unsigned>(f.length != settings_.token.size());
@@ -230,10 +278,34 @@ class Session {
       }
       if (diff != 0) {
         error(Error::BadToken);
-        if (settings_.max_bad_hellos != 0 && ++bad_hellos_ >= settings_.max_bad_hellos) close_requested_ = true;
+        count_bad_hello();
         return;
       }
     }
+    accept(now_ms);
+  }
+
+  void count_bad_hello() {
+    if (settings_.max_bad_hellos != 0 && ++bad_hellos_ >= settings_.max_bad_hellos) close_requested_ = true;
+  }
+
+  // The proof of the token: an HMAC of the nonce of this connection. The session that opens this way takes only sealed frames from then on.
+  void hello_mac(const Frame& f, std::uint32_t now_ms) {
+    if (settings_.token.empty()) { error(settings_.allow_open ? Error::BadFrame : Error::OpenRefused); return; }   // open control has no token to prove
+    if (!challenged_ || authenticated_) { error(Error::NotAuthenticated); return; }
+    const hash::Digest expected = link_auth::hello_mac(settings_.token, nonce_);
+    if (f.length != link_auth::kMacBytes || !link_auth::same(expected.data(), f.payload.data(), link_auth::kMacBytes)) {
+      error(Error::BadToken);
+      count_bad_hello();
+      return;
+    }
+    key_ = link_auth::session_key(settings_.token, nonce_);
+    next_counter_ = 1;
+    sealed_ = true;
+    accept(now_ms);
+  }
+
+  void accept(std::uint32_t now_ms) {
     authenticated_ = true;
     last_ms_ = now_ms;
     std::uint8_t p[11] = {info_.major, info_.minor, info_.patch};
@@ -366,6 +438,11 @@ class Session {
   Hardware& hw_;
   bool authenticated_ = false;
   bool close_requested_ = false;
+  bool challenged_ = false;
+  bool sealed_ = false;
+  link_auth::Nonce nonce_{};
+  link_auth::Key key_{};
+  std::uint32_t next_counter_ = 1;
   bool started_ = false;
   std::uint32_t start_ms_ = 0;
   std::uint32_t bad_hellos_ = 0;

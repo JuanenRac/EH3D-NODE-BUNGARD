@@ -4,7 +4,7 @@ Good ideas that are not in the current version. Writing them here keeps anybody 
 
 | Idea | Why not yet | Revisit when |
 |---|---|---|
-| A signed update | A signing key is still missing, and the update from GitHub checks only the SHA-256 that the release publishes | the key exists and the node verifies it |
+| The signature of an uploaded file | The update from GitHub checks the signature of the releases; the upload of a `.bin` in the panel is the act of an administrator and is not checked | the owner decides whether the upload must carry the `.sig` too |
 | An emergency-stop input | The carrier board is a design on paper and the stop line is wired through the control unit of the machine | the carrier board is built and the owner decides the wiring |
 | A view of the limit switches | The node sees them only through the lamps of the control unit | the control unit gives them on a line the node can read |
 | A second machine on the same node | The node drives one RS-232 line and one spindle | a machine needs it and a board has a second port |

@@ -146,7 +146,7 @@ Wie die Teile dieses Repositorys zusammenpassen: wer es nutzt, was es enthält u
 | Ein Knoten, dem der Speicher ausgeht oder der hängt | Ein Wächter beobachtet Tasks und internen Speicher und startet neu, ohne eine Schleife zu bilden; ein Tor an der Tür des Panels bei Speichermangel |
 | Jemand hat den Knoten in der Hand | Wer BOOT acht Sekunden in den ersten dreißig nach dem Einschalten hält, löscht Einstellungen und Benutzer (physischer Zugriff ist absichtlich ein Reset) |
 
-**Was nicht abgewehrt wird:** Der Knoten hat noch keinen Not-Aus-Eingang und sieht die Endschalter nur über die Lampen; das Update ist nicht signiert (das Update von GitHub prüft den SHA-256, den das Release veröffentlicht, über HTTPS und nur auf Wunsch eines Administrators; ein Signaturschlüssel fehlt noch); das selbst erzeugte Zertifikat des HTTPS-Panels lässt einen Browser warnen; nichts lief auf einer Platine, und es gab keine unabhängige Prüfung. Melde eine Schwachstelle privat (siehe [SECURITY.md](SECURITY.md)).
+**Was nicht abgewehrt wird:** Der Knoten hat noch keinen Not-Aus-Eingang und sieht die Endschalter nur über die Lampen; das Hochladen einer Firmware-Datei im Panel wird nicht gegen die Signatur der Releases geprüft (das Update von GitHub schon: Hash und Signatur des Schlüssels der EH3D-Releases); die Steuerverbindung ist nicht verschlüsselt (das Token wird nachgewiesen, nie gesendet, und jeder Befehl wird mit einem Zähler versiegelt); das selbst erzeugte Zertifikat des HTTPS-Panels lässt einen Browser warnen; nichts lief auf einer Platine, und es gab keine unabhängige Prüfung. Melde eine Schwachstelle privat (siehe [SECURITY.md](SECURITY.md)).
 
 ## 🔌 Schnittstellen
 
@@ -280,7 +280,7 @@ EH3D-NODE-BUNGARD/
 * Auf jede Platine ein Abbild flashen, die erste Einrichtung machen und die Verbindung gegen die Rust-Bibliothek prüfen.
 * Die Trägerplatine zeichnen und bauen und einen Spindelantrieb sowie eine Maschine anschließen.
 * Den Tastereingang für einen physischen Stopp ergänzen.
-* Die Releases signieren und die Signatur beim Update von GitHub prüfen.
+* Den Nachweis des Tokens im Programm einbauen, das den Knoten steuert, damit das Token im Klartext gar nicht mehr angenommen wird.
 
 ## 🌍 Sprachen
 

@@ -957,6 +957,116 @@ static void unit_spindle_tests() {
   }
 }
 
+// ---- the proof of the token and the sealed frames ----
+
+static std::string hex(const std::uint8_t* d, std::size_t n) {
+  static const char* digits = "0123456789abcdef";
+  std::string out;
+  for (std::size_t i = 0; i < n; ++i) { out += digits[d[i] >> 4]; out += digits[d[i] & 15]; }
+  return out;
+}
+
+static Frame sealed_of(const link_auth::Key& key, std::uint32_t counter, Type t, const std::vector<std::uint8_t>& payload = {}) {
+  std::vector<std::uint8_t> out(payload.size() + link_auth::kSealOverhead);
+  link_auth::seal(key, counter, static_cast<std::uint8_t>(t), payload.data(), payload.size(), out.data());
+  return frame_of(Type::Sealed, out);
+}
+
+static void link_auth_tests() {
+  Info info;
+  info.queue_capacity = 64;
+  link_auth::Nonce nonce{};
+  for (std::size_t i = 0; i < nonce.size(); ++i) nonce[i] = static_cast<std::uint8_t>(i);
+  // known answers, computed with another implementation (Python's hmac): the program and the node must agree byte for byte
+  const eh3d::hash::Digest mac = link_auth::hello_mac("secret", nonce);
+  CHECK(hex(mac.data(), mac.size()) == "509220c4ea072981d0028076109905d22a096eb1c3602868de5bbfc2b4d41b0c");
+  const link_auth::Key key = link_auth::session_key("secret", nonce);
+  const std::uint8_t head[5] = {1, 0, 0, 0, static_cast<std::uint8_t>(Type::Arm)};
+  const auto tag = link_auth::tag(key, head, sizeof head);
+  CHECK(hex(tag.data(), tag.size()) == "5a4ac94510cca3165a189ea55a41c7cc");
+  // the token never travels: the greeting holds only the HMAC
+  const std::vector<std::uint8_t> greeting(mac.begin(), mac.end());
+  CHECK(std::string(greeting.begin(), greeting.end()).find("secret") == std::string::npos);
+
+  Settings st{"secret", false, 3000};
+  st.allow_plain_token = false;   // what the node's own setting gives by default
+  {  // the node sends the challenge, refuses the token in the clear and takes the proof
+    FakeHardware hw;
+    Session s(st, info, hw);
+    s.challenge(nonce);
+    CHECK(hw.replies.back().first == Type::Challenge && hw.replies.back().second == std::vector<std::uint8_t>(nonce.begin(), nonce.end()));
+    s.on_frame(frame_of(Type::Hello, text("secret")), 0);
+    CHECK(hw.last_error() == Error::PlainRefused && !s.authenticated());
+    std::vector<std::uint8_t> wrong = greeting;
+    wrong[0] ^= 1;
+    s.on_frame(frame_of(Type::HelloMac, wrong), 0);
+    CHECK(hw.last_error() == Error::BadToken && !s.authenticated());
+    s.on_frame(frame_of(Type::HelloMac, greeting), 0);
+    CHECK(s.authenticated() && s.sealed() && hw.replies.back().first == Type::Info);
+    // in the clear nothing is taken any more
+    s.on_frame(frame_of(Type::Arm), 1);
+    CHECK(hw.last_error() == Error::NotSealed && !s.armed());
+    // sealed, in order, it is
+    s.on_frame(sealed_of(key, 1, Type::Arm), 2);
+    CHECK(s.armed());
+    s.on_frame(sealed_of(key, 2, Type::Write, {0x43, 0x00}), 3);
+    CHECK(hw.queue.size() == 2);
+    // the same frame again (an old counter) is refused and the connection closed; nothing behind it is obeyed
+    s.on_frame(sealed_of(key, 2, Type::Write, {0x43}), 4);
+    CHECK(hw.last_error() == Error::BadSeal && s.close_requested() && hw.queue.size() == 2);
+    s.on_frame(sealed_of(key, 3, Type::Write, {0x43}), 5);
+    CHECK(hw.queue.size() == 2);
+  }
+  {  // a changed tag, a skipped counter, a frame too short and a greeting inside a sealed frame
+    for (int kind = 0; kind < 4; ++kind) {
+      FakeHardware hw;
+      Session s(st, info, hw);
+      s.challenge(nonce);
+      s.on_frame(frame_of(Type::HelloMac, greeting), 0);
+      Frame f = sealed_of(key, 1, Type::Arm);
+      if (kind == 0) f.payload[f.length - 1] ^= 0x80;
+      if (kind == 1) f = sealed_of(key, 2, Type::Arm);
+      if (kind == 2) f = frame_of(Type::Sealed, {1, 0, 0});
+      if (kind == 3) f = sealed_of(key, 1, Type::HelloMac, greeting);
+      s.on_frame(f, 1);
+      CHECK(!s.armed());
+      CHECK(hw.last_error() == (kind == 3 ? Error::BadFrame : Error::BadSeal));
+    }
+  }
+  {  // a proof without a challenge, a sealed frame before the proof, and the wrong proofs count like wrong Hellos
+    FakeHardware hw;
+    Session s(st, info, hw);
+    s.on_frame(frame_of(Type::HelloMac, greeting), 0);
+    CHECK(hw.last_error() == Error::NotAuthenticated && !s.authenticated());
+    s.challenge(nonce);
+    s.on_frame(sealed_of(key, 1, Type::Arm), 0);
+    CHECK(hw.last_error() == Error::NotAuthenticated && !s.armed());
+    std::vector<std::uint8_t> wrong = greeting;
+    wrong[5] ^= 1;
+    for (std::uint32_t i = 0; i < st.max_bad_hellos; ++i) s.on_frame(frame_of(Type::HelloMac, wrong), i);
+    CHECK(s.close_requested());
+  }
+  {  // with the setting on, a program that only knows the token in the clear is still let in (and its session is not sealed)
+    Settings plain = st;
+    plain.allow_plain_token = true;
+    FakeHardware hw;
+    Session s(plain, info, hw);
+    s.challenge(nonce);
+    s.on_frame(frame_of(Type::Hello, text("secret")), 0);
+    CHECK(s.authenticated() && !s.sealed());
+    s.on_frame(frame_of(Type::Arm), 1);
+    CHECK(s.armed());
+  }
+  {  // a link cut forgets the seal: the next connection proves the token again
+    FakeHardware hw;
+    Session s(st, info, hw);
+    s.challenge(nonce);
+    s.on_frame(frame_of(Type::HelloMac, greeting), 0);
+    s.on_disconnect();
+    CHECK(!s.authenticated() && !s.sealed());
+  }
+}
+
 int main() {
   send_loop_tests();
   frame_tests();
@@ -970,6 +1080,7 @@ int main() {
   safety_invariants();
   link_cut_tests();
   unit_spindle_tests();
+  link_auth_tests();
   std::printf("%d checks, %d failed\n", g_checks, g_failed);
   return g_failed == 0 ? 0 : 1;
 }

@@ -54,7 +54,7 @@ const config = {
 };
 // the machine settings (GET/PUT machine)
 const machine = {
-  link: { port: 5800, token_set: true, allow_open: false, idle_ms: 3000, hello_timeout_ms: 5000, max_bad_hellos: 5, queue_bytes: 262144, finish_on_loss: false, max_drain_s: 600 },
+  link: { port: 5800, token_set: true, allow_open: false, allow_plain_token: false, idle_ms: 3000, hello_timeout_ms: 5000, max_bad_hellos: 5, queue_bytes: 262144, finish_on_loss: false, max_drain_s: 600 },
   uart: { tx: 17, rx: 18, dtr: 15, dcd: 16, ri: 21, cts: -1, dsr: -1, rs232_inverted: true },
   lamps: { home_x: 1, home_y: 2, home_z: 7, enable: 8, tool: 38, active_low: true },
   spindle: { max_rpm: 24000, pwm_pin: 4, pwm_hz: 2000, pwm_inverted: false, fwd_pin: 5, rev_pin: 6, dir_single: false, outputs_active_low: false, reverse_delay_ms: 3000 },

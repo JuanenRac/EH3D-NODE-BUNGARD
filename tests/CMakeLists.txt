@@ -44,4 +44,6 @@ if(Python3_FOUND)
   add_test(NAME panel_text COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/check_panel_text.py)
   # no task keeps a big copy of the settings on its small stack and every task has the stack its job needs
   add_test(NAME task_safety COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/check_task_safety.py)
+  # the run lines of the spindle get their inactive level before they become outputs
+  add_test(NAME output_init COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/check_output_init.py)
 endif()

@@ -14,6 +14,7 @@ struct CheckResult {
   std::string latest_version;  // the release's own tag, without a leading "v"
   std::string asset_url;       // empty when the latest release has no image for this board
   std::string sha256;          // the hash the release publishes for it (64 lowercase hex digits); empty when it publishes none
+  std::string signature;       // the `<image>.sig` the release publishes next to it (see core/release_sig.hpp); empty when it publishes none
   bool update_available = false;
 };
 

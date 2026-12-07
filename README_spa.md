@@ -146,7 +146,7 @@ Cómo encajan las partes de este repositorio: quién lo usa, qué contiene y de 
 | Un nodo que se queda sin memoria o se cuelga | un vigilante observa las tareas y la memoria interna y reinicia sin crear un bucle; una compuerta a la puerta del panel cuando falta memoria |
 | Alguien con el nodo en las manos | mantener BOOT ocho segundos en los primeros treinta tras el encendido borra los ajustes y los usuarios (el acceso físico es un reinicio por diseño) |
 
-**Lo que no se defiende:** el nodo no tiene todavía entrada de parada de emergencia y no ve los finales de carrera salvo por los LED; la actualización no está firmada (la actualización desde GitHub comprueba el SHA-256 que publica la versión, por HTTPS, y solo cuando un administrador lo pide; aún falta una clave de firma); el certificado propio del panel HTTPS hace que el navegador avise; nada se ha ejecutado en una placa y no ha habido revisión independiente. Informa de una vulnerabilidad en privado (véase [SECURITY.md](SECURITY.md)).
+**Lo que no se defiende:** el nodo no tiene todavía entrada de parada de emergencia y no ve los finales de carrera salvo por los LED; la subida de un archivo de firmware en el panel no se comprueba contra la firma de las versiones (la actualización desde GitHub sí: huella y firma de la clave de las versiones EH3D); el enlace de control no está cifrado (el token se prueba, nunca se envía, y cada orden va sellada con un contador); el certificado propio del panel HTTPS hace que el navegador avise; nada se ha ejecutado en una placa y no ha habido revisión independiente. Informa de una vulnerabilidad en privado (véase [SECURITY.md](SECURITY.md)).
 
 ## 🔌 Interfaces
 
@@ -280,7 +280,7 @@ EH3D-NODE-BUNGARD/
 * Grabar una imagen en cada placa, hacer la primera puesta en marcha y comprobar el enlace con la biblioteca de Rust.
 * Dibujar y construir la placa portadora y conectar un variador de husillo y una máquina.
 * Añadir la entrada de pulsador para una parada física.
-* Firmar las actualizaciones y descargarlas de GitHub.
+* Dar la prueba del token en el programa que maneja el nodo, para no aceptar ya el token en claro.
 
 ## 🌍 Idiomas
 
