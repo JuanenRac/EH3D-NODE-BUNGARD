@@ -58,8 +58,10 @@ const machine = {
   uart: { tx: 17, rx: 18, dtr: 15, dcd: 16, ri: 21, cts: -1, dsr: -1, rs232_inverted: true },
   lamps: { home_x: 1, home_y: 2, home_z: 7, enable: 8, tool: 38, active_low: true },
   spindle: { max_rpm: 24000, pwm_pin: 4, pwm_hz: 2000, pwm_inverted: false, fwd_pin: 5, rev_pin: 6, dir_single: false, outputs_active_low: false, reverse_delay_ms: 3000 },
+  update: { allow_unsigned_upload: false },
 };
 let token = "mock-token";
+let sigWaiting = false;   // the .sig of the next uploaded image was sent
 
 // ---- the checks of the machine settings, with the firmware's codes ------------------------------------------------------------------------------------------
 
@@ -238,7 +240,8 @@ const server = createServer(async (request, response) => {
   if (method === "POST" && route === "machine/stop") { if (!needAdmin()) return; return json(response, 200, { stopped: true }); }
   if (method === "POST" && route === "reboot") { if (!needAdmin() || !writable()) return; return json(response, 200, { ok: true, restart_required: false }); }
   if (method === "POST" && route === "factory-reset") { if (!needAdmin() || !writable()) return; if (body.confirm !== "RESET") return json(response, 422, { error: "confirm_required" }); users.clear(); return json(response, 200, { ok: true, restart_required: true }); }
-  if (method === "POST" && route === "ota") { if (!needAdmin() || !writable()) return; return json(response, 200, { ok: true, restart_required: true, version: "0.0.2", bytes: raw.length, sha256: "0".repeat(64) }); }
+  if (method === "POST" && route === "ota/signature") { if (!needAdmin() || !writable()) return; sigWaiting = raw.includes("BEGIN SSH SIGNATURE"); return sigWaiting ? json(response, 200, { ok: true }) : json(response, 422, { error: "bad_signature_file" }); }
+  if (method === "POST" && route === "ota") { if (!sigWaiting) return json(response, 422, { error: "upload_no_signature" }); sigWaiting = false; if (!needAdmin() || !writable()) return; return json(response, 200, { ok: true, restart_required: true, version: "0.0.2", bytes: raw.length, sha256: "0".repeat(64) }); }
   return json(response, 404, { error: "not_found" });
 });
 server.listen(port, "127.0.0.1", () => console.log(`EH3D Bungard node panel mock on http://127.0.0.1:${port}/ (${users.size ? "users: " + [...users.keys()].join(", ") : "set-up code TESTCODE"}${armed ? ", machine armed" : ""})`));

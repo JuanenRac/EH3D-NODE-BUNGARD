@@ -7,6 +7,7 @@
 #include "../core/json.hpp"
 #include "../core/release_assets.hpp"
 #include "../core/release_sig.hpp"
+#include "../core/upload_sig.hpp"
 #include "../core/semver.hpp"
 
 static int failures = 0;
@@ -124,12 +125,39 @@ static void signatures() {
   CHECK(std::string(release_sig::error_code(release_sig::Verdict::Good)).empty());
 }
 
+// The signature of an image uploaded from the panel: sent first, used once, and required unless the bench setting lets an unsigned image in.
+static void uploaded_signatures() {
+  const std::string message = kTestMessage;
+  std::uint8_t sha512[64];
+  ed25519::sha512(reinterpret_cast<const std::uint8_t*>(message.data()), message.size(), sha512);
+  CHECK(std::string(upload_sig::judge(false, kTestSignature, sha512, nullptr, kTestKey)).empty());
+  CHECK(std::string(upload_sig::judge(false, "", sha512, nullptr, kTestKey)) == "upload_no_signature");
+  CHECK(std::string(upload_sig::judge(true, "", sha512, nullptr, kTestKey)).empty());   // the bench setting
+  // a signature that was sent is checked also on a bench: another key or another image is refused
+  CHECK(std::string(upload_sig::judge(true, kTestSignature, sha512, nullptr)) == "upload_signature_bad");
+  std::uint8_t other[64];
+  const std::string changed = message + "x";
+  ed25519::sha512(reinterpret_cast<const std::uint8_t*>(changed.data()), changed.size(), other);
+  CHECK(std::string(upload_sig::judge(false, kTestSignature, other, nullptr, kTestKey)) == "upload_signature_bad");
+  // kept for a while and given once
+  upload_sig::Pending pending;
+  CHECK(!pending.put("", 0) && !pending.put(std::string(4096, 'A'), 0) && !pending.waiting());
+  CHECK(pending.put(kTestSignature, 1000) && pending.waiting());
+  CHECK(pending.take(1000 + upload_sig::kKeepMs) == kTestSignature);
+  CHECK(pending.take(1000 + upload_sig::kKeepMs).empty() && !pending.waiting());
+  CHECK(pending.put(kTestSignature, 1000));
+  CHECK(pending.take(1001 + upload_sig::kKeepMs).empty());   // waited too long
+  CHECK(pending.put(kTestSignature, 5000));
+  CHECK(pending.take(4000).empty());                          // a clock that went back gives nothing
+}
+
 int main() {
   official_addresses();
   picking_the_image();
   buffers_and_errors();
   versions();
   signatures();
+  uploaded_signatures();
   std::printf("%d checks, %d failures\n", checks, failures);
   return failures == 0 ? 0 : 1;
 }

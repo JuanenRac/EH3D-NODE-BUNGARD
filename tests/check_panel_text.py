@@ -202,7 +202,7 @@ def check_bodies(app, problems):
     if "function machineBody" in app:
         link = re.search(r"const link = \{(.*?)\};", app, re.S)
         keys = set(re.findall(r"(\w+):", link.group(1))) if link else set()
-        sections = {"uart", "lamps", "spindle"}   # these go as they are read
+        sections = {"uart", "lamps", "spindle", "update"}   # these go as they are read
         paths = [m.group(1) for m in re.finditer(r'\bfield\("[A-Za-z0-9_]+", "machine", "([^"]+)"', app)]
         paths += [m.group(1) for m in re.finditer(r'\bpinField\("[A-Za-z0-9_]+", "([^"]+)"', app)]
         for path in paths:

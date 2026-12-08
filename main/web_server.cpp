@@ -26,12 +26,15 @@ extern "C" {
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "mbedtls/sha256.h"
+#include "mbedtls/sha512.h"
 #include "sdkconfig.h"
 }
 #include "core/admin_sources.hpp"
 #include "core/auth.hpp"
 #include "core/board_s3.hpp"
 #include "core/netplan.hpp"
+#include "core/release_sig.hpp"
+#include "core/upload_sig.hpp"
 #include "core/json.hpp"
 #include "core/web_policy.hpp"
 #include "entropy.hpp"
@@ -668,9 +671,36 @@ esp_err_t post_time(httpd_req_t* r) {
   return send_ok(r);
 }
 
+// The signature of the next uploaded image (the `.sig` of the release), sent just before it: kept a few minutes and used once (core/upload_sig.hpp).
+upload_sig::Pending g_upload_signature;
+std::mutex g_upload_signature_lock;
+
+esp_err_t post_ota_signature(httpd_req_t* r) {
+  Who who;
+  if (!require(r, who, true, true)) return ESP_OK;
+  const std::size_t total = r->content_len;
+  if (total == 0 || total > release_sig::kMaxSignatureText) return send_error(r, 413, "bad_signature_file");
+  std::string text(total, '\0');
+  std::size_t got = 0;
+  while (got < total) {
+    const int n = httpd_req_recv(r, text.data() + got, total - got);
+    if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
+    if (n <= 0) return send_error(r, 400, "upload_interrupted");
+    got += static_cast<std::size_t>(n);
+  }
+  release_sig::Signature parsed;
+  if (!release_sig::parse(text, parsed)) return send_error(r, 422, "bad_signature_file");
+  { std::lock_guard<std::mutex> guard(g_upload_signature_lock); g_upload_signature.put(text, now_ms()); }
+  return send_ok(r);
+}
+
 esp_err_t post_ota(httpd_req_t* r) {
   Who who;
   if (!require(r, who, true, true)) return ESP_OK;
+  std::string signature;   // taken now, so an old one is never used for a later image
+  { std::lock_guard<std::mutex> guard(g_upload_signature_lock); signature = g_upload_signature.take(now_ms()); }
+  const bool allow_unsigned = store::settings().machine.update.allow_unsigned_upload;
+  if (signature.empty() && !allow_unsigned) return send_error(r, 422, "upload_no_signature");   // refused before a byte of the slot is written
   const FirmwareWrite writing;   // an allocation that fails while the image is written aborts instead of restarting (core/node_guard.hpp)
   // One writer of the slot at a time: an installation from GitHub, a copy of the slot or another upload would write the same flash.
   if (!github_update::begin_manual_write()) return send_error(r, 409, "ota_busy");
@@ -684,6 +714,10 @@ esp_err_t post_ota(httpd_req_t* r) {
   mbedtls_sha256_context sha;
   mbedtls_sha256_init(&sha);
   mbedtls_sha256_starts(&sha, 0);
+  mbedtls_sha512_context sha512;   // what the signature of the release covers (ssh-keygen hashes with SHA-512)
+  mbedtls_sha512_init(&sha512);
+  mbedtls_sha512_starts(&sha512, 0);
+  struct Free512 { mbedtls_sha512_context& c; ~Free512() { mbedtls_sha512_free(&c); } } free512{sha512};
   static std::uint8_t chunk[2048];
   std::size_t got = 0;
   bool first = true;
@@ -699,11 +733,21 @@ esp_err_t post_ota(httpd_req_t* r) {
     }
     if (esp_ota_write(handle, chunk, static_cast<std::size_t>(n)) != ESP_OK) { esp_ota_abort(handle); mbedtls_sha256_free(&sha); return send_error(r, 500, "ota_write"); }
     mbedtls_sha256_update(&sha, chunk, static_cast<std::size_t>(n));
+    mbedtls_sha512_update(&sha512, chunk, static_cast<std::size_t>(n));
     got += static_cast<std::size_t>(n);
   }
   std::uint8_t digest[32];
   mbedtls_sha256_finish(&sha, digest);
   mbedtls_sha256_free(&sha);
+  std::uint8_t digest512[64];
+  mbedtls_sha512_finish(&sha512, digest512);
+  // the signature of the key of the releases over the uploaded image: without it the slot is left as it was and nothing is set to boot
+  if (const char* refused = upload_sig::judge(allow_unsigned, signature, digest512, digest); *refused != '\0') {
+    esp_ota_abort(handle);
+    ESP_LOGE(kTag, "an uploaded image by \"%s\" was refused: %s", who.user.c_str(), refused);
+    return send_error(r, 422, refused);
+  }
+  if (signature.empty()) ESP_LOGW(kTag, "an image without a signature is installed: the bench setting machine.update.allow_unsigned_upload is on");
   if (esp_ota_end(handle) != ESP_OK) return send_error(r, 422, "image_invalid");
   esp_app_desc_t description{};
   if (esp_ota_get_partition_description(target, &description) != ESP_OK || std::strcmp(description.project_name, esp_app_get_description()->project_name) != 0) return send_error(r, 422, "wrong_firmware");
@@ -845,6 +889,7 @@ esp_err_t api_handler(httpd_req_t* r) {
     if (route == "reboot") return post_reboot(r);
     if (route == "factory-reset") return post_factory_reset(r);
     if (route == "ota") return post_ota(r);
+    if (route == "ota/signature") return post_ota_signature(r);
     if (route == "ota/switch") return post_ota_switch(r);
     if (route == "ota/copy") return post_ota_copy(r);
     if (route == "ota/install") return post_ota_install(r);

@@ -77,12 +77,18 @@ struct SelfCheckSetting {
   int grace_s = 30;           // after the start the network and the link get this long before their absence is reported (0..600)
 };
 
+// The firmware uploaded from the panel: it is set to boot only with the signature of the key of the releases (core/upload_sig.hpp).
+struct UpdateSetting {
+  bool allow_unsigned_upload = false;   // a bench setting: an uploaded image without a signature is also installed (a signature that is sent is always checked)
+};
+
 struct MachineSettings {
   LinkSetting link;
   UartSetting uart;
   LampsSetting lamps;
   SpindleSetting spindle;
   SelfCheckSetting selfcheck;
+  UpdateSetting update;
 };
 
 struct Settings : NodeSettings {   // what every node has (core/node_settings.hpp) and the machine's own
@@ -158,6 +164,9 @@ inline void machine_read(const json::Value& machine, MachineSettings& m, Problem
     read_int(*check, "idle_ms_max", m.selfcheck.idle_ms_max, 200, 60000, p + "idle_ms_max", problems);
     read_int(*check, "grace_s", m.selfcheck.grace_s, 0, 600, p + "grace_s", problems);
   } else if (machine.get("selfcheck") != nullptr) bad(problems, prefix + "selfcheck", "invalid");
+  if (const json::Value* update = machine.get("update"); update != nullptr && update->is_object()) {
+    read_bool(*update, "allow_unsigned_upload", m.update.allow_unsigned_upload, prefix + "update.allow_unsigned_upload", problems);
+  } else if (machine.get("update") != nullptr) bad(problems, prefix + "update", "invalid");
 }
 
 // Applies the members present in `document` on top of `s`; whatever the document omits stays as it was. The result is checked with validate(): read_settings() only reports a member of the
@@ -242,6 +251,7 @@ inline void machine_write(json::Writer& w, const MachineSettings& m, bool secret
       .field("reverse_delay_ms", m.spindle.reverse_delay_ms).end_object();
   w.key("selfcheck").begin_object().field("enabled", m.selfcheck.enabled).field("queue_percent", m.selfcheck.queue_percent).field("idle_ms_max", m.selfcheck.idle_ms_max)
       .field("grace_s", m.selfcheck.grace_s).end_object();
+  w.key("update").begin_object().field("allow_unsigned_upload", m.update.allow_unsigned_upload).end_object();
 }
 
 // The `machine` object on its own, as GET /api/v1/machine answers it (never with the token) or as flash keeps it (with it).
@@ -295,6 +305,7 @@ inline void clear_live_settings(Settings& s) {
   s.machine.link.max_drain_s = 0;
   s.machine.spindle.reverse_delay_ms = 0;
   s.machine.selfcheck = SelfCheckSetting{};   // judged at every status request
+  s.machine.update = UpdateSetting{};         // read at every upload
 }
 
 }  // namespace eh3d::config

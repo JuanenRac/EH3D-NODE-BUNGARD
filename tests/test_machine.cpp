@@ -56,6 +56,7 @@ static void test_defaults() {
   CHECK(s.machine.spindle.max_rpm == 24000 && s.machine.spindle.pwm_pin == 4 && s.machine.spindle.pwm_hz == 2000);
   CHECK(s.machine.spindle.fwd_pin == 5 && s.machine.spindle.rev_pin == 6 && !s.machine.spindle.dir_single && !s.machine.spindle.outputs_active_low);
   CHECK(s.machine.spindle.reverse_delay_ms == 3000 && !s.machine.spindle.pwm_inverted);
+  CHECK(!s.machine.update.allow_unsigned_upload);   // an uploaded firmware needs the signature of the releases
 }
 
 static void test_unconfigured_node() {
@@ -83,6 +84,7 @@ static void test_round_trip() {
   s.machine.spindle.dir_single = true;
   s.machine.spindle.outputs_active_low = true;
   s.machine.spindle.pwm_inverted = true;
+  s.machine.update.allow_unsigned_upload = true;
   CHECK(config::validate(s).empty());
   // flash keeps the token; reading it back gives the same settings
   config::Settings back;
@@ -93,7 +95,7 @@ static void test_round_trip() {
   CHECK(back.machine.uart.rx == -1 && back.machine.uart.cts == 9 && !back.machine.uart.rs232_inverted);
   CHECK(back.machine.lamps.tool == -1 && !back.machine.lamps.active_low);
   CHECK(back.machine.spindle.max_rpm == 18000 && back.machine.spindle.pwm_hz == 5000 && back.machine.spindle.dir_single);
-  CHECK(back.machine.spindle.outputs_active_low && back.machine.spindle.pwm_inverted);
+  CHECK(back.machine.spindle.outputs_active_low && back.machine.spindle.pwm_inverted && back.machine.update.allow_unsigned_upload);
   CHECK(config::to_json(back, true) == config::to_json(s, true));
 }
 

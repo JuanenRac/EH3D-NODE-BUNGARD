@@ -133,7 +133,7 @@ function machineBody() {
   const link = { port: m.link.port, allow_open: m.link.allow_open, allow_plain_token: m.link.allow_plain_token, idle_ms: m.link.idle_ms, hello_timeout_ms: m.link.hello_timeout_ms, max_bad_hellos: m.link.max_bad_hellos, queue_bytes: m.link.queue_bytes, finish_on_loss: m.link.finish_on_loss, max_drain_s: m.link.max_drain_s };
   if (S.token.state === "set") link.token = S.token.value;
   if (S.token.state === "clear") link.clear_token = true;
-  return { link, uart: Object.assign({}, m.uart), lamps: Object.assign({}, m.lamps), spindle: Object.assign({}, m.spindle) };
+  return { link, uart: Object.assign({}, m.uart), lamps: Object.assign({}, m.lamps), spindle: Object.assign({}, m.spindle), update: Object.assign({ allow_unsigned_upload: false }, m.update) };
 }
 // The fields of the network pages that go to the node, one by one: what a page paints must be in this list (tests/check_panel_text.py compares them), or the page would show
 // a change that is never seen as one and is never sent. `sta.backup` is the list of backup networks: the list sent replaces the stored one, and an entry sent without a
@@ -597,7 +597,10 @@ function machinePage() {
         field("fDirSingle", "machine", "spindle.dir_single", { type: "checkbox", rerender: true, hint: t("fDirSingleHint") }),
         field("fOutLow", "machine", "spindle.outputs_active_low", { type: "checkbox" }),
         field("fSettle", "machine", "spindle.reverse_delay_ms", { type: "number", min: 0, max: 60, step: "any", factor: 1000, placeholder: "3", hint: t("fSettleHint") }),
-        note(t("mSpindleWiring"), "info"), note(t("mSpindleSafety"), "bad"))));
+        note(t("mSpindleWiring"), "info"), note(t("mSpindleSafety"), "bad")),
+      card(t("mUpload"),
+        field("fAllowUnsigned", "machine", "update.allow_unsigned_upload", { type: "checkbox", rerender: true, hint: t("fAllowUnsignedHint") }),
+        m.update && m.update.allow_unsigned_upload ? note(t("allowUnsignedWarn"), "bad") : null)));
 }
 
 // ---- the network page -----------------------------------------------------------------------------------------------------------------
@@ -866,6 +869,21 @@ function usersPage() {
 
 // ---- update, log, system --------------------------------------------------------------------------------------------------------------
 
+// The .sig of the release goes first (the node keeps it a few minutes for the image that follows), then the image.
+function uploadSignature(file, done) {
+  if (!file) { done({ ok: true }); return; }
+  const request = new XMLHttpRequest();
+  request.open("POST", "api/v1/ota/signature");
+  request.setRequestHeader("X-Requested-With", REQUEST_MARK);
+  request.onload = () => {
+    let data = {};
+    try { data = JSON.parse(request.responseText); } catch (error) { /* keep {} */ }
+    done(request.status === 200 ? { ok: true } : { ok: false, error: data.error || "network" });
+  };
+  request.onerror = () => done({ ok: false, error: "network" });
+  request.send(file);
+}
+
 function uploadFirmware(file, progressBar, label, done) {
   const request = new XMLHttpRequest();
   request.open("POST", "api/v1/ota");
@@ -913,16 +931,20 @@ function slotCard() {
 }
 
 function updatePage() {
-  const m = S.ms, progress = el("i"), label = el("p", { class: "muted", role: "status" }), file = el("input", { type: "file", accept: ".bin", id: "fw-file" });
+  const m = S.ms, progress = el("i"), label = el("p", { class: "muted", role: "status" }), file = el("input", { type: "file", accept: ".bin", id: "fw-file" }), sig = el("input", { type: "file", accept: ".sig", id: "fw-sig" });
   const result = el("p", { class: "muted", role: "status" });
   return el("div", { class: "grid wide" },
     card(t("updateTitle"), m ? kv([[t("firmware"), m.version], [t("slot"), (S.status && S.status.partition) || "—"]]) : null, el("p", { class: "muted" }, t("updateHelp")),
-      el("div", { class: "field" }, el("label", { for: "fw-file" }, t("chooseFile")), file), el("div", { class: "progress" }, progress), label, result,
+      el("div", { class: "field" }, el("label", { for: "fw-file" }, t("chooseFile")), file),
+      el("div", { class: "field" }, el("label", { for: "fw-sig" }, t("chooseSig")), sig, el("small", { class: "muted" }, t("sigHelp"))), el("div", { class: "progress" }, progress), label, result,
       el("div", { class: "actions" }, el("button", { class: "b primary", type: "button", disabled: !isAdmin(), onclick: () => {
         if (!file.files[0]) { result.textContent = t("chooseFirst"); return; }
-        uploadFirmware(file.files[0], progress, label, r => {
-          if (r.ok) { result.textContent = t("updateDone", r.version); S.rebooting = true; render(); waitForNode(6000); }
-          else { result.textContent = errorText(r.error); result.className = "err"; }
+        uploadSignature(sig.files[0], s => {
+          if (!s.ok) { result.textContent = errorText(s.error); result.className = "err"; return; }
+          uploadFirmware(file.files[0], progress, label, r => {
+            if (r.ok) { result.textContent = t("updateDone", r.version); S.rebooting = true; render(); waitForNode(6000); }
+            else { result.textContent = errorText(r.error); result.className = "err"; }
+          });
         });
       } }, t("upload")))),
     githubCard(),
