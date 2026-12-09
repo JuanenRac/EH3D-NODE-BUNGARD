@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD - tools/panel_mock.mjs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 #!/usr/bin/env node
 /**
  * EH3D-NODE-BUNGARD - a stand-in for the node, to work on the web panel without a board.

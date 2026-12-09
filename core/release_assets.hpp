@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD - core/release_assets.hpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD - which file of a GitHub release is the firmware of THIS board, and which is its checksum. Pure: tested on a computer.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 //

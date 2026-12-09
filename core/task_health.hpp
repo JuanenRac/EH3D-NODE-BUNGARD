@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD - core/task_health.hpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD - how the tasks of the node are doing: the stack each has left, as the panel shows it. No hardware.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 //

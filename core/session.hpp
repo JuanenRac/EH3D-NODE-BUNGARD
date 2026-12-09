@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD - core/session.hpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD - the rules of one control session: who may move the machine, and when the node stops.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 //

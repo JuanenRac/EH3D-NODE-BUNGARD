@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD - tests/test_more.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD - more host tests of the small rules the node is built from: the queue of bytes, versions, node names, the calendar, the finish of a job, the
 // retries of a send, the addresses the web server answers, the frames of the control link read from a noisy line and the text rules of the network settings.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.

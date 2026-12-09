@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD - main/web_server.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD - the node's web panel and its JSON API (the settings, the machine's status, the users, the network, the update and the log).
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 //

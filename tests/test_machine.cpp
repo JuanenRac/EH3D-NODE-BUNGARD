@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD - tests/test_machine.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD - host tests of the machine settings: the defaults, the checks on every field and on the pins, the round trip through flash and the panel, and the access token that never leaves the node.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 // Nothing here touches hardware: the pins are numbers and the documents are text.

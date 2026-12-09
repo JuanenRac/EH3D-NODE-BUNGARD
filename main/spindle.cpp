@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD - main/spindle.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD - the spindle output. Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 //
 // Three outputs, all 3.3 V logic (an external converter or driver turns them into what the spindle's control unit wants):

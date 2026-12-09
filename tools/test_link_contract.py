@@ -1,3 +1,8 @@
+# =============================================================================
+# EH3D-NODE-BUNGARD - tools/test_link_contract.py
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
+# =============================================================================
 # Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 """Contract tests of the control link, run without the board: the frames, the error codes and the defaults of this node against what its documentation says and, when the
 program that drives the node (EH3D-DRILLPRO) is next to this repository, against its reading of the same link.

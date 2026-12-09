@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD - main/lamps.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD - the lamps of the control unit. Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 //
 // HOME X, HOME Y and HOME Z light when the axis is on its limit switch; ENABLE when the machine is active; TOOL is not known to light.

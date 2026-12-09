@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD - tests/test_frames.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD host tests: the frames of the control link against the shared test vectors (tests/testdata/frames.json), the same file that the Rust side of the link reads.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 #include <cstdint>

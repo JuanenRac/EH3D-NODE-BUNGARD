@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD - main/app_main.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 /*
  * EH3D-NODE-BUNGARD - ESP32-S3 node in the box of a Bungard CCD drilling and routing machine (a Waveshare ESP32-S3-ETH on its cable, or an ESP32-S3-WROOM-1 N16R8 on Wi-Fi): a thin
  * network pipe to the RS-232 control unit. A program on the network sends the bytes of a move over a framed TCP link and the node sends them out of its UART at the line's own pace.

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD - core/self_check.hpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD - the node judges its own state and says it with stable codes, so the panel, the server and a person at the bench read the same words.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 //

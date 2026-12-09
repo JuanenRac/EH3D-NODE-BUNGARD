@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD - tests/test_release.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD - host tests of the update from GitHub: which file of a release is this board's image, which addresses may be downloaded from, and which versions are newer.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 #include <cstdint>

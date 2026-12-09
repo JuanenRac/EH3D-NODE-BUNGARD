@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# =============================================================================
+# EH3D-NODE-BUNGARD - tools/build_node.sh
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
+# =============================================================================
 # EH3D-NODE-BUNGARD - builds the firmware in the official ESP-IDF container.
 # Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 #

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD - main/central_uart.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD - the serial line to the control unit of the machine. Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 //
 // The control unit is a stepper driver with no brain: it takes one byte per step, and the PC makes the timing. Here the

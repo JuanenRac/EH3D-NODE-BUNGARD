@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD - panel/text.js
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 /* EH3D-NODE-BUNGARD panel - the texts, in eight languages: English, Spanish, German, French, Italian, Japanese, Chinese, European Portuguese.
    Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
    Each row is [en, es, de, fr, it, ja, zh, pt]. This file is joined in front of app.js when the panel is packed. */

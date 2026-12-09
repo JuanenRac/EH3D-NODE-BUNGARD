@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD - core/send_loop.hpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD - core/send_loop.hpp: sending a block of bytes down a socket without ever waiting for ever. GPL-3.0-or-later.
 //
 // A program that stops reading, or a cable that is cut half way, fills the buffer of the connection; a send that waits for room then waits for minutes, and

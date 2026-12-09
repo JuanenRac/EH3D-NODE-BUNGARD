@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD - tests/test_self_check.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD - host tests of the self-check of the node: its codes against the page that lists them (docs/SELF_CHECK.md), the verdict of each situation (driven through
 // a real control session on a stand-in for the hardware) and its settings, which are read, checked, written and kept in step like every other setting.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.

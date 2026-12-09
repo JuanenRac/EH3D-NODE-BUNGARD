@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-NODE-BUNGARD - main/github_update.cpp
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-NODE-BUNGARD - the update from GitHub and the copy of a firmware slot. See github_update.hpp. GPL-3.0-or-later.
 // Written against ESP-IDF 5.5 and built with it; it has not been run on a board against the real GitHub.
 #include "github_update.hpp"

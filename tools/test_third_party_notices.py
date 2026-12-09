@@ -1,3 +1,8 @@
+# =============================================================================
+# EH3D-NODE-BUNGARD - tools/test_third_party_notices.py
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
+# =============================================================================
 """Tests of tools/third_party_notices.py with a made-up build (no ESP-IDF, no network)."""
 from __future__ import annotations
 

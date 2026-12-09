@@ -1,3 +1,8 @@
+# =============================================================================
+# EH3D-NODE-BUNGARD - tests/task_needs.py
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
+# =============================================================================
 # EH3D-NODE-BUNGARD - what each FreeRTOS task of this node needs at least (the check in check_task_safety.py reads it; a task that is not here fails the check).
 # Every number is the size it has now or more: shrinking one has to be a decision, not an accident.
 # Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
