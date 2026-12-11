@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **The host tests that read repository files find them from any build folder:** `tests/CMakeLists.txt` runs `frames` (reads `tests/testdata/frames.json`) and `self_check` (reads `docs/SELF_CHECK.md`) with the root of the repository as working directory; before, they only looked up to three folders above the build folder and failed (10 checks) when the build was made elsewhere. Tests only; the firmware is unchanged.
+
 - **Every code file carries the header of authorship with the mail of the author:** the name of the repository and the path of the file, the author with his mail and the licence; `tools/headers.py` writes it (`--write`) and `tools/ci_validate.py` fails on a code file without it.
 - **The validation of the repository refuses the address of a real machine of the workshop:** `tools/ci_validate.py` (the shared copy) fails when a tracked file holds it and asks for an address of the documentation range (192.0.2.0/24).
 - **An uploaded firmware needs the signature of the releases too (security):** the update page of the panel asks for the `.sig` of the release with the `.bin`; the node keeps it a few minutes, hashes the image while it is written and sets it to boot only when the signature of the key of the EH3D releases covers it. Without a signature the upload is refused before the slot is written; a bench setting, `machine.update.allow_unsigned_upload` (off by default, with a red warning), lets an image without one in, and a signature that is sent is always checked. Texts in the eight languages; seen on a computer and with the panel mock, not on a board.

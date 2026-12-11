@@ -38,6 +38,10 @@ add_test(NAME self_check COMMAND test_self_check)
 add_test(NAME shared COMMAND test_shared)
 add_test(NAME shared_eth COMMAND test_shared_eth)
 
+# the tests that read files of the repository (tests/testdata/frames.json, docs/SELF_CHECK.md) find them from the root of the repository,
+# wherever the build folder is (ctest runs them from the build folder, which may be far away from the sources)
+set_tests_properties(frames self_check PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/..)
+
 # the panel's texts: eight languages in every row and a text for every error the firmware can answer with
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
