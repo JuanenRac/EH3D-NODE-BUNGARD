@@ -12,6 +12,8 @@
 
 #include "../core/byte_queue.hpp"
 #include "../core/drain.hpp"
+#include "../core/estop_input.hpp"
+#include "../core/token_brake.hpp"
 #include "../core/frame.hpp"
 #include "../core/send_loop.hpp"
 #include "../core/session.hpp"
@@ -1072,6 +1074,207 @@ static void link_auth_tests() {
   }
 }
 
+// ---- the emergency-stop input, the brake on wrong tokens, the update and the restart ----
+
+struct BootHardware : FakeHardware {
+  SpindleMemory memory;
+  bool spindle_coasting_until(std::uint32_t now_ms, std::uint32_t& until_ms) override { return memory.coasting_until(now_ms, until_ms); }
+};
+
+static void estop_input_tests() {
+  {  // off by default: a pin that nobody wired never holds the node stopped
+    EstopInput in;
+    CHECK(!in.enabled() && !in.update(false, 0) && !in.update(true, 1) && !in.pressed());
+  }
+  EstopSettings on;
+  on.enabled = true;
+  {  // starts on the safe side, and is released only after the released level has lasted
+    EstopInput in(on);
+    CHECK(in.pressed());
+    CHECK(in.update(true, 100));              // released level seen: not enough yet
+    CHECK(in.update(true, 100 + on.release_ms - 1));
+    CHECK(!in.update(true, 100 + on.release_ms));
+    CHECK(!in.pressed());
+  }
+  {  // a press is taken at the first reading, and a bounce restarts the wait
+    EstopInput in(on);
+    in.update(true, 0);
+    CHECK(!in.update(true, 1000));
+    CHECK(in.update(false, 1001));            // active low: the pin went low
+    CHECK(in.update(true, 1002));
+    CHECK(in.update(false, 1030));            // bounce
+    CHECK(in.update(true, 1031));
+    CHECK(in.update(true, 1031 + on.release_ms - 1));
+    CHECK(!in.update(true, 1031 + on.release_ms));
+  }
+  {  // the other wiring
+    EstopSettings high = on;
+    high.active_low = false;
+    EstopInput in(high);
+    in.update(false, 0);
+    CHECK(!in.update(false, 1000));
+    CHECK(in.update(true, 1001));
+  }
+  Info info;
+  info.queue_capacity = 64;
+  Settings st;
+  st.token = "secret";
+  {  // the press stops everything at once, tells the program, and nothing starts while it lasts
+    FakeHardware hw;
+    Session s(st, info, hw);
+    s.on_frame(frame_of(Type::Hello, text("secret")), 0);
+    s.on_frame(frame_of(Type::Arm), 1);
+    s.on_frame(frame_of(Type::Write, {0x43, 0x00}), 2);
+    s.on_frame(frame_of(Type::Spindle, {0xE8, 0x03}), 3);
+    CHECK(s.armed() && hw.queue.size() == 2 && s.spindle_rpm() == 1000);
+    const int off = hw.drivers_off;
+    s.on_estop(true);
+    CHECK(!s.armed() && hw.queue.size() == 0 && hw.drivers_off == off + 1 && s.spindle_rpm() == 0 && hw.spindle.back().first == 0);
+    CHECK(hw.last_error() == Error::NotArmed && s.estop_active());
+    s.on_frame(frame_of(Type::Arm), 4);
+    CHECK(!s.armed() && hw.last_error() == Error::NotArmed);
+    s.on_frame(frame_of(Type::Write, {0x43}), 5);
+    CHECK(hw.queue.size() == 0);
+    s.on_frame(frame_of(Type::Spindle, {0xE8, 0x03}), 6);
+    CHECK(s.spindle_rpm() == 0 && hw.spindle.back().first == 0);
+    s.on_frame(frame_of(Type::Spindle, {0xE8, 0x03, 0x00, 0x01}), 6);   // at the end of the queue
+    CHECK(hw.events.empty());
+    s.on_frame(frame_of(Type::Spindle, {0x00, 0x00}), 7);               // stopping is always welcome
+    CHECK(hw.last_error() == Error::NotArmed && s.spindle_rpm() == 0);
+    s.on_estop(true);                                                   // the same level again is not a new press
+    CHECK(hw.drivers_off == off + 1);
+    s.on_estop(false);
+    CHECK(!s.estop_active() && !s.armed());                             // letting go does not arm the machine
+    s.on_frame(frame_of(Type::Write, {0x43}), 8);
+    CHECK(hw.last_error() == Error::NotArmed && hw.queue.size() == 0);
+    s.on_frame(frame_of(Type::Arm), 9);
+    CHECK(s.armed());
+  }
+  {  // a node with nobody connected still stops, and a program that connects while the button is down cannot arm
+    FakeHardware hw;
+    Session s(st, info, hw);
+    s.on_estop(true);
+    CHECK(hw.drivers_off == 1 && hw.last_error() == static_cast<Error>(0));
+    s.on_frame(frame_of(Type::Hello, text("secret")), 0);
+    s.on_frame(frame_of(Type::Arm), 1);
+    CHECK(!s.armed() && hw.last_error() == Error::NotArmed);
+  }
+  {  // a finishing job is ended by the press
+    FakeHardware hw;
+    Settings fin = st;
+    fin.finish_on_loss = true;
+    Session s(fin, info, hw);
+    s.on_frame(frame_of(Type::Hello, text("secret")), 0);
+    s.on_frame(frame_of(Type::Arm), 1);
+    s.on_disconnect();
+    CHECK(s.draining());
+    s.on_estop(true);
+    CHECK(!s.draining() && hw.drain_aborts >= 1 && hw.drivers_off >= 1);
+  }
+}
+
+static void token_brake_tests() {
+  Info info;
+  info.queue_capacity = 64;
+  TokenBrake brake(3, 1000, 4000);
+  Settings st;
+  st.token = "secret";
+  st.max_bad_hellos = 2;
+  st.brake = &brake;
+  FakeHardware hw;
+  {  // two wrong tokens close the connection, and the count goes on in the next one
+    Session a(st, info, hw);
+    a.on_frame(frame_of(Type::Hello, text("wrong!")), 10);
+    a.on_frame(frame_of(Type::Hello, text("wrong!")), 11);
+    CHECK(a.close_requested() && brake.failures() == 2 && !brake.locked(12));
+  }
+  {  // the third wrong token over two connections locks the node: even the right one is refused
+    Session b(st, info, hw);
+    b.on_frame(frame_of(Type::Hello, text("wrong!")), 20);
+    CHECK(hw.last_error() == Error::BadToken && brake.locked(21));
+    Session c(st, info, hw);
+    c.on_frame(frame_of(Type::Hello, text("secret")), 500);
+    CHECK(!c.authenticated() && hw.last_error() == Error::BadToken);
+    c.on_frame(frame_of(Type::Hello, text("secret")), 1019);
+    CHECK(!c.authenticated());
+    Session d(st, info, hw);
+    d.on_frame(frame_of(Type::Hello, text("secret")), 1020);
+    CHECK(d.authenticated() && !brake.locked(1021) && brake.failures() == 0);
+  }
+  {  // every further failure doubles the wait, up to the ceiling; a right token puts it all back
+    TokenBrake own(1, 1000, 3000);
+    own.failed(0);
+    CHECK(own.locked(999) && !own.locked(1000));
+    own.failed(1000);
+    CHECK(own.locked(2999) && !own.locked(3000));
+    own.failed(3000);
+    CHECK(own.locked(5999) && !own.locked(6000));
+    own.failed(6000);
+    CHECK(own.locked(8999) && !own.locked(9000));
+    own.succeeded();
+    CHECK(!own.locked(6001));
+    own.failed(7000);
+    CHECK(own.locked(7999) && !own.locked(8000));
+    TokenBrake off(0);
+    for (int i = 0; i < 100; ++i) off.failed(0);
+    CHECK(!off.locked(0));
+  }
+  {  // the lock is read on a clock that wraps
+    TokenBrake own(1, 1000, 1000);
+    own.failed(0xFFFFFF00u);
+    CHECK(own.locked(0xFFFFFF01u) && own.locked(0x10u) && !own.locked(0xFFFFFF00u + 1000));
+  }
+}
+
+static void update_and_boot_tests() {
+  Info info;
+  info.queue_capacity = 64;
+  Settings st;
+  st.token = "secret";
+  {  // no arming while an image is being installed, and an armed machine stops when it starts
+    FakeHardware hw;
+    Session s(st, info, hw);
+    s.on_frame(frame_of(Type::Hello, text("secret")), 0);
+    s.on_frame(frame_of(Type::Arm), 1);
+    s.on_frame(frame_of(Type::Write, {0x43}), 2);
+    s.on_update_busy(true);
+    CHECK(!s.armed() && hw.queue.size() == 0 && hw.drivers_off == 1);
+    s.on_frame(frame_of(Type::Arm), 3);
+    CHECK(!s.armed() && hw.last_error() == Error::NotArmed);
+    s.on_update_busy(true);
+    CHECK(hw.drivers_off == 1);
+    s.on_update_busy(false);
+    s.on_frame(frame_of(Type::Arm), 4);
+    CHECK(s.armed());
+  }
+  {  // after a restart no spindle starts until the wait has passed, in either direction, and then the usual rules apply
+    BootHardware hw;
+    hw.memory.booted(100, 3000);
+    Session s(st, info, hw);
+    s.on_frame(frame_of(Type::Hello, text("secret")), 100);
+    s.on_frame(frame_of(Type::Arm), 101);
+    s.on_frame(frame_of(Type::Spindle, {0xE8, 0x03, 0x00}), 200);
+    CHECK(s.spindle_rpm() == 0 && hw.last_error() == Error::SpindleSettling);
+    s.on_frame(frame_of(Type::Spindle, {0xE8, 0x03, 0x01}), 3099);
+    CHECK(s.spindle_rpm() == 0 && hw.last_error() == Error::SpindleSettling);
+    s.on_frame(frame_of(Type::Spindle, {0xE8, 0x03, 0x00, 0x01}), 3000);   // queued start: same wait
+    CHECK(hw.events.empty());
+    s.on_frame(frame_of(Type::Spindle, {0xE8, 0x03, 0x01}), 3100);
+    CHECK(s.spindle_rpm() == 1000 && s.spindle_reverse());
+    s.on_frame(frame_of(Type::Spindle, {0x00, 0x00}), 3101);               // stopping is never held back
+    CHECK(s.spindle_rpm() == 0);
+  }
+  {  // a node that did not restart, or with the wait off, behaves as before
+    BootHardware hw;
+    hw.memory.booted(0, 0);
+    Session s(st, info, hw);
+    s.on_frame(frame_of(Type::Hello, text("secret")), 0);
+    s.on_frame(frame_of(Type::Arm), 1);
+    s.on_frame(frame_of(Type::Spindle, {0xE8, 0x03, 0x01}), 2);
+    CHECK(s.spindle_rpm() == 1000);
+  }
+}
+
 int main() {
   send_loop_tests();
   frame_tests();
@@ -1086,6 +1289,9 @@ int main() {
   link_cut_tests();
   unit_spindle_tests();
   link_auth_tests();
+  estop_input_tests();
+  token_brake_tests();
+  update_and_boot_tests();
   std::printf("%d checks, %d failed\n", g_checks, g_failed);
   return g_failed == 0 ? 0 : 1;
 }
