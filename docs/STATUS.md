@@ -6,12 +6,12 @@ EH3D-NODE-BUNGARD has its rules written and tested on a computer: the frames of 
 
 ## Capabilities
 
-The official state of each capability is in `REQUIREMENTS.md`. The register has 42 requirements: 23 implemented, 13 prototype, 6 planned and 0 validated. By progress: 23 done, 13 partial, 1 pending and 5 blocked. This page never states a state that `REQUIREMENTS.md` does not.
+The official state of each capability is in `REQUIREMENTS.md`. The register has 45 requirements: 23 implemented, 17 prototype, 5 planned and 0 validated. By progress: 23 done, 17 partial, 0 pending and 5 blocked. This page never states a state that `REQUIREMENTS.md` does not.
 
 ## Open questions
 
 * When the program that drives the node gives the proof of the token, so the token in the clear can no longer be accepted at all.
-* Whether the node should read an emergency-stop input of its own, and where it would be wired.
+* Where the emergency-stop input of the node is wired (the rules are written and tested on a computer; no pin is read until the carrier board exists).
 
 ## What it needs from other repositories
 

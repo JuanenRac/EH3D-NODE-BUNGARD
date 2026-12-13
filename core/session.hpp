@@ -21,6 +21,7 @@
 
 #include "frame.hpp"
 #include "link_auth.hpp"
+#include "token_brake.hpp"
 
 namespace eh3d::bungard {
 
@@ -62,6 +63,18 @@ class SpindleMemory {
       stopped_ms_ = now_ms;
     }
   }
+  // The node has just started: a spindle that was turning before a restart may still be coasting, in a direction nobody remembers. Until `settle_ms` have passed
+  // no start is allowed, whichever way (the node does not take it for stopped on the strength of an output that is at rest only because it was reset).
+  void booted(std::uint32_t now_ms, std::uint32_t settle_ms) {
+    coast_until_ms_ = now_ms + settle_ms;
+    coast_valid_ = settle_ms != 0;
+  }
+  // True, with the time (on the clock of the session) until which no start is allowed, while the wait after a restart is running.
+  bool coasting_until(std::uint32_t now_ms, std::uint32_t& until_ms) const {
+    if (!coast_valid_ || static_cast<std::int32_t>(coast_until_ms_ - now_ms) <= 0) return false;
+    until_ms = coast_until_ms_;
+    return true;
+  }
   // True when the output has turned at least once and is stopped now: `reverse` the way it last turned, `stopped_ms` since when.
   bool stopped_since(bool& reverse, std::uint32_t& stopped_ms) const {
     if (!turned_ || turning_) return false;
@@ -73,6 +86,8 @@ class SpindleMemory {
  private:
   bool turned_ = false, turning_ = false, reverse_ = false;
   std::uint32_t stopped_ms_ = 0;
+  std::uint32_t coast_until_ms_ = 0;
+  bool coast_valid_ = false;
 };
 
 // What the session needs from the hardware (a stand-in in the tests, the UART in the firmware).
@@ -100,6 +115,12 @@ class Hardware {
     (void)stopped_ms;
     return false;
   }
+  // The node started a moment ago (SpindleMemory::booted): true, with the time until which no spindle start is allowed.
+  virtual bool spindle_coasting_until(std::uint32_t now_ms, std::uint32_t& until_ms) {
+    (void)now_ms;
+    (void)until_ms;
+    return false;
+  }
   // The program went away with the machine armed and the setting `link.finish_on_loss` on: asks the firmware to finish what it holds. False
   // when there is nothing left to finish (the session then stops the machine as usual).
   virtual bool begin_drain() = 0;
@@ -122,6 +143,8 @@ struct Settings {
   // accept the token in the clear (Hello) besides the proof (HelloMac). The node's own setting (machine.link.allow_plain_token) is off by default and is what the firmware
   // passes here; a Settings made in code keeps the old behaviour so the rules of the session are tested with either greeting.
   bool allow_plain_token = true;
+  // the count of wrong tokens that outlives a connection (the firmware keeps one for the whole run); null: only the limit of one connection (max_bad_hellos) applies
+  TokenBrake* brake = nullptr;
 };
 
 // Time one byte takes on the line at 38400 baud 8N1 (10 bits), in microseconds: the filler bytes of a stream are the pauses of a job.
@@ -200,7 +223,11 @@ class Session {
       return;
     }
     switch (f.type) {
-      case Type::Arm: armed_ = true; break;
+      case Type::Arm:
+        if (estop_) { error(Error::NotArmed); break; }
+        if (update_busy_) { error(Error::NotArmed); break; }
+        armed_ = true;
+        break;
       case Type::Disarm:
         armed_ = false;
         hw_.flush_queue();
@@ -217,6 +244,7 @@ class Session {
         break;
       case Type::Dtr: if (f.length >= 1) hw_.set_dtr(f.payload[0] != 0); else error(Error::BadFrame); break;
       case Type::Write:
+        if (estop_) { error(Error::NotArmed); break; }
         if (!armed_) { error(Error::NotArmed); break; }
         if (f.length > hw_.queue_free() || !hw_.enqueue(f.payload.data(), f.length)) error(Error::QueueFull);
         else enqueued_ += f.length;
@@ -258,6 +286,25 @@ class Session {
   // An emergency stop that does not come over the link (the panel's stop button): everything stops now.
   void emergency_stop() { stop(); }
 
+  // The emergency-stop input (core/estop_input.hpp): `pressed` is what EstopInput says now. The press stops everything at once and tells a program that is connected;
+  // while it lasts nothing arms, writes or starts the spindle, and the program is answered NotArmed (a code of its own for this is pending in the client of the link). Letting go of the button does not arm the machine again: the program must send Arm.
+  void on_estop(bool pressed) {
+    if (pressed && !estop_) {
+      estop_ = true;
+      stop();
+      if (authenticated_) error(Error::NotArmed);
+    } else if (!pressed) {
+      estop_ = false;
+    }
+  }
+  bool estop_active() const { return estop_; }
+
+  // A new image is being installed: whatever moves stops, and the machine cannot be armed until it is over (the node restarts when it ends).
+  void on_update_busy(bool busy) {
+    if (busy && !update_busy_) stop();
+    update_busy_ = busy;
+  }
+
   // The connection to the program closed.
   void on_disconnect() {
     if (armed_) lose_the_program();
@@ -266,12 +313,20 @@ class Session {
   }
 
  private:
+  // The brake on wrong tokens that outlives a connection: while it is locked the Hello is not even looked at.
+  bool brake_locked(std::uint32_t now_ms) {
+    if (settings_.brake == nullptr || !settings_.brake->locked(now_ms)) return false;
+    error(Error::BadToken);   // the same answer as a wrong token: the program learns nothing from it (a code of its own is pending in the client of the link)
+    return true;
+  }
+
   void hello(const Frame& f, std::uint32_t now_ms) {
     if (settings_.token.empty() && !settings_.allow_open) { error(Error::OpenRefused); return; }
+    if (brake_locked(now_ms)) return;
     if (!settings_.token.empty() && !settings_.allow_plain_token) {
       // the token in the clear could have been read by anybody on the network: only the proof is taken
       error(Error::PlainRefused);
-      count_bad_hello();
+      count_bad_hello(now_ms);
       return;
     }
     if (!settings_.token.empty()) {
@@ -283,14 +338,15 @@ class Session {
       }
       if (diff != 0) {
         error(Error::BadToken);
-        count_bad_hello();
+        count_bad_hello(now_ms);
         return;
       }
     }
     accept(now_ms);
   }
 
-  void count_bad_hello() {
+  void count_bad_hello(std::uint32_t now_ms) {
+    if (settings_.brake != nullptr) settings_.brake->failed(now_ms);
     if (settings_.max_bad_hellos != 0 && ++bad_hellos_ >= settings_.max_bad_hellos) close_requested_ = true;
   }
 
@@ -298,10 +354,11 @@ class Session {
   void hello_mac(const Frame& f, std::uint32_t now_ms) {
     if (settings_.token.empty()) { error(settings_.allow_open ? Error::BadFrame : Error::OpenRefused); return; }   // open control has no token to prove
     if (!challenged_ || authenticated_) { error(Error::NotAuthenticated); return; }
+    if (brake_locked(now_ms)) return;
     const hash::Digest expected = link_auth::hello_mac(settings_.token, nonce_);
     if (f.length != link_auth::kMacBytes || !link_auth::same(expected.data(), f.payload.data(), link_auth::kMacBytes)) {
       error(Error::BadToken);
-      count_bad_hello();
+      count_bad_hello(now_ms);
       return;
     }
     key_ = link_auth::session_key(settings_.token, nonce_);
@@ -311,6 +368,7 @@ class Session {
   }
 
   void accept(std::uint32_t now_ms) {
+    if (settings_.brake != nullptr && !settings_.token.empty()) settings_.brake->succeeded();
     authenticated_ = true;
     last_ms_ = now_ms;
     std::uint8_t p[11] = {info_.major, info_.minor, info_.patch};
@@ -361,6 +419,8 @@ class Session {
 
   // Whether the output itself has been stopped long enough to turn `reverse`. A stamp a little ahead of the session's time (set by another task) counts as just now.
   bool output_settled(bool reverse) {
+    std::uint32_t until = 0;
+    if (hw_.spindle_coasting_until(now_ms_, until)) return false;   // the node has just restarted: what the spindle did before is not known
     bool was = false;
     std::uint32_t since = 0;
     if (!hw_.spindle_stopped_since(was, since) || was == reverse) return true;
@@ -382,6 +442,7 @@ class Session {
       stop_spindle();
       return;
     }
+    if (estop_) { error(Error::NotArmed); return; }
     if (!armed_) { error(Error::NotArmed); return; }
     // a start that came through the queue says which way the spindle turns
     const bool turning = spindle_rpm_ != 0 || queued_started_;
@@ -406,6 +467,7 @@ class Session {
   // no change of direction while the queued spindle turns, and the bytes between a queued stop and a start the other way (the pauses of the stream)
   // must last at least the settling time.
   void queued_spindle(std::uint32_t rpm, const Frame& f) {
+    if (rpm != 0 && estop_) { error(Error::NotArmed); return; }
     if (!armed_) { error(Error::NotArmed); return; }
     const bool reverse = f.length >= 3 ? f.payload[2] != 0 : queued_reverse_;
     if (rpm == 0) {
@@ -461,6 +523,8 @@ class Session {
   std::uint32_t stopped_ms_ = 0;
   bool stopped_valid_ = false;
   bool draining_ = false;
+  bool estop_ = false;         // the emergency-stop input is pressed
+  bool update_busy_ = false;   // a new image is being installed
   // the spindle as it will be once the queue has gone out, and how many bytes have been queued since the machine was armed
   std::uint32_t queued_rpm_ = 0;
   bool queued_reverse_ = false;

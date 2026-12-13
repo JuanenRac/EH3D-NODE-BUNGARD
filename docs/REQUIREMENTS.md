@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md` and the README files cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on a real machine and the evidence of the manifest says `bench` or `field`; nothing here is validated, because the firmware has not been flashed or run on a board, nothing has been connected to a machine, and the carrier board is a design on paper.
 
-The register has 42 requirements: 23 implemented, 13 prototype, 6 planned and 0 validated. By progress: 23 done, 13 partial, 1 pending and 5 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 45 requirements: 23 implemented, 17 prototype, 5 planned and 0 validated. By progress: 23 done, 17 partial, 0 pending and 5 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -78,7 +78,7 @@ The check is `tools/test_requirements.py`: it reads this table, finds each test 
 | NBGD-037 | The 0-10 V signal and the run and direction lines drive a real spindle. | planned | blocked | none | `planned:real_spindle::the_signal_drives_a_real_spindle` | Needs the carrier board and a spindle. |
 | NBGD-038 | The stop on a silent link is shown on a real machine. | planned | blocked | none | `planned:real_stop::a_silent_link_stops_a_real_machine` | Needs a machine and a person ready to stop it. |
 | NBGD-039 | The update from GitHub and the upload of a file in the panel are installed only with the signature of the key of the releases over the image. | prototype | partial | host-test | `test_release::signatures` | The check of the signature is tested on a computer against a signature made by ssh-keygen; the download and the check together have not run on a board. The upload of a `.bin` in the panel takes the `.sig` first and installs the image only with that signature (`test_release::uploaded_signatures`), unless the bench setting `machine.update.allow_unsigned_upload` is on. |
-| NBGD-040 | The node reads an emergency-stop input. | planned | pending | none | `planned:estop_input::the_emergency_input_stops_the_machine` | Not written; the carrier board is a design on paper. |
+| NBGD-040 | The node reads an emergency-stop input. | prototype | partial | host-test | `core_tests::estop_input_tests` | The rules are tested on a computer with a simulated pin (`core/estop_input.hpp`, `Session::on_estop`): the press stops everything at once, nothing arms, writes or starts the spindle while it lasts, and letting go does not arm the machine again. The input is off by default and no pin is read yet: the carrier board is a design on paper and the firmware does not call it. |
 
 ## Link security and start-up
 
@@ -86,3 +86,6 @@ The check is `tools/test_requirements.py`: it reads this table, finds each test 
 |---|---|---|---|---|---|---|
 | NBGD-041 | The token never travels on the link: the node sends a challenge, the program proves the token with an HMAC of it, and every later frame is sealed with a counter. | prototype | partial | host-test | `core_tests::link_auth_tests` | Tried against the host model of the link; the program that drives the node does not give the proof yet, so the setting that also accepts the token in the clear is there for it. The connection is not encrypted and the replies of the node are not sealed. |
 | NBGD-042 | The run lines of the spindle get their inactive level before they become outputs, so they never pass through "run" while the node starts. | implemented | done | host-test | `tests/check_output_init.py::problems` | - |
+| NBGD-043 | Wrong tokens are counted across connections: after a few the node refuses every Hello for a wait that grows, and a right token puts it back. | prototype | partial | host-test | `core_tests::token_brake_tests` | Tested on a computer (`core/token_brake.hpp`); the firmware does not pass the brake to the session yet. |
+| NBGD-044 | A machine cannot be armed while a new image is being installed, and one that was armed stops when the installation starts. | prototype | partial | host-test | `core_tests::update_and_boot_tests` | Tested on a computer (`Session::on_update_busy`); the update code of the firmware does not call it yet. |
+| NBGD-045 | After a restart no spindle start is accepted for the settling time, in either direction, because what the spindle did before is not known. | prototype | partial | host-test | `core_tests::update_and_boot_tests` | Tested on a computer (`SpindleMemory::booted`); the firmware does not call it at start-up yet. |
