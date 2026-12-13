@@ -58,6 +58,9 @@ enum class Error : std::uint8_t {
   PlainRefused = 12,     // a Hello with the token in the clear, while the node asks for the proof (HelloMac)
   BadSeal = 13,          // a sealed frame with a wrong tag or counter: the connection is closed
   NotSealed = 14,        // a frame in the clear in a session opened with HelloMac
+  EmergencyStop = 15,     // the emergency-stop input is pressed: nothing arms, writes or starts the spindle until it is released and the program arms again
+  Locked = 16,            // the brake on wrong tokens holds the node locked: the Hello is not looked at until the wait is over
+  UpdateBusy = 17,        // a new image is being installed: the machine cannot be armed until the node restarts
 };
 
 inline std::uint16_t crc16(const std::uint8_t* data, std::size_t n, std::uint16_t crc = 0xFFFF) {

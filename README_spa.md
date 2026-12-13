@@ -212,6 +212,7 @@ La versión vive en `eh3d.project.json` y en la compilación, y cada versión ti
 | Se ha perdido el código de puesta en marcha | Solo aparece en la consola USB, cada quince segundos. Mantener BOOT ocho segundos en los primeros treinta tras el encendido borra los ajustes y los usuarios y empieza de nuevo la puesta en marcha. |
 | El enlace responde Error 1 o 2 | No se ha iniciado sesión o el token es erróneo: la primera trama debe ser Hello con el token de acceso fijado en el panel (página Máquina). |
 | Error 3 o 4 | No está armado (envía Arm primero) o la cola está llena (espera a que el Status muestre hueco). |
+| Error 15, 16 o 17 | Paro de emergencia (la entrada de paro está pulsada: suéltala y envía Arm), bloqueado (demasiados tokens erróneos: espera) o actualización en curso (se está instalando una imagen nueva: espera al reinicio). |
 | Error 7 | La sesión armada calló durante `idle_ms`: envía Ping mientras haya un movimiento largo en cola. |
 | Error 9, 10 u 11 | El husillo debe pararse antes de invertir, llevaba parado muy poco para invertir, o el nodo está terminando el trabajo que tiene. |
 | El panel se niega a guardar (409 `machine_armed`) | Un programa tiene la máquina armada; desármala o pulsa el botón de parada de la página Estado, y guarda de nuevo. |

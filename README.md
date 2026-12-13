@@ -212,6 +212,7 @@ The version lives in `eh3d.project.json` and in the build, and each version has 
 | The set-up code is lost | It appears only on the USB console, every fifteen seconds. Holding BOOT for eight seconds in the first thirty after power-up erases the settings and the users and starts the set-up again. |
 | The link answers Error 1 or 2 | Not logged in, or a wrong token: the first frame must be Hello with the access token set in the panel (page Machine). |
 | Error 3 or 4 | Not armed (send Arm first), or the queue is full (wait for the Status to show room). |
+| Error 15, 16 or 17 | Emergency stop (the stop input is pressed: release it and send Arm), locked (too many wrong tokens: wait), or update busy (a new image is being installed: wait for the restart). |
 | Error 7 | The armed session was quiet for `idle_ms`: send Ping while a long move is queued. |
 | Error 9, 10 or 11 | The spindle must stop before reversing, it was stopped too recently to reverse, or the node is finishing the job it holds. |
 | The panel refuses to save (409 `machine_armed`) | A program holds the machine armed; disarm it, or press the stop button on the Status page, and save again. |
