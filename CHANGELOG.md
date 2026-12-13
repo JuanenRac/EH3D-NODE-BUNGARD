@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.3] - Signed firmware only, and a token that never travels on the control link
+
 - **No workflow runs on a timer any more:** the scheduled triggers (and the notice sent to the central dashboard, where there was one) are removed, so GitHub Actions only works on the software of this repository when it changes or when a person starts it.
 
 - **The host tests that read repository files find them from any build folder:** `tests/CMakeLists.txt` runs `frames` (reads `tests/testdata/frames.json`) and `self_check` (reads `docs/SELF_CHECK.md`) with the root of the repository as working directory; before, they only looked up to three folders above the build folder and failed (10 checks) when the build was made elsewhere. Tests only; the firmware is unchanged.
