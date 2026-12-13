@@ -212,6 +212,7 @@ A versão vive em `eh3d.project.json` e na compilação, e cada versão tem a su
 | O código de configuração perdeu-se | Só aparece na consola USB, a cada quinze segundos. Manter BOOT oito segundos nos primeiros trinta depois de ligar apaga as definições e os utilizadores e recomeça a configuração. |
 | A ligação responde Error 1 ou 2 | Sem sessão iniciada, ou token errado: a primeira trama tem de ser Hello com o token de acesso definido no painel (página Máquina). |
 | Error 3 ou 4 | Não está armado (envie primeiro Arm) ou a fila está cheia (espere que o Status mostre espaço). |
+| Error 15, 16 ou 17 | Paragem de emergência (a entrada de paragem está premida: solte-a e envie Arm), bloqueado (demasiados tokens errados: espere) ou atualização em curso (está a instalar-se uma nova imagem: espere pelo reinício). |
 | Error 7 | A sessão armada calou-se durante `idle_ms`: envie Ping enquanto houver um movimento longo em fila. |
 | Error 9, 10 ou 11 | O fuso tem de parar antes de inverter, esteve parado pouco tempo para inverter, ou o nó está a terminar o trabalho que tem. |
 | O painel recusa guardar (409 `machine_armed`) | Um programa tem a máquina armada; desarme-a ou prima o botão de paragem da página Estado, e guarde de novo. |

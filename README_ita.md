@@ -212,6 +212,7 @@ La versione sta in `eh3d.project.json` e nella compilazione, e ogni versione ha 
 | Il codice di configurazione è perso | Compare solo sulla console USB, ogni quindici secondi. Tenere premuto BOOT otto secondi nei primi trenta dopo l'accensione cancella impostazioni e utenti e riavvia la configurazione. |
 | Il collegamento risponde Error 1 o 2 | Non autenticato, o token errato: il primo frame deve essere Hello con il token di accesso impostato nel pannello (pagina Macchina). |
 | Error 3 o 4 | Non armato (invia prima Arm) o la coda è piena (attendi che Status mostri spazio). |
+| Error 15, 16 o 17 | Arresto di emergenza (l'ingresso di arresto è premuto: rilascialo e invia Arm), bloccato (troppi token errati: attendi) o aggiornamento in corso (si sta installando una nuova immagine: attendi il riavvio). |
 | Error 7 | La sessione armata ha taciuto per `idle_ms`: invia Ping finché un lungo movimento è in coda. |
 | Error 9, 10 o 11 | Il mandrino deve fermarsi prima di invertire, era fermo da troppo poco per invertire, oppure il nodo sta finendo il lavoro che tiene. |
 | Il pannello rifiuta di salvare (409 `machine_armed`) | Un programma tiene la macchina armata; disarmala o premi il pulsante di stop nella pagina Stato, e salva di nuovo. |

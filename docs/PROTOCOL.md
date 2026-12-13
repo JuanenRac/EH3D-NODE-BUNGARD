@@ -32,7 +32,7 @@ The CRC covers the type, the length and the payload. The largest payload is 2048
 | 0x83 | Rx | to program | bytes the control unit sent |
 | 0x85 | HomeSeen | to program | 1 byte: the lamps when a StopOnHome emptied the queue |
 | 0x86 | Challenge | to program | 16 bytes: the nonce of this connection, new each time, sent as soon as the program connects |
-| 0x84 | Error | to program | 1 byte: 1 not logged in, 2 bad token, 3 not armed, 4 queue full, 5 bad frame, 6 open control refused, 7 idle timeout, 8 no spindle output, 9 spindle must stop before reversing, 10 spindle stopped too recently to reverse, 11 the node is finishing the job it holds, 12 the token was sent in the clear and the node asks for the proof, 13 a sealed frame with a wrong tag or counter (the connection is closed), 14 a frame in the clear in a sealed session |
+| 0x84 | Error | to program | 1 byte: 1 not logged in, 2 bad token, 3 not armed, 4 queue full, 5 bad frame, 6 open control refused, 7 idle timeout, 8 no spindle output, 9 spindle must stop before reversing, 10 spindle stopped too recently to reverse, 11 the node is finishing the job it holds, 12 the token was sent in the clear and the node asks for the proof, 13 a sealed frame with a wrong tag or counter (the connection is closed), 14 a frame in the clear in a sealed session, 15 emergency stop (the stop input is pressed), 16 locked (the brake on wrong tokens holds the node), 17 update busy (a new image is being installed) |
 
 Status is sent every 200 ms to a logged-in program.
 

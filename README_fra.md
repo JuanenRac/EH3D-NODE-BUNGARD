@@ -212,6 +212,7 @@ La version se trouve dans `eh3d.project.json` et dans la compilation, et chaque 
 | Le code de mise en service est perdu | Il n'apparaît que sur la console USB, toutes les quinze secondes. Maintenir BOOT huit secondes dans les trente premières après la mise sous tension efface les réglages et les utilisateurs et relance la mise en service. |
 | Le lien répond Error 1 ou 2 | Pas connecté, ou mauvais jeton : la première trame doit être Hello avec le jeton d'accès réglé dans le panneau (page Machine). |
 | Error 3 ou 4 | Pas armé (envoie d'abord Arm) ou la file est pleine (attends que Status montre de la place). |
+| Error 15, 16 ou 17 | Arrêt d'urgence (l'entrée d'arrêt est enfoncée : relâche-la et envoie Arm), verrouillé (trop de jetons erronés : attends) ou mise à jour en cours (une nouvelle image s'installe : attends le redémarrage). |
 | Error 7 | La session armée s'est tue pendant `idle_ms` : envoie Ping tant qu'un long mouvement est en file. |
 | Error 9, 10 ou 11 | La broche doit s'arrêter avant d'inverser, elle était arrêtée depuis trop peu de temps pour inverser, ou le nœud finit le travail qu'il détient. |
 | Le panneau refuse d'enregistrer (409 `machine_armed`) | Un programme tient la machine armée ; désarme-la ou appuie sur le bouton d'arrêt de la page État, puis enregistre à nouveau. |

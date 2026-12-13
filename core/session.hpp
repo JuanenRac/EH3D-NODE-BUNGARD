@@ -224,8 +224,8 @@ class Session {
     }
     switch (f.type) {
       case Type::Arm:
-        if (estop_) { error(Error::NotArmed); break; }
-        if (update_busy_) { error(Error::NotArmed); break; }
+        if (estop_) { error(Error::EmergencyStop); break; }
+        if (update_busy_) { error(Error::UpdateBusy); break; }
         armed_ = true;
         break;
       case Type::Disarm:
@@ -244,7 +244,7 @@ class Session {
         break;
       case Type::Dtr: if (f.length >= 1) hw_.set_dtr(f.payload[0] != 0); else error(Error::BadFrame); break;
       case Type::Write:
-        if (estop_) { error(Error::NotArmed); break; }
+        if (estop_) { error(Error::EmergencyStop); break; }
         if (!armed_) { error(Error::NotArmed); break; }
         if (f.length > hw_.queue_free() || !hw_.enqueue(f.payload.data(), f.length)) error(Error::QueueFull);
         else enqueued_ += f.length;
@@ -287,12 +287,12 @@ class Session {
   void emergency_stop() { stop(); }
 
   // The emergency-stop input (core/estop_input.hpp): `pressed` is what EstopInput says now. The press stops everything at once and tells a program that is connected;
-  // while it lasts nothing arms, writes or starts the spindle, and the program is answered NotArmed (a code of its own for this is pending in the client of the link). Letting go of the button does not arm the machine again: the program must send Arm.
+  // while it lasts nothing arms, writes or starts the spindle, and the program is answered EmergencyStop. Letting go of the button does not arm the machine again: the program must send Arm.
   void on_estop(bool pressed) {
     if (pressed && !estop_) {
       estop_ = true;
       stop();
-      if (authenticated_) error(Error::NotArmed);
+      if (authenticated_) error(Error::EmergencyStop);
     } else if (!pressed) {
       estop_ = false;
     }
@@ -316,7 +316,7 @@ class Session {
   // The brake on wrong tokens that outlives a connection: while it is locked the Hello is not even looked at.
   bool brake_locked(std::uint32_t now_ms) {
     if (settings_.brake == nullptr || !settings_.brake->locked(now_ms)) return false;
-    error(Error::BadToken);   // the same answer as a wrong token: the program learns nothing from it (a code of its own is pending in the client of the link)
+    error(Error::Locked);   // the program is told the node is locked, so it waits instead of trying again
     return true;
   }
 
@@ -442,7 +442,7 @@ class Session {
       stop_spindle();
       return;
     }
-    if (estop_) { error(Error::NotArmed); return; }
+    if (estop_) { error(Error::EmergencyStop); return; }
     if (!armed_) { error(Error::NotArmed); return; }
     // a start that came through the queue says which way the spindle turns
     const bool turning = spindle_rpm_ != 0 || queued_started_;
@@ -467,7 +467,7 @@ class Session {
   // no change of direction while the queued spindle turns, and the bytes between a queued stop and a start the other way (the pauses of the stream)
   // must last at least the settling time.
   void queued_spindle(std::uint32_t rpm, const Frame& f) {
-    if (rpm != 0 && estop_) { error(Error::NotArmed); return; }
+    if (rpm != 0 && estop_) { error(Error::EmergencyStop); return; }
     if (!armed_) { error(Error::NotArmed); return; }
     const bool reverse = f.length >= 3 ? f.payload[2] != 0 : queued_reverse_;
     if (rpm == 0) {

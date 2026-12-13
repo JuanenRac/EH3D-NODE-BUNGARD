@@ -212,6 +212,7 @@ Die Version steht in `eh3d.project.json` und im Build, und jede Version hat ihre
 | Der Einrichtungscode ist verloren | Er erscheint nur auf der USB-Konsole, alle fünfzehn Sekunden. Wer BOOT acht Sekunden in den ersten dreißig nach dem Einschalten hält, löscht Einstellungen und Benutzer und beginnt die Einrichtung neu. |
 | Die Verbindung antwortet mit Error 1 oder 2 | Nicht angemeldet oder falsches Token: Der erste Rahmen muss Hello mit dem im Panel gesetzten Zugriffstoken sein (Seite Maschine). |
 | Error 3 oder 4 | Nicht scharf (zuerst Arm senden) oder die Warteschlange ist voll (warten, bis der Status Platz zeigt). |
+| Error 15, 16 oder 17 | Not-Halt (der Stopp-Eingang ist gedrückt: loslassen und Arm senden), gesperrt (zu viele falsche Token: warten) oder Update läuft (ein neues Image wird installiert: den Neustart abwarten). |
 | Error 7 | Die scharfe Sitzung war `idle_ms` lang still: Sende Ping, solange eine lange Bewegung in der Warteschlange liegt. |
 | Error 9, 10 oder 11 | Die Spindel muss vor dem Umkehren stehen, stand zu kurz, um umzukehren, oder der Knoten beendet den gehaltenen Auftrag. |
 | Das Panel verweigert das Speichern (409 `machine_armed`) | Ein Programm hält die Maschine scharf; entschärfe sie oder drücke die Stopptaste auf der Statusseite und speichere erneut. |

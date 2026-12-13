@@ -1130,9 +1130,9 @@ static void estop_input_tests() {
     const int off = hw.drivers_off;
     s.on_estop(true);
     CHECK(!s.armed() && hw.queue.size() == 0 && hw.drivers_off == off + 1 && s.spindle_rpm() == 0 && hw.spindle.back().first == 0);
-    CHECK(hw.last_error() == Error::NotArmed && s.estop_active());
+    CHECK(hw.last_error() == Error::EmergencyStop && s.estop_active());
     s.on_frame(frame_of(Type::Arm), 4);
-    CHECK(!s.armed() && hw.last_error() == Error::NotArmed);
+    CHECK(!s.armed() && hw.last_error() == Error::EmergencyStop);
     s.on_frame(frame_of(Type::Write, {0x43}), 5);
     CHECK(hw.queue.size() == 0);
     s.on_frame(frame_of(Type::Spindle, {0xE8, 0x03}), 6);
@@ -1140,7 +1140,7 @@ static void estop_input_tests() {
     s.on_frame(frame_of(Type::Spindle, {0xE8, 0x03, 0x00, 0x01}), 6);   // at the end of the queue
     CHECK(hw.events.empty());
     s.on_frame(frame_of(Type::Spindle, {0x00, 0x00}), 7);               // stopping is always welcome
-    CHECK(hw.last_error() == Error::NotArmed && s.spindle_rpm() == 0);
+    CHECK(hw.last_error() == Error::EmergencyStop && s.spindle_rpm() == 0);
     s.on_estop(true);                                                   // the same level again is not a new press
     CHECK(hw.drivers_off == off + 1);
     s.on_estop(false);
@@ -1157,7 +1157,7 @@ static void estop_input_tests() {
     CHECK(hw.drivers_off == 1 && hw.last_error() == static_cast<Error>(0));
     s.on_frame(frame_of(Type::Hello, text("secret")), 0);
     s.on_frame(frame_of(Type::Arm), 1);
-    CHECK(!s.armed() && hw.last_error() == Error::NotArmed);
+    CHECK(!s.armed() && hw.last_error() == Error::EmergencyStop);
   }
   {  // a finishing job is ended by the press
     FakeHardware hw;
@@ -1194,7 +1194,7 @@ static void token_brake_tests() {
     CHECK(hw.last_error() == Error::BadToken && brake.locked(21));
     Session c(st, info, hw);
     c.on_frame(frame_of(Type::Hello, text("secret")), 500);
-    CHECK(!c.authenticated() && hw.last_error() == Error::BadToken);
+    CHECK(!c.authenticated() && hw.last_error() == Error::Locked);
     c.on_frame(frame_of(Type::Hello, text("secret")), 1019);
     CHECK(!c.authenticated());
     Session d(st, info, hw);
@@ -1240,12 +1240,16 @@ static void update_and_boot_tests() {
     s.on_update_busy(true);
     CHECK(!s.armed() && hw.queue.size() == 0 && hw.drivers_off == 1);
     s.on_frame(frame_of(Type::Arm), 3);
-    CHECK(!s.armed() && hw.last_error() == Error::NotArmed);
+    CHECK(!s.armed() && hw.last_error() == Error::UpdateBusy);
     s.on_update_busy(true);
     CHECK(hw.drivers_off == 1);
     s.on_update_busy(false);
     s.on_frame(frame_of(Type::Arm), 4);
     CHECK(s.armed());
+  }
+  {  // the numbers of the three codes are part of the link: the program that drives the node names the same ones
+    const std::uint8_t numbers[] = {static_cast<std::uint8_t>(Error::EmergencyStop), static_cast<std::uint8_t>(Error::Locked), static_cast<std::uint8_t>(Error::UpdateBusy)};
+    CHECK(numbers[0] == 15 && numbers[1] == 16 && numbers[2] == 17);
   }
   {  // after a restart no spindle starts until the wait has passed, in either direction, and then the usual rules apply
     BootHardware hw;
