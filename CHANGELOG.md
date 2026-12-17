@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.4] - Signed firmware only, and a token that never travels on the control link
+
 - **Three error codes of their own on the control link (15 EmergencyStop, 16 Locked, 17 UpdateBusy):** the node used to answer NotArmed while the emergency-stop input is pressed or an image is being installed, and BadToken while the brake on wrong tokens holds it; it now answers EmergencyStop, UpdateBusy and Locked, with the same numbers and names as EH3D-DRILLPRO. `docs/PROTOCOL.md`, the README table and the host tests (the answers and the numbers) follow. Nothing was tried on a node on a machine.
 
 ## [0.1.3] - Signed firmware only, and a token that never travels on the control link
