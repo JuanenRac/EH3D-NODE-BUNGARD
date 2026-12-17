@@ -17,7 +17,7 @@
 #include <string_view>
 #include <vector>
 
-#include "board_s3.hpp"
+#include "board.hpp"
 #include "config_common.hpp"
 #include "json.hpp"
 #include "node_settings.hpp"
@@ -41,11 +41,11 @@ struct LinkSetting {
 
 // The serial line to the control unit (38400 8N1) and its handshake lines. -1: not wired (only the transmit pin is required).
 struct UartSetting {
-  int tx = 17;
-  int rx = 18;
-  int dtr = 15;
-  int dcd = 16;
-  int ri = 21;
+  int tx = board::kFactoryUartTx;
+  int rx = board::kFactoryUartRx;
+  int dtr = board::kFactoryUartDtr;
+  int dcd = board::kFactoryUartDcd;
+  int ri = board::kFactoryUartRi;
   int cts = -1;
   int dsr = -1;
   bool rs232_inverted = true;   // the RS-232 transceiver inverts the control lines (a MAX3232 does)
@@ -53,22 +53,22 @@ struct UartSetting {
 
 // The five lamps of the control unit, read through a buffer transistor.
 struct LampsSetting {
-  int home_x = 1;
-  int home_y = 2;
-  int home_z = 7;
-  int enable = 8;
-  int tool = 38;
+  int home_x = board::kFactoryHomeX;
+  int home_y = board::kFactoryHomeY;
+  int home_z = board::kFactoryHomeZ;
+  int enable = board::kFactoryEnable;
+  int tool = board::kFactoryTool;
   bool active_low = true;   // a lit lamp pulls the pin low
 };
 
 // The spindle outputs: a speed PWM for a 0-10 V converter and the run / direction lines.
 struct SpindleSetting {
   int max_rpm = 24000;          // the speed at full signal; 0: no spindle output
-  int pwm_pin = 4;
+  int pwm_pin = board::kFactorySpindlePwm;
   int pwm_hz = 2000;
   bool pwm_inverted = false;
-  int fwd_pin = 5;              // -1: not wired
-  int rev_pin = 6;              // -1: not wired
+  int fwd_pin = board::kFactorySpindleFwd;              // -1: not wired
+  int rev_pin = board::kFactorySpindleRev;              // -1: not wired
   bool dir_single = false;      // one run line (fwd) and one direction line (rev) instead of two run lines
   bool outputs_active_low = false;
   int reverse_delay_ms = 3000;  // how long the spindle must have been stopped before it may turn the other way

@@ -1,0 +1,5 @@
+# EH3D-NODE-BUNGARD, chip ESP32-P4 (the board p4-eth): the Waveshare ESP32-P4-ETH has 32 MB of flash and 32 MB of PSRAM stacked in the package. Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+# NOT VERIFIED: nothing here was built or run on a board. The mode and the speed of the PSRAM are left to the ESP-IDF default of the chip (the octal 80 MHz lines of the ESP32-S3 do not apply).
+# Only chips of revision v3.x are supported (ESP-IDF >= 5.5.3); a v1.x chip needs CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y and another image.
+CONFIG_IDF_TARGET="esp32p4"
+CONFIG_ESPTOOLPY_FLASHSIZE_32MB=y

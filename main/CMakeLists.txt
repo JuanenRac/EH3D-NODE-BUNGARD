@@ -13,6 +13,10 @@ idf_component_register(SRCS ${EH3D_SOURCES}
 if(CONFIG_EH3D_BOARD_S3_ETH)
   target_compile_definitions(${COMPONENT_LIB} PRIVATE EH3D_BOARD_S3_ETH=1)
 endif()
+# The ESP32-P4 profile: core/board.hpp takes core/board_p4_pins.hpp for it (the firmware code of its internal Ethernet MAC is still to be written, docs/NOT_YET.md).
+if(CONFIG_EH3D_BOARD_P4_ETH)
+  target_compile_definitions(${COMPONENT_LIB} PRIVATE EH3D_BOARD_P4_ETH=1)
+endif()
 
 # The web panel (panel/) is compressed at configure time and embedded in the firmware: an update of the firmware updates the panel.
 set(EH3D_PANEL_DIR "${PROJECT_DIR}/panel")

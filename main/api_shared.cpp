@@ -24,7 +24,7 @@ extern "C" {
 #include "esp_timer.h"
 }
 #include "clock_sync.hpp"
-#include "core/board_s3.hpp"
+#include "core/board.hpp"
 #include "core/json.hpp"
 #include "network.hpp"
 #include "psram_mem.hpp"

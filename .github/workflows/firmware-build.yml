@@ -27,7 +27,7 @@ on:
         required: true
         default: true
       board:
-        description: "Board (empty = every board of this repository: s3-eth and s3-wifi)"
+        description: "Board (empty = every board of this repository that is not experimental: s3-eth and s3-wifi; p4-eth is built only when asked for by name)"
         type: string
         required: false
         default: ""
@@ -105,7 +105,9 @@ jobs:
           board = os.environ["BOARD"]
           if board and board not in available:
               sys.exit("::error::no sdkconfig.board." + board + " in this repository (boards: " + ", ".join(available) + ")")
-          boards = [board] if board else available
+          # a board whose file carries the line "EH3D-EXPERIMENTAL" is built only when it is asked for by name: the default set stays the boards that are known to build
+          experimental = {name for name in available if "EH3D-EXPERIMENTAL" in open("sdkconfig.board." + name, encoding="utf-8").read()}
+          boards = [board] if board else [name for name in available if name not in experimental]
           if not boards:
               sys.exit("::error::this repository has no sdkconfig.board.<board> file")
           print("boards=" + json.dumps(boards))
@@ -158,12 +160,18 @@ jobs:
           set -u
           # a clean checkout has no build directory and no sdkconfig, so no stale configuration can get in (the build is configured from the defaults files only)
           build="build/$BOARD"
-          defaults="sdkconfig.defaults;sdkconfig.board.$BOARD"
-          idf.py -B "$build" -D "SDKCONFIG=$build/sdkconfig" -D "SDKCONFIG_DEFAULTS=$defaults" set-target esp32s3
+          # the chip comes from the board: s3-* is the ESP32-S3, p4-* the ESP32-P4
+          case "$BOARD" in
+            s3-*) chip=esp32s3 ;;
+            p4-*) chip=esp32p4 ;;
+            *) echo "::error::no chip is known for the board $BOARD"; exit 1 ;;
+          esac
+          defaults="sdkconfig.defaults;sdkconfig.defaults.$chip;sdkconfig.board.$BOARD"
+          idf.py -B "$build" -D "SDKCONFIG=$build/sdkconfig" -D "SDKCONFIG_DEFAULTS=$defaults" set-target "$chip"
           idf.py -B "$build" -D "SDKCONFIG=$build/sdkconfig" -D "SDKCONFIG_DEFAULTS=$defaults" build
           mkdir -p out
           cp "$build/eh3d_node_bungard.bin" "out/eh3d-node-bungard-$VERSION-$BOARD-app.bin"
-          (cd "$build" && python -m esptool --chip esp32s3 merge_bin -o "$GITHUB_WORKSPACE/out/eh3d-node-bungard-$VERSION-$BOARD-complete.bin" @flash_args)
+          (cd "$build" && python -m esptool --chip "$chip" merge_bin -o "$GITHUB_WORKSPACE/out/eh3d-node-bungard-$VERSION-$BOARD-complete.bin" @flash_args)
 
 
       - name: Report the stack use of the functions
@@ -201,7 +209,12 @@ jobs:
           complete="out/eh3d-node-bungard-$VERSION-$BOARD-complete.bin"
           [ -s "$app" ] || { echo "::error::$app was not made"; exit 1; }
           [ -s "$complete" ] || { echo "::error::$complete was not made"; exit 1; }
-          grep -q '^CONFIG_IDF_TARGET="esp32s3"' "build/$BOARD/sdkconfig" || { echo "::error::the sdkconfig of the build is not for esp32s3"; exit 1; }
+          case "$BOARD" in
+            s3-*) chip=esp32s3 ;;
+            p4-*) chip=esp32p4 ;;
+            *) echo "::error::no chip is known for the board $BOARD"; exit 1 ;;
+          esac
+          grep -q "^CONFIG_IDF_TARGET=\"$chip\"" "build/$BOARD/sdkconfig" || { echo "::error::the sdkconfig of the build is not for $chip"; exit 1; }
           for image in "$app" "$complete"; do
             if ! python3 - "$image" "$VERSION" <<'PY'
           import re, sys

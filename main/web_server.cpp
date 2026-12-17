@@ -36,7 +36,7 @@ extern "C" {
 }
 #include "core/admin_sources.hpp"
 #include "core/auth.hpp"
-#include "core/board_s3.hpp"
+#include "core/board.hpp"
 #include "core/netplan.hpp"
 #include "core/release_sig.hpp"
 #include "core/upload_sig.hpp"

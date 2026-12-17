@@ -51,6 +51,8 @@ Both boards use the same pins by default, so the same wiring serves either; the 
 | RS-232 pins | GPIO 17 TX, 15 DTR, 16 DCD, 21 RI | the same |
 | Do not use | GPIO 9 to 14 (the W5500), 19 and 20 (USB), 0 and 3 and 45 and 46 (boot configuration) | GPIO 19 and 20 (USB), 0 and 3 and 45 and 46, 26 to 37 (flash and PSRAM) |
 
+**p4-eth (Waveshare ESP32-P4-ETH, experimental, not verified).** The chip has GPIO 0 to 54 and no Wi-Fi: the cable is the only way in (the PHY uses GPIO 28 to 31, 34, 35 and 49 to 52, so they are never offered). The pins that the module brings out and the node proposes by default are: RS-232 TX GPIO 20, RX 21, DTR 22, DCD 23, RI 32; lamps HOME X 2, HOME Y 3, HOME Z 4, ENABLE 5, TOOL 6; spindle PWM 33, run 46, direction 47; the emergency-stop input would be on GPIO 48 (no setting reads it yet). Every other pin is offered to nobody until a source says it is free: GPIO 0, 1, 7 to 13, 39 to 45 and 53 are taken by the module (crystal, codec, microSD socket), 24 and 25 are the USB Serial/JTAG console, 36 to 38 are strapping pins and the USB-UART bridge. GPIO 2 to 5 are JTAG pins and 26 and 27 the full-speed USB pair (offered, with a caution). Sources: the ESP32-P4 datasheet and the Waveshare schematic of the ESP32-P4-ETH; the table is in `core/board_p4_pins.hpp` and says in its header which fact comes from where. Check every one of them against the schematic and with a meter before connecting a machine.
+
 Check the pins against the pin table of the board you hold before powering it; change them in the panel if the board brings any of them out differently.
 
 ## The lamps (HOME X, HOME Y, HOME Z, ENABLE, TOOL)

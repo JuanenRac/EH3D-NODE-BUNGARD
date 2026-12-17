@@ -188,7 +188,7 @@ Precisa de um compilador C++17 e do CMake para os testes no computador, e do ESP
 
 ```bash
 build.bat            # the host tests (Windows)  -  ./build.sh on Linux
-tools/build_node.sh s3-eth      # or s3-wifi: the firmware, in the ESP-IDF container
+tools/build_node.sh s3-eth      # or s3-wifi, or p4-eth (experimental): the firmware, in the ESP-IDF container
 python -I tools/ci_validate.py
 ```
 
