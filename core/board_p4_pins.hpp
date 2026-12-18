@@ -29,6 +29,7 @@
 namespace eh3d::board {
 
 constexpr bool kHasEthernet = true;
+constexpr bool kHasWifi = false;   // the chip has no radio
 constexpr const char* kId = "p4-eth";
 constexpr const char* kName = "Waveshare ESP32-P4-ETH";
 constexpr const char* kChip = "esp32p4";
@@ -61,8 +62,9 @@ constexpr PinInfo pin_info(int gpio) {
   if (gpio < kFirstGpio || gpio > kLastGpio) return {gpio, PinUse::kReserved, Reserved::kNoSuchPin, "", false};
   // the RMII bus of the Ethernet PHY [WS]; GPIO34 and GPIO35 are also strapping pins [ESP], and the PHY wins: a node with a cable never offers them
   if ((gpio >= 28 && gpio <= 31) || gpio == 34 || gpio == 35 || (gpio >= 49 && gpio <= 52)) return {gpio, PinUse::kReserved, Reserved::kEthernet, gpio == 34 || gpio == 35 ? "strapping" : "", false};
-  // the native USB Serial/JTAG pair, the console of the node [ESP]; on the module they reach the header
-  if (gpio == 24 || gpio == 25) return {gpio, PinUse::kReserved, Reserved::kUsb, "", true};
+  // the native USB Serial/JTAG pair [ESP]; on the module they reach the header and its own USB-C socket goes to the bridge (UART0), so the pair is OFFERED, with a warning:
+  // a node that gives them to the machine loses the native USB console (see pin_warning)
+  if (gpio == 24 || gpio == 25) return {gpio, PinUse::kCaution, Reserved::kNone, "usb_console", true};
   // the USB-UART bridge of the module sits on UART0 (and 36..38 are strapping pins) [WS][ESP]
   if (gpio >= 36 && gpio <= 38) return {gpio, PinUse::kReserved, Reserved::kOnBoard, "strapping", false};
   // JTAG pins of the chip [ESP], on the header [WS]: free unless a JTAG probe is used
@@ -76,6 +78,24 @@ constexpr PinInfo pin_info(int gpio) {
 }
 
 constexpr bool assignable(int gpio) { return pin_info(gpio).use != PinUse::kReserved; }
+
+// A pin that is offered but costs something: "usb_console" for GPIO24/25 (the native USB Serial/JTAG console stops working while the machine uses them), "" for every other pin
+// (the JTAG and full-speed USB pins cost nothing unless a probe or a USB device is used, so they do not warn). The settings check reports it as a warning, never as an error.
+constexpr const char* pin_warning(int gpio) { return gpio == 24 || gpio == 25 ? "usb_console" : ""; }
+
+// ---- the Ethernet of the module [WS], used by main/board_ethernet_p4.cpp; NOT VERIFIED like the rest of the table ------------------------------------
+constexpr const char* kEthPhy = "ip101gri";
+constexpr int kEthPhyAddress = 1;
+constexpr int kEthMdc = 31;
+constexpr int kEthMdio = 52;
+constexpr int kEthPhyReset = 51;
+constexpr int kEthRefClockIn = 50;   // the 50 MHz of the PHY comes IN: the chip does not make it
+constexpr int kEthTxEn = 49;
+constexpr int kEthTxd0 = 34;
+constexpr int kEthTxd1 = 35;
+constexpr int kEthCrsDv = 28;
+constexpr int kEthRxd0 = 29;
+constexpr int kEthRxd1 = 30;
 
 // ---- the factory pins of this board [PROPOSAL] ---------------------------------------------------------------------------------------------------
 
@@ -94,5 +114,10 @@ constexpr int kFactorySpindleFwd = 46;
 constexpr int kFactorySpindleRev = 47;
 // The input of the emergency stop; no setting reads it yet (docs/NOT_YET.md).
 constexpr int kProposedEstop = 48;
+// The RS-485 line of a spindle drive (the transceiver on the carrier board): transmit, receive and the driver-enable of the transceiver; free header pins, with 14-19 left alone for a radio
+// companion that this build does not have.
+constexpr int kProposedRs485Tx = 14;
+constexpr int kProposedRs485Rx = 15;
+constexpr int kProposedRs485De = 16;
 
 }  // namespace eh3d::board

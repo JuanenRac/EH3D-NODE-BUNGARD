@@ -20,6 +20,17 @@ namespace eh3d::board {
 
 constexpr const char* kChip = "esp32s3";
 
+// The ESP32-S3 tables have no pin that is offered with a warning (the P4 table has: GPIO24/25).
+constexpr const char* pin_warning(int) { return ""; }
+
+constexpr bool kHasWifi = true;
+
+// The ESP32-S3 boards propose no pin for the emergency stop nor for the RS-485 line of a spindle drive: the input is off and the line unwired until a settings document says where (-1).
+constexpr int kProposedEstop = -1;
+constexpr int kProposedRs485Tx = -1;
+constexpr int kProposedRs485Rx = -1;
+constexpr int kProposedRs485De = -1;
+
 constexpr int kFactoryUartTx = 17;
 constexpr int kFactoryUartRx = 18;
 constexpr int kFactoryUartDtr = 15;

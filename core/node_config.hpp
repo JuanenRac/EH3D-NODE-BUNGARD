@@ -15,6 +15,7 @@
 #pragma once
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "board.hpp"
@@ -24,6 +25,10 @@
 #include "stored_load.hpp"
 
 namespace eh3d::config {
+
+// How the spindle is driven (see SpindleSetting::drive).
+enum class SpindleDrive { kAnalog, kModbus };
+inline const char* to_text(SpindleDrive d) { return d == SpindleDrive::kModbus ? "modbus" : "analog"; }
 
 // The control link: the TCP port the program on the network connects to, who may drive the machine and how long an armed session may stay silent.
 struct LinkSetting {
@@ -37,6 +42,11 @@ struct LinkSetting {
   int queue_bytes = 262144;   // what the node can hold for the control unit (kept in the external RAM: a job of a minute or two)
   bool finish_on_loss = false;   // when the program goes away, finish the job already in the queue instead of stopping at once
   int max_drain_s = 600;      // the most seconds it may go on alone
+  // The brake on wrong tokens across connections (core/token_brake.hpp): after this many wrong tokens in a row (0: no brake) every Hello is refused for a wait that starts at the
+  // first value and doubles up to the longest.
+  int brake_free_tries = 5;
+  int brake_first_wait_ms = 1000;
+  int brake_max_wait_ms = 300000;
 };
 
 // The serial line to the control unit (38400 8N1) and its handshake lines. -1: not wired (only the transmit pin is required).
@@ -72,6 +82,37 @@ struct SpindleSetting {
   bool dir_single = false;      // one run line (fwd) and one direction line (rev) instead of two run lines
   bool outputs_active_low = false;
   int reverse_delay_ms = 3000;  // how long the spindle must have been stopped before it may turn the other way
+  // How the speed and the direction reach the spindle: "analog" (the PWM for a 0-10 V converter and the run lines above: the control unit of the rack or any drive with analog inputs) or
+  // "modbus" (a drive on the RS-485 line, below: the Huanyang HY02D223B). With "modbus" the three pins above are not used.
+  SpindleDrive drive = SpindleDrive::kAnalog;
+  // After a restart the spindle may still be coasting in a direction nobody remembers: no start is taken for this long (0: no wait).
+  int boot_settle_ms = 3000;
+};
+
+// The RS-485 line of the spindle drive: UART 2 of the chip with the driver-enable of the transceiver on the RTS pin. 8 data bits, no parity, 1 stop bit.
+struct Rs485Setting {
+  int tx = board::kProposedRs485Tx;
+  int rx = board::kProposedRs485Rx;
+  int de = board::kProposedRs485De;
+  int baud = 9600;
+};
+
+// The spindle drive on that line (used when spindle.drive is "modbus"); the speed at max_hz is spindle.max_rpm.
+struct VfdSetting {
+  int slave = 1;
+  int max_hz = 400;            // the GDZ 80-2.2 spindle turns 24000 rpm at 400 Hz
+  int reply_timeout_ms = 300;
+  int tries = 3;               // sends of a frame before the drive is reported as not answering
+  int poll_ms = 1000;          // how often the output frequency is read while it runs (0: never)
+};
+
+// The physical emergency stop (core/estop_input.hpp): OFF until a pin and the wiring say otherwise. A pressed stop cuts the spindle and the movement in the firmware; the cut that
+// does not depend on the firmware is the button's second contact on the carrier board (docs/WIRING.md).
+struct EstopSetting {
+  bool enabled = false;
+  int pin = board::kProposedEstop;
+  bool active_low = false;     // false (the safe way): the pin is high when the stop is pressed, the loop of the button is a normally closed contact to ground that a press or a broken wire opens (the pull-up of the pin then reads high); true: a normally open contact to ground
+  int release_ms = 50;         // the released level must last this long before the stop counts as released
 };
 
 // The self-check (core/self_check.hpp): the node judges its own status and says it with codes. The limits are here, never in the code.
@@ -92,6 +133,9 @@ struct MachineSettings {
   UartSetting uart;
   LampsSetting lamps;
   SpindleSetting spindle;
+  Rs485Setting rs485;
+  VfdSetting vfd;
+  EstopSetting estop;
   SelfCheckSetting selfcheck;
   UpdateSetting update;
 };
@@ -129,6 +173,9 @@ inline void machine_read(const json::Value& machine, MachineSettings& m, Problem
     read_int(*link, "queue_bytes", m.link.queue_bytes, 1, 4 * 1024 * 1024, p + "queue_bytes", problems);
     read_bool(*link, "finish_on_loss", m.link.finish_on_loss, p + "finish_on_loss", problems);
     read_int(*link, "max_drain_s", m.link.max_drain_s, 1, 86400, p + "max_drain_s", problems);
+    read_int(*link, "brake_free_tries", m.link.brake_free_tries, 0, 100, p + "brake_free_tries", problems);
+    read_int(*link, "brake_first_wait_ms", m.link.brake_first_wait_ms, 0, 3600000, p + "brake_first_wait_ms", problems);
+    read_int(*link, "brake_max_wait_ms", m.link.brake_max_wait_ms, 0, 3600000, p + "brake_max_wait_ms", problems);
   } else if (machine.get("link") != nullptr) bad(problems, prefix + "link", "invalid");
   if (const json::Value* uart = machine.get("uart"); uart != nullptr && uart->is_object()) {
     const std::string p = prefix + "uart.";
@@ -161,7 +208,31 @@ inline void machine_read(const json::Value& machine, MachineSettings& m, Problem
     read_bool(*spindle, "dir_single", m.spindle.dir_single, p + "dir_single", problems);
     read_bool(*spindle, "outputs_active_low", m.spindle.outputs_active_low, p + "outputs_active_low", problems);
     read_int(*spindle, "reverse_delay_ms", m.spindle.reverse_delay_ms, 0, 3600000, p + "reverse_delay_ms", problems);
+    read_int(*spindle, "boot_settle_ms", m.spindle.boot_settle_ms, 0, 600000, p + "boot_settle_ms", problems);
+    if (spindle->get("drive") != nullptr && !read_choice<SpindleDrive>(*spindle, "drive", {{"analog", SpindleDrive::kAnalog}, {"modbus", SpindleDrive::kModbus}}, m.spindle.drive)) bad(problems, p + "drive", "invalid");
   } else if (machine.get("spindle") != nullptr) bad(problems, prefix + "spindle", "invalid");
+  if (const json::Value* rs485 = machine.get("rs485"); rs485 != nullptr && rs485->is_object()) {
+    const std::string p = prefix + "rs485.";
+    read_int(*rs485, "tx", m.rs485.tx, -1, last, p + "tx", problems);
+    read_int(*rs485, "rx", m.rs485.rx, -1, last, p + "rx", problems);
+    read_int(*rs485, "de", m.rs485.de, -1, last, p + "de", problems);
+    read_int(*rs485, "baud", m.rs485.baud, 1200, 115200, p + "baud", problems);
+  } else if (machine.get("rs485") != nullptr) bad(problems, prefix + "rs485", "invalid");
+  if (const json::Value* vfd = machine.get("vfd"); vfd != nullptr && vfd->is_object()) {
+    const std::string p = prefix + "vfd.";
+    read_int(*vfd, "slave", m.vfd.slave, 1, 247, p + "slave", problems);
+    read_int(*vfd, "max_hz", m.vfd.max_hz, 1, 1000, p + "max_hz", problems);
+    read_int(*vfd, "reply_timeout_ms", m.vfd.reply_timeout_ms, 20, 5000, p + "reply_timeout_ms", problems);
+    read_int(*vfd, "tries", m.vfd.tries, 1, 10, p + "tries", problems);
+    read_int(*vfd, "poll_ms", m.vfd.poll_ms, 0, 60000, p + "poll_ms", problems);
+  } else if (machine.get("vfd") != nullptr) bad(problems, prefix + "vfd", "invalid");
+  if (const json::Value* estop = machine.get("estop"); estop != nullptr && estop->is_object()) {
+    const std::string p = prefix + "estop.";
+    read_bool(*estop, "enabled", m.estop.enabled, p + "enabled", problems);
+    read_int(*estop, "pin", m.estop.pin, -1, last, p + "pin", problems);
+    read_bool(*estop, "active_low", m.estop.active_low, p + "active_low", problems);
+    read_int(*estop, "release_ms", m.estop.release_ms, 0, 5000, p + "release_ms", problems);
+  } else if (machine.get("estop") != nullptr) bad(problems, prefix + "estop", "invalid");
   if (const json::Value* check = machine.get("selfcheck"); check != nullptr && check->is_object()) {
     const std::string p = prefix + "selfcheck.";
     read_bool(*check, "enabled", m.selfcheck.enabled, p + "enabled", problems);
@@ -201,6 +272,7 @@ inline void machine_validate(const MachineSettings& m, Problems& problems, const
   if (m.link.max_bad_hellos < 0 || m.link.max_bad_hellos > 100) bad(problems, prefix + "link.max_bad_hellos", "range");
   if (m.link.queue_bytes < 1024 || m.link.queue_bytes > 4194304) bad(problems, prefix + "link.queue_bytes", "range");
   if (m.link.max_drain_s < 10 || m.link.max_drain_s > 3600) bad(problems, prefix + "link.max_drain_s", "range");
+  if (m.link.brake_free_tries != 0 && (m.link.brake_first_wait_ms < 100 || m.link.brake_max_wait_ms < m.link.brake_first_wait_ms)) bad(problems, prefix + "link.brake_first_wait_ms", "range");
 
   // the pins: reserved ones (flash, PSRAM, USB, the Ethernet chip) are refused, the boot ones are allowed, and no pin may do two jobs
   detail::PinClaims claims;
@@ -221,20 +293,60 @@ inline void machine_validate(const MachineSettings& m, Problems& problems, const
   claim(m.lamps.home_z, "lamps.home_z", prefix + "lamps.home_z");
   claim(m.lamps.enable, "lamps.enable", prefix + "lamps.enable");
   claim(m.lamps.tool, "lamps.tool", prefix + "lamps.tool");
+  // the emergency stop: with no pin there is nothing to read
+  if (m.estop.enabled) {
+    if (m.estop.pin < 0) bad(problems, prefix + "estop.pin", "required"); else claim(m.estop.pin, "estop.pin", prefix + "estop.pin");
+  }
   // the spindle: with no top speed there is no spindle output and its pins are free
-  if (m.spindle.max_rpm > 0) {
+  if (m.spindle.max_rpm > 0 && m.spindle.drive == SpindleDrive::kAnalog) {
     if (m.spindle.pwm_pin < 0) bad(problems, prefix + "spindle.pwm_pin", "required"); else claim(m.spindle.pwm_pin, "spindle.pwm_pin", prefix + "spindle.pwm_pin");
     claim(m.spindle.fwd_pin, "spindle.fwd_pin", prefix + "spindle.fwd_pin");
     claim(m.spindle.rev_pin, "spindle.rev_pin", prefix + "spindle.rev_pin");
     if (m.spindle.pwm_hz < 100 || m.spindle.pwm_hz > 40000) bad(problems, prefix + "spindle.pwm_hz", "range");
   }
+  // the spindle drive on the RS-485 line needs its three pins; nothing of it is checked while the drive is the analog one
+  if (m.spindle.drive == SpindleDrive::kModbus) {
+    if (m.spindle.max_rpm <= 0) bad(problems, prefix + "spindle.max_rpm", "required");
+    const std::pair<int, const char*> line[] = {{m.rs485.tx, "tx"}, {m.rs485.rx, "rx"}, {m.rs485.de, "de"}};
+    for (const auto& pin : line) {
+      const std::string path = prefix + "rs485." + pin.second;
+      if (pin.first < 0) bad(problems, path, "required"); else claim(pin.first, path.c_str(), path);
+    }
+  }
   if (m.spindle.reverse_delay_ms < 0 || m.spindle.reverse_delay_ms > 60000) bad(problems, prefix + "spindle.reverse_delay_ms", "range");
+}
+
+// The pins the settings give to the machine that the board offers with a warning (a P4 node that gives GPIO24/25 away loses its native USB console). A warning is not a problem: the settings
+// are valid and are applied; the node says it in the log and the panel may show it. The code is the board's own ("usb_console").
+inline Problems machine_warnings(const MachineSettings& m, const std::string& prefix = "machine.") {
+  Problems warnings;
+  const auto look = [&](int gpio, const std::string& path) {
+    if (gpio < 0 || !board::assignable(gpio)) return;
+    const std::string code = board::pin_warning(gpio);
+    if (!code.empty()) warnings.push_back({path, code});
+  };
+  look(m.uart.tx, prefix + "uart.tx"); look(m.uart.rx, prefix + "uart.rx"); look(m.uart.dtr, prefix + "uart.dtr"); look(m.uart.dcd, prefix + "uart.dcd");
+  look(m.uart.ri, prefix + "uart.ri"); look(m.uart.cts, prefix + "uart.cts"); look(m.uart.dsr, prefix + "uart.dsr");
+  look(m.lamps.home_x, prefix + "lamps.home_x"); look(m.lamps.home_y, prefix + "lamps.home_y"); look(m.lamps.home_z, prefix + "lamps.home_z");
+  look(m.lamps.enable, prefix + "lamps.enable"); look(m.lamps.tool, prefix + "lamps.tool");
+  if (m.estop.enabled) look(m.estop.pin, prefix + "estop.pin");
+  if (m.spindle.max_rpm > 0 && m.spindle.drive == SpindleDrive::kAnalog) {
+    look(m.spindle.pwm_pin, prefix + "spindle.pwm_pin"); look(m.spindle.fwd_pin, prefix + "spindle.fwd_pin"); look(m.spindle.rev_pin, prefix + "spindle.rev_pin");
+  }
+  if (m.spindle.drive == SpindleDrive::kModbus) { look(m.rs485.tx, prefix + "rs485.tx"); look(m.rs485.rx, prefix + "rs485.rx"); look(m.rs485.de, prefix + "rs485.de"); }
+  return warnings;
 }
 
 inline Problems validate(const Settings& s) {
   Problems problems;
   node_validate(s, problems);
   machine_validate(s.machine, problems);
+  // a chip with no radio has no Wi-Fi to join and no access point to open
+  if (!board::kHasWifi) {
+    if (s.uplink == Uplink::kWifi) detail::bad(problems, "uplink", "not_available");
+    if (s.ap.enabled) detail::bad(problems, "ap.enabled", "not_available");
+    if (s.sta.enabled) detail::bad(problems, "sta.enabled", "not_available");
+  }
   return problems;
 }
 
@@ -246,14 +358,19 @@ inline void machine_write(json::Writer& w, const MachineSettings& m, bool secret
   if (secrets) w.field("token", m.link.token); else w.field("token_set", !m.link.token.empty());
   w.field("allow_open", m.link.allow_open).field("allow_plain_token", m.link.allow_plain_token).field("idle_ms", m.link.idle_ms).field("hello_timeout_ms", m.link.hello_timeout_ms)
       .field("max_bad_hellos", m.link.max_bad_hellos).field("queue_bytes", m.link.queue_bytes)
-      .field("finish_on_loss", m.link.finish_on_loss).field("max_drain_s", m.link.max_drain_s).end_object();
+      .field("finish_on_loss", m.link.finish_on_loss).field("max_drain_s", m.link.max_drain_s).field("brake_free_tries", m.link.brake_free_tries)
+      .field("brake_first_wait_ms", m.link.brake_first_wait_ms).field("brake_max_wait_ms", m.link.brake_max_wait_ms).end_object();
   w.key("uart").begin_object().field("tx", m.uart.tx).field("rx", m.uart.rx).field("dtr", m.uart.dtr).field("dcd", m.uart.dcd).field("ri", m.uart.ri)
       .field("cts", m.uart.cts).field("dsr", m.uart.dsr).field("rs232_inverted", m.uart.rs232_inverted).end_object();
   w.key("lamps").begin_object().field("home_x", m.lamps.home_x).field("home_y", m.lamps.home_y).field("home_z", m.lamps.home_z).field("enable", m.lamps.enable)
       .field("tool", m.lamps.tool).field("active_low", m.lamps.active_low).end_object();
   w.key("spindle").begin_object().field("max_rpm", m.spindle.max_rpm).field("pwm_pin", m.spindle.pwm_pin).field("pwm_hz", m.spindle.pwm_hz).field("pwm_inverted", m.spindle.pwm_inverted)
       .field("fwd_pin", m.spindle.fwd_pin).field("rev_pin", m.spindle.rev_pin).field("dir_single", m.spindle.dir_single).field("outputs_active_low", m.spindle.outputs_active_low)
-      .field("reverse_delay_ms", m.spindle.reverse_delay_ms).end_object();
+      .field("reverse_delay_ms", m.spindle.reverse_delay_ms).field("drive", to_text(m.spindle.drive)).field("boot_settle_ms", m.spindle.boot_settle_ms).end_object();
+  w.key("rs485").begin_object().field("tx", m.rs485.tx).field("rx", m.rs485.rx).field("de", m.rs485.de).field("baud", m.rs485.baud).end_object();
+  w.key("vfd").begin_object().field("slave", m.vfd.slave).field("max_hz", m.vfd.max_hz).field("reply_timeout_ms", m.vfd.reply_timeout_ms).field("tries", m.vfd.tries)
+      .field("poll_ms", m.vfd.poll_ms).end_object();
+  w.key("estop").begin_object().field("enabled", m.estop.enabled).field("pin", m.estop.pin).field("active_low", m.estop.active_low).field("release_ms", m.estop.release_ms).end_object();
   w.key("selfcheck").begin_object().field("enabled", m.selfcheck.enabled).field("queue_percent", m.selfcheck.queue_percent).field("idle_ms_max", m.selfcheck.idle_ms_max)
       .field("grace_s", m.selfcheck.grace_s).end_object();
   w.key("update").begin_object().field("allow_unsigned_upload", m.update.allow_unsigned_upload).end_object();

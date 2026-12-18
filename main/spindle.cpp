@@ -24,6 +24,7 @@ extern "C" {
 }
 
 #include "core/session.hpp"
+#include "vfd_modbus.hpp"
 
 namespace eh3d {
 namespace {
@@ -33,6 +34,7 @@ constexpr ledc_channel_t kChannel = LEDC_CHANNEL_0;
 config::SpindleSetting g_cfg;
 std::uint32_t g_max_duty = 4095;
 bool g_started = false;
+bool g_drive_on_line = false;   // the speed and the direction go to the drive on the RS-485 line (spindle.drive "modbus"), not to the pins
 std::atomic<std::uint32_t> g_now_rpm{0};
 std::atomic<bool> g_now_reverse{false};
 std::mutex g_memory_lock;
@@ -61,7 +63,20 @@ void out_init(int gpio) {
 bool spindle_start(const config::SpindleSetting& setting) {
   g_cfg = setting;
   g_started = false;
+  g_drive_on_line = false;
   if (g_cfg.max_rpm <= 0) return true;   // no spindle output: nothing is touched
+  {
+    // a spindle that was turning before a restart may still be coasting, in a direction nobody remembers: no start is taken for the settle time
+    std::lock_guard<std::mutex> guard(g_memory_lock);
+    g_memory.booted(static_cast<std::uint32_t>(esp_timer_get_time() / 1000), static_cast<std::uint32_t>(g_cfg.boot_settle_ms));
+  }
+  if (g_cfg.drive == config::SpindleDrive::kModbus) {
+    // no pin of the spindle is touched: the drive is spoken to on the RS-485 line, which app_main starts next (vfd_start); until it is up nothing turns
+    g_drive_on_line = true;
+    g_started = true;
+    ESP_LOGI(kTag, "spindle drive on the RS-485 line: %d rpm at the top frequency", g_cfg.max_rpm);
+    return true;
+  }
   out_init(g_cfg.fwd_pin);
   out_init(g_cfg.rev_pin);
   // 12 bits of duty up to 19 kHz, 10 bits above (the LEDC timer divides 80 MHz)
@@ -97,6 +112,11 @@ bool spindle_stopped_since(bool& reverse, std::uint32_t& stopped_ms) {
   return g_memory.stopped_since(reverse, stopped_ms);
 }
 
+bool spindle_coasting_until(std::uint32_t now_ms, std::uint32_t& until_ms) {
+  std::lock_guard<std::mutex> guard(g_memory_lock);
+  return g_memory.coasting_until(now_ms, until_ms);
+}
+
 void spindle_set(std::uint32_t rpm, bool reverse) {
   if (!g_started) return;
   const std::uint32_t top = static_cast<std::uint32_t>(g_cfg.max_rpm);
@@ -106,6 +126,10 @@ void spindle_set(std::uint32_t rpm, bool reverse) {
   {
     std::lock_guard<std::mutex> guard(g_memory_lock);
     g_memory.applied(rpm, reverse, static_cast<std::uint32_t>(esp_timer_get_time() / 1000));
+  }
+  if (g_drive_on_line) {
+    vfd_command(rpm, reverse);
+    return;
   }
   if (rpm == 0) {
     // stop: the speed first, then the run lines

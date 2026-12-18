@@ -30,7 +30,9 @@ extern "C" {
 #include "core/frame.hpp"
 #include "core/send_loop.hpp"
 #include "core/drain.hpp"
+#include "core/node_wiring.hpp"
 #include "core/session.hpp"
+#include "github_update.hpp"
 #include "lamps.hpp"
 #include "node_guard.hpp"
 #include "node_store.hpp"
@@ -44,6 +46,10 @@ std::atomic<std::uint32_t> g_rpm{0};
 std::atomic<std::uint8_t> g_lamps{0};
 std::atomic<bool> g_draining{false};       // the node is finishing the job it holds (the program went away)
 std::atomic<bool> g_stop_request{false};   // the panel's stop button: the session in progress stops at its next turn
+std::atomic<bool> g_estop{false};          // the emergency-stop input is pressed (main/estop.cpp)
+// The brake on wrong tokens that outlives a connection, kept for the whole run; only the link's task touches it (one client at a time). Built from the settings when the link starts.
+bungard::TokenBrake g_brake;
+std::atomic<bool> g_locked{false};
 // What the link was started with (machine.link): the port and the size of the queue are taken when the node starts. The token, open control, the idle time and the spindle's settling time
 // between directions are read from the settings at every connection, so changing them in the panel needs no restart.
 int g_port = 5800;
@@ -96,6 +102,7 @@ class LinkHardware final : public bungard::Hardware {
   bool spindle_event(std::uint32_t rpm, bool reverse) override { return eh3d::enqueue_spindle_event(rpm, reverse); }
   void drop_spindle_events() override { eh3d::drop_spindle_events(); }
   bool spindle_stopped_since(bool& reverse, std::uint32_t& stopped_ms) override { return eh3d::spindle_stopped_since(reverse, stopped_ms); }
+  bool spindle_coasting_until(std::uint32_t now, std::uint32_t& until_ms) override { return eh3d::spindle_coasting_until(now, until_ms); }
   bool begin_drain() override {
     g_max_drain_ms = g_max_drain_ms == 0 ? 1 : g_max_drain_ms;
     const bool started = g_drain.begin(now_ms(), g_drain_hardware);
@@ -161,6 +168,7 @@ void serve(int fd) {
       settings.max_bad_hellos = static_cast<std::uint32_t>(stored->machine.link.max_bad_hellos);
       settings.reverse_delay_ms = static_cast<std::uint32_t>(stored->machine.spindle.reverse_delay_ms);
       settings.finish_on_loss = stored->machine.link.finish_on_loss;
+      settings.brake = &g_brake;
       g_max_drain_ms = static_cast<std::uint32_t>(stored->machine.link.max_drain_s) * 1000u;
       g_drain.configure(g_max_drain_ms);
     }   // with no memory for the copy the session starts with no token and refuses control
@@ -192,6 +200,8 @@ void serve(int fd) {
       }
     }
     if (g_stop_request.exchange(false)) session.emergency_stop();
+    session.on_estop(g_estop);                                 // the physical stop: everything stops at once, and nothing arms until it is released
+    session.on_update_busy(github_update::slot_write_busy());  // an image is being written: the machine stops and cannot be armed until the node restarts
     session.on_tick(now_ms());
     g_drain.tick(now_ms(), g_drain_hardware);
     g_draining = g_drain.active();
@@ -203,6 +213,7 @@ void serve(int fd) {
     g_armed = session.armed();
     g_rpm = spindle_rpm_now();
     g_reverse = spindle_reverse_now();
+    g_locked = g_brake.locked(now_ms());
 
     if (session.authenticated()) {
       std::uint8_t from_unit[128];
@@ -248,6 +259,7 @@ void server_task(void*) {
     return;
   }
   ESP_LOGI(kTag, "control link listening on port %d", g_port);
+  bungard::StopEdge stop_edge;   // a stop that begins with nobody connected (the physical stop, an image being written) is carried out here, once
   timeval accept_wait{0, 100 * 1000};   // the accept gives up every 100 ms so that a node finishing a job is looked after with nobody connected
   setsockopt(listener, SOL_SOCKET, SO_RCVTIMEO, &accept_wait, sizeof accept_wait);
   for (;;) {
@@ -262,6 +274,10 @@ void server_task(void*) {
     }
     g_drain.tick(now_ms(), g_drain_hardware);
     g_draining = g_drain.active();
+    if (stop_edge.update(g_estop, github_update::slot_write_busy())) {
+      g_drain.abort(g_drain_hardware);
+      g_drain_hardware.stop_all();
+    }
     if (fd < 0) { vTaskDelay(pdMS_TO_TICKS(50)); continue; }
     ESP_LOGI(kTag, "program connected");
     serve(fd);
@@ -276,6 +292,7 @@ bool link_start(const config::LinkSetting& setting) {
   g_queue_bytes = static_cast<std::uint32_t>(setting.queue_bytes);
   g_finish_on_loss = setting.finish_on_loss;
   g_drain.configure(static_cast<std::uint32_t>(setting.max_drain_s) * 1000u);
+  g_brake = bungard::brake_from(setting);
   if (setting.token.empty() && !setting.allow_open) ESP_LOGW(kTag, "no access token is set: the node will refuse to be controlled (set the link token in the panel)");
   nodeguard::expect_task("eh3d-link");
   return xTaskCreate(server_task, "eh3d-link", 6144, nullptr, 5, nullptr) == pdPASS;
@@ -283,6 +300,8 @@ bool link_start(const config::LinkSetting& setting) {
 
 // The panel's stop button: whatever the machine is doing stops now, with or without a program connected.
 void link_emergency_stop() { g_stop_request = true; }
+
+void link_set_estop(bool pressed) { g_estop = pressed; }
 
 LinkState link_state() {
   LinkState s;
@@ -293,6 +312,8 @@ LinkState link_state() {
   s.spindle_reverse = g_reverse;
   s.lamps = g_lamps;
   s.draining = g_draining;
+  s.estop = g_estop;
+  s.locked = g_locked;
   return s;
 }
 

@@ -397,6 +397,7 @@ Progress progress() {
 
 bool begin_manual_write() { return !g_installing.exchange(true); }
 void end_manual_write() { g_installing = false; }
+bool slot_write_busy() { return g_installing.load(); }
 
 namespace {
 void finish_copy(const char* error, const std::string& version) {

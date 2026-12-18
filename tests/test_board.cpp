@@ -66,9 +66,10 @@ static void test_selects_p4() {
   CHECK(board::kFirstGpio == 0 && board::kLastGpio == 54);   // the chip has GPIO 0..54 (datasheet), not 0..48 as the ESP32-S3
   // the table is a proposal, and says so
   CHECK(!board::kPinTableVerified);
-  // the RMII bus of the PHY is never offered, nor are the strapping pins of the bridge or the USB Serial/JTAG pair (the console)
+  // the RMII bus of the PHY is never offered, nor are the strapping pins of the bridge
   for (const int gpio : {28, 29, 30, 31, 34, 35, 49, 50, 51, 52}) CHECK(board::pin_info(gpio).reason == Reserved::kEthernet && !board::assignable(gpio));
-  for (const int gpio : {24, 25}) CHECK(board::pin_info(gpio).reason == Reserved::kUsb && !board::assignable(gpio));
+  // the USB Serial/JTAG pair is offered with a warning: giving it away costs the native USB console
+  for (const int gpio : {24, 25}) CHECK(board::pin_info(gpio).use == PinUse::kCaution && board::assignable(gpio) && std::string(board::pin_info(gpio).note) == "usb_console");
   for (const int gpio : {36, 37, 38}) CHECK(!board::assignable(gpio) && std::string(board::pin_info(gpio).note) == "strapping");
   CHECK(std::string(board::pin_info(34).note) == "strapping" && std::string(board::pin_info(35).note) == "strapping");   // also RMII pins
   // what the module brings out on its headers is free, with care for the JTAG and full-speed USB pins
