@@ -36,6 +36,8 @@ constexpr const char* kChip = "esp32p4";
 
 // false until the pin table has been checked against the drawing of the board and with a meter; the host tests keep it false on purpose, so that nobody reads this table as proven.
 constexpr bool kPinTableVerified = false;
+// So the pins of the machine are not driven until the person says so (machine.pinout.enabled).
+constexpr bool kPinoutOnByDefault = kPinTableVerified;
 
 enum class PinUse : std::uint8_t {
   kFree,      // no special role

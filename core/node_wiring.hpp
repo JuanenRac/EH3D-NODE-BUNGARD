@@ -41,6 +41,8 @@ inline vfd::VfdSettings vfd_from(const config::MachineSettings& m) {
   s.reply_timeout_ms = static_cast<std::uint32_t>(m.vfd.reply_timeout_ms);
   s.tries = static_cast<std::uint32_t>(m.vfd.tries);
   s.poll_ms = static_cast<std::uint32_t>(m.vfd.poll_ms);
+  const auto byte = [](int v) { return static_cast<std::uint8_t>(v); };
+  s.codes = {byte(m.vfd.fn_control), byte(m.vfd.fn_read), byte(m.vfd.fn_frequency), byte(m.vfd.run_forward), byte(m.vfd.run_reverse), byte(m.vfd.stop), byte(m.vfd.read_frequency)};
   return s;
 }
 

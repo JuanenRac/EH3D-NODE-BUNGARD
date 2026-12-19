@@ -89,6 +89,7 @@ def used_keys(app):
     keys |= set(re.findall(r'label: "([A-Za-z0-9_]+)"', app))
     keys |= set(re.findall(r'group: "([A-Za-z0-9_]+)"', app))
     keys |= set(re.findall(r'\["((?:lamp|line)[A-Za-z]+)", \d+', app))
+    keys |= set(re.findall(r'\["(fVfd[A-Za-z]+)", "', app))   # the table of the bytes of the frames
     return keys
 
 
@@ -207,7 +208,9 @@ def check_bodies(app, problems):
     if "function machineBody" in app:
         link = re.search(r"const link = \{(.*?)\};", app, re.S)
         keys = set(re.findall(r"(\w+):", link.group(1))) if link else set()
-        sections = {"uart", "lamps", "spindle", "update"}   # these go as they are read
+        brake = re.search(r'\[("brake[^\]]*)\]\.forEach', app)
+        keys |= set(re.findall(r'"(\w+)"', brake.group(1))) if brake else set()
+        sections = {"pinout", "uart", "lamps", "spindle", "rs485", "vfd", "estop", "update"}   # these go as they are read
         paths = [m.group(1) for m in re.finditer(r'\bfield\("[A-Za-z0-9_]+", "machine", "([^"]+)"', app)]
         paths += [m.group(1) for m in re.finditer(r'\bpinField\("[A-Za-z0-9_]+", "([^"]+)"', app)]
         for path in paths:

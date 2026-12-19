@@ -168,6 +168,7 @@ void serve(int fd) {
       settings.max_bad_hellos = static_cast<std::uint32_t>(stored->machine.link.max_bad_hellos);
       settings.reverse_delay_ms = static_cast<std::uint32_t>(stored->machine.spindle.reverse_delay_ms);
       settings.finish_on_loss = stored->machine.link.finish_on_loss;
+      settings.machine_off = !stored->machine.pinout.enabled;
       settings.brake = &g_brake;
       g_max_drain_ms = static_cast<std::uint32_t>(stored->machine.link.max_drain_s) * 1000u;
       g_drain.configure(g_max_drain_ms);

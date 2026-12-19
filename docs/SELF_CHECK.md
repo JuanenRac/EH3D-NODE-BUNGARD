@@ -13,6 +13,9 @@ None of this has run on a board: the codes are checked against a stand-in for th
 | `BND-S02` | warn | open control is on: anybody on the network can drive the machine | `machine.link.allow_open` |
 | `BND-S03` | info | the node finishes the job it holds when the program goes away | `machine.link.finish_on_loss` |
 | `BND-S04` | warn | an armed session may stay silent for longer than the limit before the node stops | `machine.link.idle_ms` |
+| `BND-C01` | info | the pins of the machine are off: nothing is driven and no order to move is taken | `machine.pinout.enabled` |
+| `BND-C02` | warn | the frames of the spindle drive on the RS-485 line are not confirmed | `machine.vfd.frames_confirmed` |
+| `BND-C03` | fail | the spindle drive does not answer: the spindle is not known to be stopped | `machine.rs485.tx` |
 | `BND-Q01` | warn | the queue for the control unit is almost full | `machine.selfcheck.queue_percent` |
 | `BND-P01` | fail | the spindle turns faster than its top speed | `machine.spindle.max_rpm` |
 | `BND-P02` | info | this node has no spindle output | `machine.spindle.max_rpm` |
@@ -20,7 +23,7 @@ None of this has run on a board: the codes are checked against a stand-in for th
 
 ## The limits
 
-They are settings of the `machine.selfcheck` section, never numbers in the code. A change is taken at the next status request, with no restart. The panel does not show this section yet: it is read and written through the settings document (`GET` and `PUT /api/v1/machine`, and the backup of the settings).
+They are settings of the `machine.selfcheck` section, never numbers in the code. A change is taken at the next status request, with no restart. The panel does not show this section: it is read and written through the settings document (`GET` and `PUT /api/v1/machine`, and the backup of the settings).
 
 | Setting | Factory value | Range | Meaning |
 |---|---|---|---|

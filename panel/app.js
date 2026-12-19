@@ -138,7 +138,9 @@ function machineBody() {
   const link = { port: m.link.port, allow_open: m.link.allow_open, allow_plain_token: m.link.allow_plain_token, idle_ms: m.link.idle_ms, hello_timeout_ms: m.link.hello_timeout_ms, max_bad_hellos: m.link.max_bad_hellos, queue_bytes: m.link.queue_bytes, finish_on_loss: m.link.finish_on_loss, max_drain_s: m.link.max_drain_s };
   if (S.token.state === "set") link.token = S.token.value;
   if (S.token.state === "clear") link.clear_token = true;
-  return { link, uart: Object.assign({}, m.uart), lamps: Object.assign({}, m.lamps), spindle: Object.assign({}, m.spindle), update: Object.assign({ allow_unsigned_upload: false }, m.update) };
+  ["brake_free_tries", "brake_first_wait_ms", "brake_max_wait_ms"].forEach(k => { link[k] = m.link[k]; });
+  return { pinout: Object.assign({}, m.pinout), link, uart: Object.assign({}, m.uart), lamps: Object.assign({}, m.lamps), spindle: Object.assign({}, m.spindle), rs485: Object.assign({}, m.rs485),
+    vfd: Object.assign({}, m.vfd), estop: Object.assign({}, m.estop), update: Object.assign({ allow_unsigned_upload: false }, m.update) };
 }
 // The fields of the network pages that go to the node, one by one: what a page paints must be in this list (tests/check_panel_text.py compares them), or the page would show
 // a change that is never seen as one and is never sent. `sta.backup` is the list of backup networks: the list sent replaces the stored one, and an entry sent without a
@@ -163,12 +165,27 @@ const isDirty = () => (S.page === "machine" && S.machine ? JSON.stringify(machin
 
 // ---- checking the machine's settings in the browser, before anything is sent ---------------------------------------------------------------
 
-const NUMBERS = { "link.port": [1, 65535], "link.idle_ms": [500, 60000], "link.hello_timeout_ms": [0, 60000], "link.max_bad_hellos": [0, 100], "link.queue_bytes": [1024, 4194304], "link.max_drain_s": [10, 3600], "spindle.max_rpm": [0, 60000], "spindle.pwm_hz": [100, 40000], "spindle.reverse_delay_ms": [0, 60000] };
+const NUMBERS = { "link.port": [1, 65535], "link.idle_ms": [500, 60000], "link.hello_timeout_ms": [0, 60000], "link.max_bad_hellos": [0, 100], "link.queue_bytes": [1024, 4194304], "link.max_drain_s": [10, 3600], "spindle.max_rpm": [0, 60000], "spindle.pwm_hz": [100, 40000], "spindle.reverse_delay_ms": [0, 60000],
+  "spindle.boot_settle_ms": [0, 600000], "link.brake_free_tries": [0, 100], "link.brake_first_wait_ms": [0, 3600000], "link.brake_max_wait_ms": [0, 3600000], "estop.release_ms": [0, 5000], "rs485.baud": [1200, 115200],
+  "vfd.slave": [1, 247], "vfd.max_hz": [1, 1000], "vfd.reply_timeout_ms": [20, 5000], "vfd.tries": [1, 10], "vfd.poll_ms": [0, 60000] };
+// the bytes of the frames of the drive, one field each
+const FRAME_BYTES = [["fVfdFnControl", "fn_control"], ["fVfdFnRead", "fn_read"], ["fVfdFnFrequency", "fn_frequency"], ["fVfdForward", "run_forward"], ["fVfdReverse", "run_reverse"], ["fVfdStop", "stop"], ["fVfdReadFreq", "read_frequency"]];
+FRAME_BYTES.forEach(([, key]) => { NUMBERS["vfd." + key] = [0, 255]; });
 // every pin of the machine settings, and whether -1 (not wired) is allowed for it
 const PINS = [["uart.tx", false], ["uart.rx", true], ["uart.dtr", false], ["uart.dcd", false], ["uart.ri", false], ["uart.cts", true], ["uart.dsr", true],
   ["lamps.home_x", true], ["lamps.home_y", true], ["lamps.home_z", true], ["lamps.enable", true], ["lamps.tool", true],
-  ["spindle.pwm_pin", true], ["spindle.fwd_pin", true], ["spindle.rev_pin", true]];
-const GPIO_LAST = 48;
+  ["spindle.pwm_pin", true], ["spindle.fwd_pin", true], ["spindle.rev_pin", true], ["rs485.tx", true], ["rs485.rx", true], ["rs485.de", true], ["estop.pin", true]];
+// the last GPIO of the chip of the board: the ESP32-P4 has more than the ESP32-S3
+const isP4 = () => !!(S.status && S.status.network && S.status.network.board === "p4-eth");
+const gpioLast = () => (isP4() ? 54 : 48);
+// a pin that nothing uses claims nothing: the node does not check it either
+const pinInUse = path => {
+  const m = S.machine;
+  if (path === "estop.pin") return !!(m.estop && m.estop.enabled);
+  if (path.startsWith("rs485.")) return m.spindle.drive === "modbus";
+  if (path.startsWith("spindle.")) return m.spindle.drive !== "modbus" && m.spindle.max_rpm > 0;
+  return true;
+};
 
 function validateMachine() {
   const found = {}, used = new Map();
@@ -181,7 +198,8 @@ function validateMachine() {
     const v = getValue("machine", path);
     if (typeof v !== "number" || !Number.isInteger(v)) { found[path] = "not_a_number"; return; }
     if (v === -1) { if (!none) found[path] = "required"; return; }
-    if (v < 0 || v > GPIO_LAST) { found[path] = "out_of_range"; return; }
+    if (v < 0 || v > gpioLast()) { found[path] = "out_of_range"; return; }
+    if (!pinInUse(path)) return;
     used.set(v, (used.get(v) || []).concat(path));
   });
   used.forEach(paths => { if (paths.length > 1) paths.forEach(path => { found[path] = "duplicate_pin"; }); });
@@ -328,7 +346,7 @@ const DEVICE_LOAD = loadMachine;
 function importDevice(doc) {
   const m = doc.machine;
   if (!m || typeof m !== "object" || !S.machine) return;
-  ["link", "uart", "lamps", "spindle"].forEach(k => mergeKnown(S.machine[k], m[k]));
+  ["pinout", "link", "uart", "lamps", "spindle", "rs485", "vfd", "estop"].forEach(k => mergeKnown(S.machine[k], m[k]));
   if (m.link && typeof m.link.token === "string" && m.link.token) S.token = { state: "set", value: m.link.token };   // the token is write-only here: a new one is sent with Save
 }
 
@@ -562,13 +580,22 @@ function tokenField() {
         : el("button", { class: "b danger", type: "button", disabled: !link.token_set, onclick: () => { S.token = { state: "clear", value: "" }; S.generated = false; render(); } }, t("tokenClear"))) : null);
 }
 
-const pinField = (labelKey, path, ph, none, hint) => field(labelKey, "machine", path, { type: "number", min: none ? -1 : 0, max: GPIO_LAST, placeholder: ph, hint });
+const pinField = (labelKey, path, ph, none, hint) => field(labelKey, "machine", path, { type: "number", min: none ? -1 : 0, max: gpioLast(), placeholder: ph, hint });
 
 function machinePage() {
   if (!S.machine) return el("p", { class: "muted" }, t("loading"));
   const m = S.machine, single = !!m.spindle.dir_single;
   return el("div", {}, note(t("mRestartNote"), "info"), !isAdmin() ? note(t("adminOnly"), "info") : null,
     el("div", { class: "grid wide" },
+      card(t("mPinout"), el("p", { class: "muted" }, t("mPinoutIntro")),
+        field("fPinout", "machine", "pinout.enabled", { type: "checkbox", rerender: true }),
+        m.pinout.enabled ? null : note(t("mPinoutOff"), "info"),
+        isP4() ? note(t("mPinoutUnverified"), "bad") : null),
+      card(t("mEstop"), el("p", { class: "muted" }, t("mEstopIntro")),
+        field("fEstopOn", "machine", "estop.enabled", { type: "checkbox", rerender: true }),
+        el("div", { class: "row" }, pinField("fEstopPin", "estop.pin", "-1", true, t("fNoneHint")),
+          field("fEstopRelease", "machine", "estop.release_ms", { type: "number", min: 0, max: 5000, placeholder: "50" })),
+        field("fEstopLow", "machine", "estop.active_low", { type: "checkbox", hint: t("fEstopLowHint") })),
       card(t("mLink"), el("p", { class: "muted" }, t("mLinkIntro")),
         el("div", { class: "row" }, field("fPort", "machine", "link.port", { type: "number", min: 1, max: 65535, placeholder: "5800", hint: t("fPortHint") }),
           field("fIdle", "machine", "link.idle_ms", { type: "number", min: 0.5, max: 60, step: "any", factor: 1000, placeholder: "3", hint: t("fIdleHint") }),
@@ -583,7 +610,10 @@ function machinePage() {
         m.link.allow_open ? note(t("allowOpenWarn"), "bad") : null,
         field("fAllowPlain", "machine", "link.allow_plain_token", { type: "checkbox", rerender: true, hint: t("fAllowPlainHint") }),
         m.link.allow_plain_token ? note(t("allowPlainWarn"), "bad") : null,
-        !m.link.allow_open && !m.link.token_set && S.token.state !== "set" ? note(t("noTokenNote"), "info") : null),
+        !m.link.allow_open && !m.link.token_set && S.token.state !== "set" ? note(t("noTokenNote"), "info") : null,
+        el("div", { class: "row" }, field("fBrakeTries", "machine", "link.brake_free_tries", { type: "number", min: 0, max: 100, placeholder: "5", hint: t("fBrakeHint") }),
+          field("fBrakeFirst", "machine", "link.brake_first_wait_ms", { type: "number", min: 0, max: 3600, step: "any", factor: 1000, placeholder: "1" }),
+          field("fBrakeMax", "machine", "link.brake_max_wait_ms", { type: "number", min: 0, max: 3600, step: "any", factor: 1000, placeholder: "300" }))),
       card(t("mUart"), el("p", { class: "muted" }, t("mUartIntro")),
         el("div", { class: "row" }, pinField("fTx", "uart.tx", "17", false), pinField("fRx", "uart.rx", "18", true, t("fRxHint")), pinField("fDtr", "uart.dtr", "15", false)),
         el("div", { class: "row" }, pinField("fDcd", "uart.dcd", "16", false), pinField("fRi", "uart.ri", "21", false), pinField("fCts", "uart.cts", "-1", true, t("fNoneHint")), pinField("fDsr", "uart.dsr", "-1", true, t("fNoneHint"))),
@@ -602,7 +632,21 @@ function machinePage() {
         field("fDirSingle", "machine", "spindle.dir_single", { type: "checkbox", rerender: true, hint: t("fDirSingleHint") }),
         field("fOutLow", "machine", "spindle.outputs_active_low", { type: "checkbox" }),
         field("fSettle", "machine", "spindle.reverse_delay_ms", { type: "number", min: 0, max: 60, step: "any", factor: 1000, placeholder: "3", hint: t("fSettleHint") }),
+        field("fDrive", "machine", "spindle.drive", { type: "select", rerender: true, options: [["analog", t("driveAnalog")], ["modbus", t("driveModbus")]] }),
+        field("fBootSettle", "machine", "spindle.boot_settle_ms", { type: "number", min: 0, max: 600, step: "any", factor: 1000, placeholder: "3" }),
         note(t("mSpindleWiring"), "info"), note(t("mSpindleSafety"), "bad")),
+      m.spindle.drive !== "modbus" ? null : card(t("mVfd"), el("p", { class: "muted" }, t("mVfdIntro")),
+        m.vfd.frames_confirmed ? null : note(t("vfdUnconfirmed"), "bad"),
+        el("div", { class: "row" }, pinField("fRsTx", "rs485.tx", "-1", true), pinField("fRsRx", "rs485.rx", "-1", true), pinField("fRsDe", "rs485.de", "-1", true),
+          field("fRsBaud", "machine", "rs485.baud", { type: "number", min: 1200, max: 115200, placeholder: "9600" })),
+        el("div", { class: "row" }, field("fVfdSlave", "machine", "vfd.slave", { type: "number", min: 1, max: 247, placeholder: "1" }),
+          field("fVfdMaxHz", "machine", "vfd.max_hz", { type: "number", min: 1, max: 1000, placeholder: "400" }),
+          field("fVfdTimeout", "machine", "vfd.reply_timeout_ms", { type: "number", min: 20, max: 5000, placeholder: "300" }),
+          field("fVfdTries", "machine", "vfd.tries", { type: "number", min: 1, max: 10, placeholder: "3" }),
+          field("fVfdPoll", "machine", "vfd.poll_ms", { type: "number", min: 0, max: 60000, placeholder: "1000" })),
+        el("p", { class: "muted" }, t("mVfdFrames")),
+        el("div", { class: "row" }, FRAME_BYTES.map(([label, key]) => field(label, "machine", "vfd." + key, { type: "number", min: 0, max: 255 }))),
+        field("fVfdConfirmed", "machine", "vfd.frames_confirmed", { type: "checkbox", rerender: true })),
       card(t("mUpload"),
         field("fAllowUnsigned", "machine", "update.allow_unsigned_upload", { type: "checkbox", rerender: true, hint: t("fAllowUnsignedHint") }),
         m.update && m.update.allow_unsigned_upload ? note(t("allowUnsignedWarn"), "bad") : null)));
@@ -650,7 +694,7 @@ const TIME_ZONES = [
 ];
 const zoneName = rule => { const hit = TIME_ZONES.find(z => z[0] === rule); return hit ? hit[1] + " (" + rule + ")" : rule; };
 const utcLabel = minutes => "UTC" + (minutes < 0 ? "-" : "+") + String(Math.floor(Math.abs(minutes) / 60)).padStart(2, "0") + ":" + String(Math.abs(minutes) % 60).padStart(2, "0");
-const BOARD_NAMES = { "s3-eth": "Waveshare ESP32-S3-ETH", "s3-wifi": "ESP32-S3-WROOM-1 N16R8", "p4": "ESP32-P4" };
+const BOARD_NAMES = { "s3-eth": "Waveshare ESP32-S3-ETH", "s3-wifi": "ESP32-S3-WROOM-1 N16R8", "p4-eth": "Waveshare ESP32-P4-ETH" };
 const reasonText = code => { const key = "reason" + (code ? code.charAt(0).toUpperCase() + code.slice(1) : ""); return L[key] ? t(key) : t("reasonOther"); };
 const kvf = rows => { const d = kv(rows); d.className = "kv framed"; return d; };
 

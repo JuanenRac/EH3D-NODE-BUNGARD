@@ -358,7 +358,52 @@ static void test_stop_edge() {
   CHECK(!e.update(false, false) && e.update(true, true));
 }
 
+// the pins of the machine can be switched off, and are off from the start where the pin table is a proposal; the bytes of the frames of the drive are settings
+static void test_pinout_and_frame_codes() {
+  const config::Settings s = config::default_settings("a1b2c3");
+#if defined(EH3D_BOARD_P4_ETH)
+  CHECK(!s.machine.pinout.enabled);
+#else
+  CHECK(s.machine.pinout.enabled);
+#endif
+  CHECK(!s.machine.vfd.frames_confirmed);
+  CHECK(bytes(vfd::stop_frame(1, bungard::vfd_from(s.machine).codes)) == bytes(vfd::stop_frame(1)));
+  CHECK(bytes(vfd::run_frame(1, true, bungard::vfd_from(s.machine).codes)) == bytes(vfd::run_frame(1, true)));
+
+  config::Settings out;
+  config::Problems problems;
+  CHECK(config::load("{\"machine\":{\"pinout\":{\"enabled\":true},\"vfd\":{\"fn_control\":6,\"stop\":9,\"run_forward\":2,\"frames_confirmed\":true}}}", s, out, problems) || !board::kHasEthernet);
+  CHECK(out.machine.pinout.enabled && out.machine.vfd.frames_confirmed);
+  const vfd::FrameCodes codes = bungard::vfd_from(out.machine).codes;
+  CHECK(codes.control == 6 && codes.stop == 9 && codes.run_forward == 2 && codes.run_reverse == 17);
+  const vfd::Frame stop = vfd::stop_frame(1, codes);
+  CHECK(stop.bytes[1] == 6 && stop.bytes[3] == 9);
+  const std::string stored = config::to_json(out, true);
+  CHECK(stored.find("\"pinout\":{\"enabled\":true}") != std::string::npos && stored.find("\"fn_control\":6") != std::string::npos);
+
+  // a controller given other codes sends them
+  SimulatedDrive drive;
+  vfd::VfdSettings v;
+  v.codes = codes;
+  vfd::Controller c(v, drive);
+  std::uint32_t now = 0;
+  run(c, now, 100);
+  CHECK(!drive.seen.empty() && drive.seen[0] == bytes(vfd::stop_frame(1, codes)) && c.stopped());
+
+  // a stop that reads as a run order is refused while the drive on the line is used
+  config::MachineSettings m = s.machine;
+  m.spindle.drive = config::SpindleDrive::kModbus;
+  m.rs485.tx = m.rs485.rx = m.rs485.de = -1;
+  m.vfd.stop = m.vfd.run_forward;
+  config::Problems bad;
+  config::machine_validate(m, bad);
+  bool conflict = false;
+  for (const config::Problem& p : bad) conflict = conflict || (p.path == "machine.vfd.stop" && p.code == "conflict");
+  CHECK(conflict);
+}
+
 int main() {
+  test_pinout_and_frame_codes();
   test_crc_and_frames();
   test_controller_starts_in_order();
   test_controller_stop_wins_and_reports_silence();

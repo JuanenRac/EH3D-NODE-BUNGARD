@@ -104,6 +104,16 @@ struct VfdSetting {
   int reply_timeout_ms = 300;
   int tries = 3;               // sends of a frame before the drive is reported as not answering
   int poll_ms = 1000;          // how often the output frequency is read while it runs (0: never)
+  // The bytes of the frames. The values are those of the public descriptions of the drive family and are NOT CONFIRMED against the manual of the drive: they are settings so that
+  // a drive that answers otherwise needs no new firmware. frames_confirmed is set by the person once the frames have been tried on the bench; until then the node says so.
+  bool frames_confirmed = false;
+  int fn_control = 3;
+  int fn_read = 4;
+  int fn_frequency = 5;
+  int run_forward = 1;
+  int run_reverse = 17;
+  int stop = 8;
+  int read_frequency = 1;
 };
 
 // The physical emergency stop (core/estop_input.hpp): OFF until a pin and the wiring say otherwise. A pressed stop cuts the spindle and the movement in the firmware; the cut that
@@ -128,7 +138,15 @@ struct UpdateSetting {
   bool allow_unsigned_upload = false;   // a bench setting: an uploaded image without a signature is also installed (a signature that is sent is always checked)
 };
 
+// The master switch of the pins of the machine (the serial line to the control unit, the lamps, the spindle and the drive on the RS-485 line). Off: the node touches none of them and
+// takes no order to move; the network, the panel and the emergency-stop input go on working. It is OFF until the person turns it on where the pin table of the board is a proposal
+// that nobody has checked (the ESP32-P4 on the carrier board: board::kPinoutOnByDefault), and on for the ESP32-S3 boards.
+struct PinoutSetting {
+  bool enabled = board::kPinoutOnByDefault;
+};
+
 struct MachineSettings {
+  PinoutSetting pinout;
   LinkSetting link;
   UartSetting uart;
   LampsSetting lamps;
@@ -161,6 +179,9 @@ inline void machine_read(const json::Value& machine, MachineSettings& m, Problem
   using namespace detail;
   if (!machine.is_object()) { bad(problems, prefix.empty() ? "" : prefix.substr(0, prefix.size() - 1), "invalid"); return; }
   const int last = board::kLastGpio;
+  if (const json::Value* pinout = machine.get("pinout"); pinout != nullptr && pinout->is_object()) {
+    read_bool(*pinout, "enabled", m.pinout.enabled, prefix + "pinout.enabled", problems);
+  } else if (machine.get("pinout") != nullptr) bad(problems, prefix + "pinout", "invalid");
   if (const json::Value* link = machine.get("link"); link != nullptr && link->is_object()) {
     const std::string p = prefix + "link.";
     read_int(*link, "port", m.link.port, 1, 65535, p + "port", problems);
@@ -225,6 +246,14 @@ inline void machine_read(const json::Value& machine, MachineSettings& m, Problem
     read_int(*vfd, "reply_timeout_ms", m.vfd.reply_timeout_ms, 20, 5000, p + "reply_timeout_ms", problems);
     read_int(*vfd, "tries", m.vfd.tries, 1, 10, p + "tries", problems);
     read_int(*vfd, "poll_ms", m.vfd.poll_ms, 0, 60000, p + "poll_ms", problems);
+    read_bool(*vfd, "frames_confirmed", m.vfd.frames_confirmed, p + "frames_confirmed", problems);
+    read_int(*vfd, "fn_control", m.vfd.fn_control, 0, 255, p + "fn_control", problems);
+    read_int(*vfd, "fn_read", m.vfd.fn_read, 0, 255, p + "fn_read", problems);
+    read_int(*vfd, "fn_frequency", m.vfd.fn_frequency, 0, 255, p + "fn_frequency", problems);
+    read_int(*vfd, "run_forward", m.vfd.run_forward, 0, 255, p + "run_forward", problems);
+    read_int(*vfd, "run_reverse", m.vfd.run_reverse, 0, 255, p + "run_reverse", problems);
+    read_int(*vfd, "stop", m.vfd.stop, 0, 255, p + "stop", problems);
+    read_int(*vfd, "read_frequency", m.vfd.read_frequency, 0, 255, p + "read_frequency", problems);
   } else if (machine.get("vfd") != nullptr) bad(problems, prefix + "vfd", "invalid");
   if (const json::Value* estop = machine.get("estop"); estop != nullptr && estop->is_object()) {
     const std::string p = prefix + "estop.";
@@ -306,6 +335,8 @@ inline void machine_validate(const MachineSettings& m, Problems& problems, const
   }
   // the spindle drive on the RS-485 line needs its three pins; nothing of it is checked while the drive is the analog one
   if (m.spindle.drive == SpindleDrive::kModbus) {
+    // a stop that reads as a run order would start the spindle where it has to stop
+    if (m.vfd.stop == m.vfd.run_forward || m.vfd.stop == m.vfd.run_reverse) bad(problems, prefix + "vfd.stop", "conflict");
     if (m.spindle.max_rpm <= 0) bad(problems, prefix + "spindle.max_rpm", "required");
     const std::pair<int, const char*> line[] = {{m.rs485.tx, "tx"}, {m.rs485.rx, "rx"}, {m.rs485.de, "de"}};
     for (const auto& pin : line) {
@@ -354,6 +385,7 @@ inline Problems validate(const Settings& s) {
 
 // The members of the `machine` object (without the braces' owner: the caller opens the object). `secrets`: true writes the token (for flash storage); false replaces it with a "token_set" flag.
 inline void machine_write(json::Writer& w, const MachineSettings& m, bool secrets) {
+  w.key("pinout").begin_object().field("enabled", m.pinout.enabled).end_object();
   w.key("link").begin_object().field("port", m.link.port);
   if (secrets) w.field("token", m.link.token); else w.field("token_set", !m.link.token.empty());
   w.field("allow_open", m.link.allow_open).field("allow_plain_token", m.link.allow_plain_token).field("idle_ms", m.link.idle_ms).field("hello_timeout_ms", m.link.hello_timeout_ms)
@@ -369,7 +401,9 @@ inline void machine_write(json::Writer& w, const MachineSettings& m, bool secret
       .field("reverse_delay_ms", m.spindle.reverse_delay_ms).field("drive", to_text(m.spindle.drive)).field("boot_settle_ms", m.spindle.boot_settle_ms).end_object();
   w.key("rs485").begin_object().field("tx", m.rs485.tx).field("rx", m.rs485.rx).field("de", m.rs485.de).field("baud", m.rs485.baud).end_object();
   w.key("vfd").begin_object().field("slave", m.vfd.slave).field("max_hz", m.vfd.max_hz).field("reply_timeout_ms", m.vfd.reply_timeout_ms).field("tries", m.vfd.tries)
-      .field("poll_ms", m.vfd.poll_ms).end_object();
+      .field("poll_ms", m.vfd.poll_ms).field("frames_confirmed", m.vfd.frames_confirmed).field("fn_control", m.vfd.fn_control).field("fn_read", m.vfd.fn_read)
+      .field("fn_frequency", m.vfd.fn_frequency).field("run_forward", m.vfd.run_forward).field("run_reverse", m.vfd.run_reverse).field("stop", m.vfd.stop)
+      .field("read_frequency", m.vfd.read_frequency).end_object();
   w.key("estop").begin_object().field("enabled", m.estop.enabled).field("pin", m.estop.pin).field("active_low", m.estop.active_low).field("release_ms", m.estop.release_ms).end_object();
   w.key("selfcheck").begin_object().field("enabled", m.selfcheck.enabled).field("queue_percent", m.selfcheck.queue_percent).field("idle_ms_max", m.selfcheck.idle_ms_max)
       .field("grace_s", m.selfcheck.grace_s).end_object();

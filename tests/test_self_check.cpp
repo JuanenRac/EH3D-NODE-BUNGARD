@@ -141,6 +141,19 @@ int main() {
 
     config::MachineSettings nospindle = secure();
     nospindle.spindle.max_rpm = 0;
+    {
+      auto off_pins = nospindle;
+      off_pins.pinout.enabled = false;
+      CHECK(self_check(up(), off_pins).has("BND-C01"));
+      auto drive = nospindle;
+      drive.spindle.drive = config::SpindleDrive::kModbus;
+      CHECK(self_check(up(), drive).has("BND-C02"));
+      drive.vfd.frames_confirmed = true;
+      CHECK(!self_check(up(), drive).has("BND-C02"));
+      auto silent = up();
+      silent.drive_silent = true;
+      CHECK(self_check(silent, drive).has("BND-C03"));
+    }
     CHECK(self_check(up(), nospindle).has("BND-P02") && std::string(self_check(up(), nospindle).overall()) == "ok");
 
     Snapshot fast = up();

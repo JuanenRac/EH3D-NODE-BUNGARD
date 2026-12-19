@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- **The panel edits the settings it did not show:** the emergency-stop input, the brake on wrong tokens, how the spindle is driven and the wait after a restart, and the RS-485 line with the drive's address, speed and frame bytes, in the eight languages. The pins of the ESP32-P4 are checked up to GPIO 54.
+- **A master switch for the pins of the machine (`machine.pinout.enabled`, safety):** off, the node drives no line, lamp or spindle output and no session can arm. It is on for the ESP32-S3 boards and OFF from the start on the ESP32-P4 (`p4-eth`), whose pin table is not confirmed; the panel says so.
+- **The bytes of the frames of the drive are settings (`machine.vfd`), marked as not confirmed:** `frames_confirmed` is off until the person has tried them; a stop byte equal to a run byte is refused.
+- **Three self-check codes:** `BND-C01` (the pins of the machine are off), `BND-C02` (frames of the drive not confirmed) and `BND-C03` (the drive does not answer).
+
 ## [0.1.5] - Support for the ESP32-P4 board (experimental), the emergency-stop input, the token brake and the RS-485 spindle drive
 
 - **The Ethernet of the ESP32-P4 board (experimental, never run on a board):** `main/board_ethernet_p4.cpp` drives the internal MAC of the chip on RMII with the IP101GRI PHY (50 MHz clock in on GPIO 50, MDC 31, MDIO 52, reset 51, address 1) through the same entry as the W5500 of the s3-eth board, so `main/network.cpp` serves both; the pins are named in `core/board_p4_pins.hpp` and a test keeps them reserved. The code of the radio is not built for a chip that has none (`SOC_WIFI_SUPPORTED`): no scan, no access point, no station, and the settings of that board refuse an uplink, an access point or a station on Wi-Fi (`not_available`).

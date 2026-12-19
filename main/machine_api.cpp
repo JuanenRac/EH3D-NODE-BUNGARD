@@ -19,6 +19,7 @@ extern "C" {
 #include "link_server.hpp"
 #include "network.hpp"
 #include "node_store.hpp"
+#include "vfd_modbus.hpp"
 
 namespace eh3d::machine {
 
@@ -37,6 +38,7 @@ std::string status_json() {
   now.queue_capacity = stored ? static_cast<std::uint32_t>(stored->machine.link.queue_bytes) : 0;
   now.spindle_rpm = static_cast<std::uint32_t>(link.spindle_rpm);
   now.uptime_s = static_cast<std::uint32_t>(esp_timer_get_time() / 1000000LL);
+  now.drive_silent = vfd_fault();
   bungard::Report check;
   check.enabled = false;   // no room for a copy of the settings: no verdict rather than a wrong one
   if (stored) check = bungard::self_check(now, stored->machine);

@@ -56,25 +56,36 @@ constexpr std::uint8_t kRunReverse = 0x11;
 constexpr std::uint8_t kStopCommand = 0x08;
 constexpr std::uint8_t kReadOutputFrequency = 0x01;   // the status value "output frequency", in 0.01 Hz
 
-inline Frame run_frame(std::uint8_t slave, bool reverse) {
+// The bytes a frame is made of; the values above unless the settings say otherwise (machine.vfd). None of them is confirmed against the manual.
+struct FrameCodes {
+  std::uint8_t control = kFunctionControl;
+  std::uint8_t read = kFunctionRead;
+  std::uint8_t frequency = kFunctionFrequency;
+  std::uint8_t run_forward = kRunForward;
+  std::uint8_t run_reverse = kRunReverse;
+  std::uint8_t stop = kStopCommand;
+  std::uint8_t read_frequency = kReadOutputFrequency;
+};
+
+inline Frame run_frame(std::uint8_t slave, bool reverse, const FrameCodes& codes = {}) {
   Frame f;
-  f.bytes[0] = slave; f.bytes[1] = kFunctionControl; f.bytes[2] = 0x01; f.bytes[3] = reverse ? kRunReverse : kRunForward; f.length = 4;
+  f.bytes[0] = slave; f.bytes[1] = codes.control; f.bytes[2] = 0x01; f.bytes[3] = reverse ? codes.run_reverse : codes.run_forward; f.length = 4;
   return detail::seal(f);
 }
-inline Frame stop_frame(std::uint8_t slave) {
+inline Frame stop_frame(std::uint8_t slave, const FrameCodes& codes = {}) {
   Frame f;
-  f.bytes[0] = slave; f.bytes[1] = kFunctionControl; f.bytes[2] = 0x01; f.bytes[3] = kStopCommand; f.length = 4;
+  f.bytes[0] = slave; f.bytes[1] = codes.control; f.bytes[2] = 0x01; f.bytes[3] = codes.stop; f.length = 4;
   return detail::seal(f);
 }
 // `centihz`: the frequency to run at, in 0.01 Hz.
-inline Frame frequency_frame(std::uint8_t slave, std::uint16_t centihz) {
+inline Frame frequency_frame(std::uint8_t slave, std::uint16_t centihz, const FrameCodes& codes = {}) {
   Frame f;
-  f.bytes[0] = slave; f.bytes[1] = kFunctionFrequency; f.bytes[2] = 0x02; f.bytes[3] = static_cast<std::uint8_t>(centihz >> 8); f.bytes[4] = static_cast<std::uint8_t>(centihz & 0xFF); f.length = 5;
+  f.bytes[0] = slave; f.bytes[1] = codes.frequency; f.bytes[2] = 0x02; f.bytes[3] = static_cast<std::uint8_t>(centihz >> 8); f.bytes[4] = static_cast<std::uint8_t>(centihz & 0xFF); f.length = 5;
   return detail::seal(f);
 }
-inline Frame read_frame(std::uint8_t slave, std::uint8_t what) {
+inline Frame read_frame(std::uint8_t slave, std::uint8_t what, const FrameCodes& codes = {}) {
   Frame f;
-  f.bytes[0] = slave; f.bytes[1] = kFunctionRead; f.bytes[2] = 0x03; f.bytes[3] = what; f.bytes[4] = 0x00; f.bytes[5] = 0x00; f.length = 6;
+  f.bytes[0] = slave; f.bytes[1] = codes.read; f.bytes[2] = 0x03; f.bytes[3] = what; f.bytes[4] = 0x00; f.bytes[5] = 0x00; f.length = 6;
   return detail::seal(f);
 }
 
@@ -102,6 +113,7 @@ struct VfdSettings {
   std::uint32_t reply_timeout_ms = 300;
   std::uint32_t tries = 3;           // sends of one frame before the drive is reported as not answering
   std::uint32_t poll_ms = 1000;      // how often the output frequency is asked for while the drive runs (0: never)
+  FrameCodes codes;
 };
 
 // The line: the firmware writes the bytes out (switching the transceiver to send and back) and hands in what has arrived since the last call.
@@ -171,10 +183,10 @@ class Controller {
   void begin(Step step, std::uint32_t now_ms) {
     step_ = step;
     switch (step) {
-      case Step::kStop: frame_ = stop_frame(s_.slave); break;
-      case Step::kFrequency: frame_ = frequency_frame(s_.slave, centihz_for(want_rpm_, s_.max_rpm, s_.max_hz)); break;
-      case Step::kRun: frame_ = run_frame(s_.slave, want_reverse_); break;
-      case Step::kPoll: frame_ = read_frame(s_.slave, kReadOutputFrequency); break;
+      case Step::kStop: frame_ = stop_frame(s_.slave, s_.codes); break;
+      case Step::kFrequency: frame_ = frequency_frame(s_.slave, centihz_for(want_rpm_, s_.max_rpm, s_.max_hz), s_.codes); break;
+      case Step::kRun: frame_ = run_frame(s_.slave, want_reverse_, s_.codes); break;
+      case Step::kPoll: frame_ = read_frame(s_.slave, s_.codes.read_frequency, s_.codes); break;
       case Step::kNone: return;
     }
     attempt_ = 0;

@@ -147,16 +147,27 @@ extern "C" void app_main() {
 
   // The machine's outputs first: spindle and DTR are off from the first moment, whatever the network does. The pins and the rest are the settings' (machine.*).
   const eh3d::config::MachineSettings& machine = settings.machine;
-  eh3d::lamps_start(machine.lamps);
-  eh3d::nodeguard::subsystem_up(eh3d::nodeguard::kSubLamps);
-  bool spindle_ok = eh3d::spindle_start(machine.spindle);
-  if (spindle_ok && machine.spindle.max_rpm > 0 && machine.spindle.drive == eh3d::config::SpindleDrive::kModbus) spindle_ok = eh3d::vfd_start(machine);   // the drive on the RS-485 line
-  if (!spindle_ok) ESP_LOGE(kTag, "the spindle output did not start");
-  else eh3d::nodeguard::subsystem_up(eh3d::nodeguard::kSubSpindle);
+  const bool pins_on = machine.pinout.enabled;
+  if (pins_on) {
+    eh3d::lamps_start(machine.lamps);
+    eh3d::nodeguard::subsystem_up(eh3d::nodeguard::kSubLamps);
+    bool spindle_ok = eh3d::spindle_start(machine.spindle);
+    if (spindle_ok && machine.spindle.max_rpm > 0 && machine.spindle.drive == eh3d::config::SpindleDrive::kModbus) spindle_ok = eh3d::vfd_start(machine);   // the drive on the RS-485 line
+    if (!spindle_ok) ESP_LOGE(kTag, "the spindle output did not start");
+    else eh3d::nodeguard::subsystem_up(eh3d::nodeguard::kSubSpindle);
+  } else {
+    // nothing is driven: these parts are as the settings ask, so a new image is not taken back for not starting them
+    ESP_LOGW(kTag, "the pins of the machine are off (machine.pinout.enabled): no line, lamp or spindle output is used");
+    eh3d::nodeguard::subsystem_up(eh3d::nodeguard::kSubLamps);
+    eh3d::nodeguard::subsystem_up(eh3d::nodeguard::kSubSpindle);
+    eh3d::nodeguard::subsystem_up(eh3d::nodeguard::kSubUart);
+  }
   if (!eh3d::estop_start(machine.estop)) ESP_LOGE(kTag, "the emergency-stop input did not start");
   for (const eh3d::config::Problem& warning : eh3d::config::machine_warnings(machine)) ESP_LOGW(kTag, "pin warning: %s (%s)", warning.path.c_str(), warning.code.c_str());
-  if (!eh3d::uart_start(machine.uart, static_cast<std::size_t>(machine.link.queue_bytes))) ESP_LOGE(kTag, "the control unit line did not start");
-  else eh3d::nodeguard::subsystem_up(eh3d::nodeguard::kSubUart);
+  if (pins_on) {
+    if (!eh3d::uart_start(machine.uart, static_cast<std::size_t>(machine.link.queue_bytes))) ESP_LOGE(kTag, "the control unit line did not start");
+    else eh3d::nodeguard::subsystem_up(eh3d::nodeguard::kSubUart);
+  }
 
   const eh3d::netplan::Plan plan = eh3d::netplan::plan_network(settings, setup, eh3d::store::setup_code(), eh3d::store::mac_tail(), eh3d::store::mac_sum());
   const bool network_ok = eh3d::network::start(settings, plan);

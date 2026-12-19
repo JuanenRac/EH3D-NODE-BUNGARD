@@ -25,6 +25,9 @@ constexpr const char* pin_warning(int) { return ""; }
 
 constexpr bool kHasWifi = true;
 
+// The factory pins of the ESP32-S3 boards are those of the first prototype: the node drives them from the first start (machine.pinout.enabled).
+constexpr bool kPinoutOnByDefault = true;
+
 // The ESP32-S3 boards propose no pin for the emergency stop nor for the RS-485 line of a spindle drive: the input is off and the line unwired until a settings document says where (-1).
 constexpr int kProposedEstop = -1;
 constexpr int kProposedRs485Tx = -1;

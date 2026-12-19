@@ -140,6 +140,7 @@ struct Settings {
   std::uint32_t reverse_delay_ms = 3000;  // how long a spindle must have been stopped before it may turn the other way
   bool finish_on_loss = false;   // when the program goes away, finish the job already in the queue instead of stopping at once
   bool draining = false;         // the node is already finishing a job from an earlier connection
+  bool machine_off = false;      // the pins of the machine are off (machine.pinout.enabled): nothing arms
   // accept the token in the clear (Hello) besides the proof (HelloMac). The node's own setting (machine.link.allow_plain_token) is off by default and is what the firmware
   // passes here; a Settings made in code keeps the old behaviour so the rules of the session are tested with either greeting.
   bool allow_plain_token = true;
@@ -226,6 +227,7 @@ class Session {
       case Type::Arm:
         if (estop_) { error(Error::EmergencyStop); break; }
         if (update_busy_) { error(Error::UpdateBusy); break; }
+        if (settings_.machine_off) { error(Error::NotArmed); break; }
         armed_ = true;
         break;
       case Type::Disarm:

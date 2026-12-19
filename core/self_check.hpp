@@ -46,6 +46,9 @@ inline const std::vector<Finding>& self_check_catalog() {
       {"BND-P01", Severity::Fail, "the spindle turns faster than its top speed", "machine.spindle.max_rpm"},
       {"BND-P02", Severity::Info, "this node has no spindle output", "machine.spindle.max_rpm"},
       {"BND-D01", Severity::Info, "the node is finishing the job it holds", ""},
+      {"BND-C01", Severity::Info, "the pins of the machine are off: nothing is driven and no order to move is taken", "machine.pinout.enabled"},
+      {"BND-C02", Severity::Warn, "the frames of the spindle drive on the RS-485 line are not confirmed", "machine.vfd.frames_confirmed"},
+      {"BND-C03", Severity::Fail, "the spindle drive does not answer: the spindle is not known to be stopped", "machine.rs485.tx"},
   };
   return all;
 }
@@ -64,6 +67,7 @@ struct Snapshot {
   std::uint32_t queue_capacity = 0;  // bytes the queue holds
   std::uint32_t spindle_rpm = 0;
   std::uint32_t uptime_s = 0;
+  bool drive_silent = false;         // the drive on the RS-485 line stopped answering
 };
 
 struct Report {
@@ -117,6 +121,9 @@ inline Report self_check(const Snapshot& now, const config::MachineSettings& m) 
   if (now.spindle_rpm > static_cast<std::uint32_t>(m.spindle.max_rpm > 0 ? m.spindle.max_rpm : 0)) detail::raise(r, "BND-P01");
 
   if (now.draining) detail::raise(r, "BND-D01");
+  if (!m.pinout.enabled) detail::raise(r, "BND-C01");
+  if (m.spindle.drive == config::SpindleDrive::kModbus && !m.vfd.frames_confirmed) detail::raise(r, "BND-C02");
+  if (now.drive_silent) detail::raise(r, "BND-C03");
   return r;
 }
 

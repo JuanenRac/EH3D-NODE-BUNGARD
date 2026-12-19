@@ -165,6 +165,7 @@ std::size_t queue_size() {
 }
 
 bool enqueue(const std::uint8_t* data, std::size_t n) {
+  if (g_lock == nullptr) return false;   // the line was never started (machine.pinout.enabled off)
   xSemaphoreTake(g_lock, portMAX_DELAY);
   const bool ok = g_queue->push(data, n);
   if (ok) g_enq_total += static_cast<std::uint32_t>(n);
@@ -173,6 +174,7 @@ bool enqueue(const std::uint8_t* data, std::size_t n) {
 }
 
 bool enqueue_spindle_event(std::uint32_t rpm, bool reverse) {
+  if (g_lock == nullptr) return false;
   xSemaphoreTake(g_lock, portMAX_DELAY);
   const bool ok = g_event_count < kMaxEvents;
   if (ok) g_events[g_event_count++] = {g_enq_total, rpm, reverse};
@@ -196,6 +198,7 @@ bool queue_busy() {
 }
 
 void flush_queue() {
+  if (g_lock == nullptr) return;
   xSemaphoreTake(g_lock, portMAX_DELAY);
   g_queue->clear();
   g_event_count = 0;
@@ -204,6 +207,7 @@ void flush_queue() {
 }
 
 void send_drivers_off() {
+  if (g_lock == nullptr) return;
   // a chunk the writer already took out of the queue is written before the 0xC0, never after it
   if (g_tx != nullptr) xSemaphoreTake(g_tx, portMAX_DELAY);
   flush_queue();
@@ -215,17 +219,19 @@ void send_drivers_off() {
 }
 
 void release_unit_spindle() {
+  if (g_lock == nullptr) return;
   if (g_tx != nullptr) xSemaphoreTake(g_tx, portMAX_DELAY);
   write_spindle_release();
   if (g_tx != nullptr) xSemaphoreGive(g_tx);
 }
 
 void set_dtr(bool on) {
-  if (g_pins.dtr < 0) return;
+  if (g_lock == nullptr || g_pins.dtr < 0) return;
   gpio_set_level(static_cast<gpio_num_t>(g_pins.dtr), level_for(on) ? 1 : 0);
 }
 
 std::uint8_t input_lines() {
+  if (g_lock == nullptr) return 0;
   std::uint8_t v = 0;
   if (read_input(g_pins.cts)) v |= 1;
   if (read_input(g_pins.dsr)) v |= 2;
@@ -237,6 +243,7 @@ std::uint8_t input_lines() {
 std::uint32_t bytes_sent() { return g_sent.load(); }
 
 std::size_t read_rx(std::uint8_t* out, std::size_t max) {
+  if (g_lock == nullptr) return 0;
   const int n = uart_read_bytes(kPort, out, max, 0);
   return n > 0 ? static_cast<std::size_t>(n) : 0;
 }
