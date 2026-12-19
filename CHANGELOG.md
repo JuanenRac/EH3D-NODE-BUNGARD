@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.5] - Support for the ESP32-P4 board (experimental), the emergency-stop input, the token brake and the RS-485 spindle drive
+
 - **The Ethernet of the ESP32-P4 board (experimental, never run on a board):** `main/board_ethernet_p4.cpp` drives the internal MAC of the chip on RMII with the IP101GRI PHY (50 MHz clock in on GPIO 50, MDC 31, MDIO 52, reset 51, address 1) through the same entry as the W5500 of the s3-eth board, so `main/network.cpp` serves both; the pins are named in `core/board_p4_pins.hpp` and a test keeps them reserved. The code of the radio is not built for a chip that has none (`SOC_WIFI_SUPPORTED`): no scan, no access point, no station, and the settings of that board refuse an uplink, an access point or a station on Wi-Fi (`not_available`).
 - **Random numbers with no radio:** `main/entropy.cpp` asks the Wi-Fi driver only on a chip that has one; on the ESP32-P4 the noise source of the converter is used for every call, which is the only true source there.
 - **The chip is named by the board:** the Improv device information and the model in the status say ESP32-P4 on the p4-eth board; the setup message on the console tells the person to open the node's address on the cable network when there is no setup Wi-Fi, and the erase by the BOOT button is not built for that board (its button is a pin of the Ethernet bus).
