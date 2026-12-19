@@ -12,6 +12,9 @@ config EH3D_BOARD_S3_WIFI
 config EH3D_BOARD_S3_ETH
     bool "s3-eth: Waveshare ESP32-S3-ETH (W5500 Ethernet over SPI, PoE)"
 
+config EH3D_BOARD_P4_ETH
+    bool "p4-eth: Waveshare ESP32-P4-ETH (ESP32-P4, internal Ethernet MAC with an IP101GRI PHY on RMII, no Wi-Fi; experimental)"
+
 endchoice
 
 # Almost everything a node needs is set in its web panel and stored in flash: its identity, its Wi-Fi, the access token of the control link, the pins and the spindle. The values below are

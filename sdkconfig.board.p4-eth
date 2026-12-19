@@ -1,0 +1,3 @@
+# EH3D-NODE-BUNGARD, board profile p4-eth: the Waveshare ESP32-P4-ETH (ESP32-P4NRW32X, 32 MB flash, IP101GRI Ethernet PHY on the RMII bus). Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+# EH3D-EXPERIMENTAL: the board layer, the pin table and the host tests exist, the firmware code for the internal Ethernet MAC does not (docs/NOT_YET.md): the manual build does not take this board unless it is asked for by name.
+CONFIG_EH3D_BOARD_P4_ETH=y

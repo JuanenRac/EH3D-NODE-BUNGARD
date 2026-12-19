@@ -5,7 +5,11 @@ Good ideas that are not in the current version. Writing them here keeps anybody 
 | Idea | Why not yet | Revisit when |
 |---|---|---|
 | Refusing an older uploaded version | A signed `.bin` uploaded in the panel may be an older release on purpose: it is the way back after a bad update | an older signed image turns out to be a risk, or the owner wants a confirmation for going back |
-| The emergency-stop input on a pin, the brake on wrong tokens, the stop while an image is installed and the wait after a restart in the firmware | The rules are written and tested on a computer; the firmware does not call them yet, and the carrier board is a design on paper | the carrier board is built and the owner decides the wiring |
+| The cut of the spindle and the movement by hardware when the stop button is pressed | The firmware reads the button, the brake on wrong tokens, the stop while an image is installed and the wait after a restart are wired (nothing run on a board); the cut that does not depend on the firmware is the second contact of the button on the carrier board, a design on paper | the carrier board is built and the owner decides the wiring |
+| The ESP32-P4 board (`p4-eth`) built and run | The internal Ethernet MAC with the IP101GRI PHY on RMII, the random numbers with no radio, the network with no Wi-Fi and the answers that name the chip are written, but the image was never built with ESP-IDF nor run, and the pin table is not verified | the pin table is checked against the schematic and a module is on the bench |
+| The BOOT button as a way to erase the settings on the P4 | The BOOT button of the module is a pin of the Ethernet bus, and the erase reads GPIO 0 | another pin is chosen for it |
+| The spindle drive on RS-485 confirmed against the manual | The frames of the HY02D223B are written from public descriptions of the drive family | the manual or a drive is on the bench |
+| Wi-Fi on the ESP32-P4 | The chip has no radio; it would need a companion chip and its components | a node on the P4 has to be reached without the cable |
 | A view of the limit switches | The node sees them only through the lamps of the control unit | the control unit gives them on a line the node can read |
 | A second machine on the same node | The node drives one RS-232 line and one spindle | a machine needs it and a board has a second port |
 | Encrypted control link | The link is on a trusted network with a token; encryption adds a certificate to look after | the node is reached from outside the workshop |

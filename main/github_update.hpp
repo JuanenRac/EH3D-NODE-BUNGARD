@@ -71,6 +71,8 @@ bool start_latest(const char* repo, const char* image, const char* board_id);
 // running; the caller calls `end_manual_write` when it is done.
 bool begin_manual_write();
 void end_manual_write();
+// True while any of them writes a slot: the control link reads it to refuse arming the machine and to stop it while an image is being installed.
+bool slot_write_busy();
 
 // Downloads what check() offered (and only that: the address must be one of the repository's own release files) straight into the next OTA slot - the same checks as an upload (minimum
 // size, the image's own magic byte, the project name) plus three more: the image must hash to the hash the release publishes; the version inside it must be the release's own and newer than

@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-#include "../core/board_s3.hpp"
+#include "../core/board.hpp"
 #include "../core/node_config.hpp"
 #include "../core/config_common.hpp"
 #include "../core/json.hpp"

@@ -1,0 +1,6 @@
+# EH3D-NODE-BUNGARD, chip ESP32-S3 (the boards s3-eth and s3-wifi): 16 MB flash and 8 MB octal PSRAM. Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+# The N16R8 module carries 8 MB of octal PSRAM, which runs at 80 MHz.
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y

@@ -32,6 +32,8 @@ extern "C" {
 }
 #include "central_uart.hpp"
 #include "clock_sync.hpp"
+#include "core/board.hpp"
+#include "estop.hpp"
 #include "core/netplan.hpp"
 #include "improv_serial.hpp"
 #include "lamps.hpp"
@@ -42,6 +44,7 @@ extern "C" {
 #include "node_store.hpp"
 #include "psram_mem.hpp"
 #include "spindle.hpp"
+#include "vfd_modbus.hpp"
 #include "web_server.hpp"
 
 namespace {
@@ -52,15 +55,21 @@ void setup_reminder_task(void*) {
   for (;;) {
     if (!eh3d::store::users_empty()) vTaskDelete(nullptr);
     const eh3d::network::Status n = eh3d::network::status();
-    ESP_LOGW(kTag, "SETUP: this node has no user yet. Join the Wi-Fi \"%s\", open http://192.168.4.1/ and enter the setup code %s", n.ap_ssid.empty() ? "EH3D-SETUP-..." : n.ap_ssid.c_str(),
-             eh3d::store::setup_code().c_str());
+    if (eh3d::board::kHasWifi) {
+      ESP_LOGW(kTag, "SETUP: this node has no user yet. Join the Wi-Fi \"%s\", open http://192.168.4.1/ and enter the setup code %s", n.ap_ssid.empty() ? "EH3D-SETUP-..." : n.ap_ssid.c_str(),
+               eh3d::store::setup_code().c_str());
+    } else {
+      // a chip with no radio has no setup network: the node is reached by its cable
+      ESP_LOGW(kTag, "SETUP: this node has no user yet. Open http://%s/ from a computer on the same cable network and enter the setup code %s", n.ip.empty() ? "<the address the router gave the node>" : n.ip.c_str(),
+               eh3d::store::setup_code().c_str());
+    }
     vTaskDelay(pdMS_TO_TICKS(15000));
   }
 }
 
 // Holding the BOOT button for 8 seconds in the first 30 after power-up erases the settings and the users: the node is back in setup.
 // (Skipped when the operator gave GPIO 0 to the machine.)
-void boot_button_task(void*) {
+[[maybe_unused]] void boot_button_task(void*) {
   constexpr gpio_num_t kButton = GPIO_NUM_0;
   gpio_config_t io{};
   io.pin_bit_mask = 1ULL << kButton;
@@ -140,8 +149,12 @@ extern "C" void app_main() {
   const eh3d::config::MachineSettings& machine = settings.machine;
   eh3d::lamps_start(machine.lamps);
   eh3d::nodeguard::subsystem_up(eh3d::nodeguard::kSubLamps);
-  if (!eh3d::spindle_start(machine.spindle)) ESP_LOGE(kTag, "the spindle output did not start");
+  bool spindle_ok = eh3d::spindle_start(machine.spindle);
+  if (spindle_ok && machine.spindle.max_rpm > 0 && machine.spindle.drive == eh3d::config::SpindleDrive::kModbus) spindle_ok = eh3d::vfd_start(machine);   // the drive on the RS-485 line
+  if (!spindle_ok) ESP_LOGE(kTag, "the spindle output did not start");
   else eh3d::nodeguard::subsystem_up(eh3d::nodeguard::kSubSpindle);
+  if (!eh3d::estop_start(machine.estop)) ESP_LOGE(kTag, "the emergency-stop input did not start");
+  for (const eh3d::config::Problem& warning : eh3d::config::machine_warnings(machine)) ESP_LOGW(kTag, "pin warning: %s (%s)", warning.path.c_str(), warning.code.c_str());
   if (!eh3d::uart_start(machine.uart, static_cast<std::size_t>(machine.link.queue_bytes))) ESP_LOGE(kTag, "the control unit line did not start");
   else eh3d::nodeguard::subsystem_up(eh3d::nodeguard::kSubUart);
 
@@ -166,10 +179,11 @@ extern "C" void app_main() {
   if (setup) xTaskCreate(setup_reminder_task, "setup-hint", 3072, nullptr, 2, nullptr);
   bool button_is_a_pin = false;
   for (const int pin : {machine.uart.tx, machine.uart.rx, machine.uart.dtr, machine.uart.dcd, machine.uart.ri, machine.uart.cts, machine.uart.dsr, machine.lamps.home_x, machine.lamps.home_y,
-                        machine.lamps.home_z, machine.lamps.enable, machine.lamps.tool, machine.spindle.pwm_pin, machine.spindle.fwd_pin, machine.spindle.rev_pin}) {
+                        machine.lamps.home_z, machine.lamps.enable, machine.lamps.tool, machine.spindle.pwm_pin, machine.spindle.fwd_pin, machine.spindle.rev_pin, machine.estop.pin, machine.rs485.tx, machine.rs485.rx, machine.rs485.de}) {
     if (pin == 0) button_is_a_pin = true;
   }
-#if CONFIG_EH3D_BOOT_FACTORY_RESET
+(void)button_is_a_pin;
+#if CONFIG_EH3D_BOOT_FACTORY_RESET && !defined(EH3D_BOARD_P4_ETH)   // the P4 module's BOOT button is on a pin of the Ethernet bus: no erase by button there (docs/NOT_YET.md)
   if (!button_is_a_pin) xTaskCreate(boot_button_task, "boot-button", 3072, nullptr, 2, nullptr);
 #endif
   xTaskCreate(confirm_firmware_task, "confirm", 3072, panel_ok ? reinterpret_cast<void*>(1) : nullptr, 2, nullptr);

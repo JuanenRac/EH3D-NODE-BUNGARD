@@ -20,4 +20,6 @@ NEEDS = {
     "confirm": (3072, "the confirm button"),
     "node-guard": (4096, "watches the other tasks"),
     "mem-watch": (3072, "watches the memory"),
+    "eh3d-estop": (3072, "reads the emergency-stop input"),
+    "eh3d-vfd": (3072, "talks to the spindle drive on the RS-485 line"),
 }
