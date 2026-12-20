@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The README now starts with the name and e-mail of the author.
+
 - **The panel edits the settings it did not show:** the emergency-stop input, the brake on wrong tokens, how the spindle is driven and the wait after a restart, and the RS-485 line with the drive's address, speed and frame bytes, in the eight languages. The pins of the ESP32-P4 are checked up to GPIO 54.
 - **A master switch for the pins of the machine (`machine.pinout.enabled`, safety):** off, the node drives no line, lamp or spindle output and no session can arm. It is on for the ESP32-S3 boards and OFF from the start on the ESP32-P4 (`p4-eth`), whose pin table is not confirmed; the panel says so.
 - **The bytes of the frames of the drive are settings (`machine.vfd`), marked as not confirmed:** `frames_confirmed` is off until the person has tried them; a stop byte equal to a run byte is refused.
