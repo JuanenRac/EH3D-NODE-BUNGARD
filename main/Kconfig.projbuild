@@ -39,6 +39,16 @@ config EH3D_BOOT_FACTORY_RESET
     help
         Whoever can reach the board can wipe the node's settings and users with the button. Turn it off for a node in a place anyone can open; the reset of the panel (an administrator) stays.
 
+config EH3D_FACTORY_RESET_GPIO
+    int "Pin of the button that erases the settings (-1: none)"
+    range -1 54
+    default -1 if IDF_TARGET_ESP32P4
+    default 0
+    depends on EH3D_BOOT_FACTORY_RESET
+    help
+        The pin read for the erase button (low when pressed, internal pull-up). GPIO 0, the BOOT button, on the ESP32-S3 boards. The BOOT button of the ESP32-P4 board is a pin of the Ethernet
+        bus, so there is none (-1) until a free pin is chosen for a button of the carrier board. A pin the machine uses is never taken for the button.
+
 config EH3D_NTP_SERVER
     string "NTP server (the clock of the log and of the panel)"
     default "pool.ntp.org"

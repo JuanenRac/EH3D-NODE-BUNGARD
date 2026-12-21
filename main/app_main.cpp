@@ -33,6 +33,7 @@ extern "C" {
 #include "central_uart.hpp"
 #include "clock_sync.hpp"
 #include "core/board.hpp"
+#include "core/factory_button.hpp"
 #include "estop.hpp"
 #include "core/netplan.hpp"
 #include "improv_serial.hpp"
@@ -67,25 +68,24 @@ void setup_reminder_task(void*) {
   }
 }
 
-// Holding the BOOT button for 8 seconds in the first 30 after power-up erases the settings and the users: the node is back in setup.
-// (Skipped when the operator gave GPIO 0 to the machine.)
-[[maybe_unused]] void boot_button_task(void*) {
-  constexpr gpio_num_t kButton = GPIO_NUM_0;
+// Holding the erase button (CONFIG_EH3D_FACTORY_RESET_GPIO: the BOOT button, GPIO 0, on the ESP32-S3 boards; none on the ESP32-P4 board until a pin is chosen) for 8 seconds in the first
+// 30 after power-up erases the settings and the users: the node is back in setup. (Not offered when the operator gave that pin to the machine: core/factory_button.hpp.)
+[[maybe_unused]] void boot_button_task(void* argument) {
+  const gpio_num_t button = static_cast<gpio_num_t>(reinterpret_cast<std::intptr_t>(argument));
   gpio_config_t io{};
-  io.pin_bit_mask = 1ULL << kButton;
+  io.pin_bit_mask = 1ULL << button;
   io.mode = GPIO_MODE_INPUT;
   io.pull_up_en = GPIO_PULLUP_ENABLE;
   gpio_config(&io);
-  int held_ms = 0;
-  for (int elapsed_ms = 0; elapsed_ms < 30000; elapsed_ms += 100) {
-    held_ms = gpio_get_level(kButton) == 0 ? held_ms + 100 : 0;
-    if (held_ms >= 8000) {
-      ESP_LOGW(kTag, "BOOT held for 8 s: erasing the settings and the users");
+  eh3d::factory_button::HoldTimer timer;
+  while (!timer.window_over()) {
+    if (timer.feed(gpio_get_level(button) == 0)) {
+      ESP_LOGW(kTag, "the erase button (GPIO %d) held for 8 s: erasing the settings and the users", static_cast<int>(button));
       eh3d::store::factory_reset();
       eh3d::network::disconnect_before_restart();
       esp_restart();
     }
-    vTaskDelay(pdMS_TO_TICKS(100));
+    vTaskDelay(pdMS_TO_TICKS(eh3d::factory_button::kPollMs));
   }
   vTaskDelete(nullptr);
 }
@@ -188,14 +188,14 @@ extern "C" void app_main() {
   if (settings.auto_restart_hours > 0) eh3d::web::restart_after(static_cast<unsigned>(settings.auto_restart_hours) * 3600u * 1000u);
 
   if (setup) xTaskCreate(setup_reminder_task, "setup-hint", 3072, nullptr, 2, nullptr);
-  bool button_is_a_pin = false;
-  for (const int pin : {machine.uart.tx, machine.uart.rx, machine.uart.dtr, machine.uart.dcd, machine.uart.ri, machine.uart.cts, machine.uart.dsr, machine.lamps.home_x, machine.lamps.home_y,
-                        machine.lamps.home_z, machine.lamps.enable, machine.lamps.tool, machine.spindle.pwm_pin, machine.spindle.fwd_pin, machine.spindle.rev_pin, machine.estop.pin, machine.rs485.tx, machine.rs485.rx, machine.rs485.de}) {
-    if (pin == 0) button_is_a_pin = true;
+#if CONFIG_EH3D_BOOT_FACTORY_RESET
+  {
+    // the pin of the erase button is a setting of the build: -1 (none) on the ESP32-P4 board, whose BOOT button is a pin of the Ethernet bus (docs/NOT_YET.md)
+    const int machine_pins[] = {machine.uart.tx, machine.uart.rx, machine.uart.dtr, machine.uart.dcd, machine.uart.ri, machine.uart.cts, machine.uart.dsr, machine.lamps.home_x, machine.lamps.home_y,
+                                machine.lamps.home_z, machine.lamps.enable, machine.lamps.tool, machine.spindle.pwm_pin, machine.spindle.fwd_pin, machine.spindle.rev_pin, machine.estop.pin, machine.rs485.tx, machine.rs485.rx, machine.rs485.de};
+    const int button_pin = eh3d::factory_button::usable_pin(CONFIG_EH3D_FACTORY_RESET_GPIO, eh3d::board::kLastGpio, machine_pins, sizeof machine_pins / sizeof machine_pins[0]);
+    if (button_pin != eh3d::factory_button::kNoPin) xTaskCreate(boot_button_task, "boot-button", 3072, reinterpret_cast<void*>(static_cast<std::intptr_t>(button_pin)), 2, nullptr);
   }
-(void)button_is_a_pin;
-#if CONFIG_EH3D_BOOT_FACTORY_RESET && !defined(EH3D_BOARD_P4_ETH)   // the P4 module's BOOT button is on a pin of the Ethernet bus: no erase by button there (docs/NOT_YET.md)
-  if (!button_is_a_pin) xTaskCreate(boot_button_task, "boot-button", 3072, nullptr, 2, nullptr);
 #endif
   xTaskCreate(confirm_firmware_task, "confirm", 3072, panel_ok ? reinterpret_cast<void*>(1) : nullptr, 2, nullptr);
 }

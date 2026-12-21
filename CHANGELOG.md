@@ -4,6 +4,7 @@
 
 ### Changed
 
+- **The pin of the button that erases the settings is a setting of the build (`CONFIG_EH3D_FACTORY_RESET_GPIO`):** GPIO 0 (the BOOT button) on the ESP32-S3 boards as before, none (-1) on the ESP32-P4 board, whose BOOT button is a pin of the Ethernet bus, until the owner chooses a free pin; a pin that the machine uses is never taken for the button. The rules (which pin is usable and how long the button is held) are `core/factory_button.hpp`, shared through the firmware base and tested on a computer (`tests/test_factory_button.cpp`, also for the board mark of the ESP32-P4). Not built into an image yet and nothing ran on a board.
 - The README now starts with the name and e-mail of the author.
 
 - **The panel edits the settings it did not show:** the emergency-stop input, the brake on wrong tokens, how the spindle is driven and the wait after a restart, and the RS-485 line with the drive's address, speed and frame bytes, in the eight languages. The pins of the ESP32-P4 are checked up to GPIO 54.
