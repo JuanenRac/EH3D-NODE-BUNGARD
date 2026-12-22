@@ -37,7 +37,7 @@ struct LinkSetting {
   bool allow_open = false;    // accept control with no token (a bench setting)
   bool allow_plain_token = false;   // also accept the token in the clear (Hello), for a program that cannot give the proof of it yet (HelloMac)
   int idle_ms = 3000;         // an armed session that sends nothing for this long is stopped
-  int hello_timeout_ms = 5000;   // a connection with no good Hello after this long is closed (0: no limit)
+  int hello_timeout_ms = 5000;   // a connection with no good Hello after this long is closed (1000 to 60000; 0 in a file is read as 5000)
   int max_bad_hellos = 5;     // a connection that sends this many wrong Hellos is closed (0: no limit)
   int queue_bytes = 262144;   // what the node can hold for the control unit (kept in the external RAM: a job of a minute or two)
   bool finish_on_loss = false;   // when the program goes away, finish the job already in the queue instead of stopping at once
@@ -190,6 +190,7 @@ inline void machine_read(const json::Value& machine, MachineSettings& m, Problem
     read_bool(*link, "allow_plain_token", m.link.allow_plain_token, p + "allow_plain_token", problems);
     read_int(*link, "idle_ms", m.link.idle_ms, 1, 3600000, p + "idle_ms", problems);
     read_int(*link, "hello_timeout_ms", m.link.hello_timeout_ms, 0, 3600000, p + "hello_timeout_ms", problems);
+    if (m.link.hello_timeout_ms == 0) m.link.hello_timeout_ms = 5000;   // there is no "no limit": a settings file of an older version that says 0 gets the default, so a silent client cannot hold the only link
     read_int(*link, "max_bad_hellos", m.link.max_bad_hellos, 0, 1000, p + "max_bad_hellos", problems);
     read_int(*link, "queue_bytes", m.link.queue_bytes, 1, 4 * 1024 * 1024, p + "queue_bytes", problems);
     read_bool(*link, "finish_on_loss", m.link.finish_on_loss, p + "finish_on_loss", problems);
@@ -297,7 +298,7 @@ inline void machine_validate(const MachineSettings& m, Problems& problems, const
   if (m.link.port < 1024 || m.link.port > 65535) bad(problems, prefix + "link.port", "range");
   if (!m.link.token.empty() && !token_is_valid(m.link.token)) bad(problems, prefix + "link.token", m.link.token.size() < 8 ? "too_short" : "invalid");
   if (m.link.idle_ms < 200 || m.link.idle_ms > 60000) bad(problems, prefix + "link.idle_ms", "range");
-  if (m.link.hello_timeout_ms != 0 && (m.link.hello_timeout_ms < 1000 || m.link.hello_timeout_ms > 60000)) bad(problems, prefix + "link.hello_timeout_ms", "range");
+  if (m.link.hello_timeout_ms < 1000 || m.link.hello_timeout_ms > 60000) bad(problems, prefix + "link.hello_timeout_ms", "range");
   if (m.link.max_bad_hellos < 0 || m.link.max_bad_hellos > 100) bad(problems, prefix + "link.max_bad_hellos", "range");
   if (m.link.queue_bytes < 1024 || m.link.queue_bytes > 4194304) bad(problems, prefix + "link.queue_bytes", "range");
   if (m.link.max_drain_s < 10 || m.link.max_drain_s > 3600) bad(problems, prefix + "link.max_drain_s", "range");

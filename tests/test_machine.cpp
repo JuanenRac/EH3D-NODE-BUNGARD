@@ -144,7 +144,7 @@ static void test_ranges() {
   CHECK(!apply("{\"machine\":{\"link\":{\"idle_ms\":70000}}}", s, problems) && has(problems, "machine.link.idle_ms", "range"));
   CHECK(!apply("{\"machine\":{\"link\":{\"hello_timeout_ms\":500}}}", s, problems) && has(problems, "machine.link.hello_timeout_ms", "range"));
   CHECK(!apply("{\"machine\":{\"link\":{\"max_bad_hellos\":101}}}", s, problems) && has(problems, "machine.link.max_bad_hellos", "range"));
-  CHECK(apply("{\"machine\":{\"link\":{\"hello_timeout_ms\":0,\"max_bad_hellos\":0}}}", s, problems) && s.machine.link.hello_timeout_ms == 0);
+  CHECK(apply("{\"machine\":{\"link\":{\"hello_timeout_ms\":0,\"max_bad_hellos\":0}}}", s, problems) && s.machine.link.hello_timeout_ms == 5000 && s.machine.link.max_bad_hellos == 0);   // 0 for the first Hello is the default, never no limit
   CHECK(apply("{\"machine\":{\"link\":{\"idle_ms\":200}}}", s, problems) && apply("{\"machine\":{\"link\":{\"idle_ms\":60000}}}", s, problems));
   CHECK(!apply("{\"machine\":{\"link\":{\"queue_bytes\":512}}}", s, problems) && has(problems, "machine.link.queue_bytes", "range"));
   CHECK(!apply("{\"machine\":{\"link\":{\"queue_bytes\":5000000}}}", s, problems) && has(problems, "machine.link.queue_bytes", "range"));

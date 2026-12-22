@@ -165,7 +165,7 @@ const isDirty = () => (S.page === "machine" && S.machine ? JSON.stringify(machin
 
 // ---- checking the machine's settings in the browser, before anything is sent ---------------------------------------------------------------
 
-const NUMBERS = { "link.port": [1, 65535], "link.idle_ms": [500, 60000], "link.hello_timeout_ms": [0, 60000], "link.max_bad_hellos": [0, 100], "link.queue_bytes": [1024, 4194304], "link.max_drain_s": [10, 3600], "spindle.max_rpm": [0, 60000], "spindle.pwm_hz": [100, 40000], "spindle.reverse_delay_ms": [0, 60000],
+const NUMBERS = { "link.port": [1, 65535], "link.idle_ms": [500, 60000], "link.hello_timeout_ms": [1000, 60000], "link.max_bad_hellos": [0, 100], "link.queue_bytes": [1024, 4194304], "link.max_drain_s": [10, 3600], "spindle.max_rpm": [0, 60000], "spindle.pwm_hz": [100, 40000], "spindle.reverse_delay_ms": [0, 60000],
   "spindle.boot_settle_ms": [0, 600000], "link.brake_free_tries": [0, 100], "link.brake_first_wait_ms": [0, 3600000], "link.brake_max_wait_ms": [0, 3600000], "estop.release_ms": [0, 5000], "rs485.baud": [1200, 115200],
   "vfd.slave": [1, 247], "vfd.max_hz": [1, 1000], "vfd.reply_timeout_ms": [20, 5000], "vfd.tries": [1, 10], "vfd.poll_ms": [0, 60000] };
 // the bytes of the frames of the drive, one field each
@@ -192,7 +192,7 @@ function validateMachine() {
   Object.entries(NUMBERS).forEach(([path, [low, high]]) => {
     const v = getValue("machine", path);
     if (typeof v !== "number" || !Number.isInteger(v)) found[path] = "not_a_number";
-    else if (v < low || v > high || (path === "link.hello_timeout_ms" && v > 0 && v < 1000)) found[path] = "out_of_range";   // 0 is no limit; otherwise 1000 to 60000
+    else if (v < low || v > high) found[path] = "out_of_range";
   });
   PINS.forEach(([path, none]) => {
     const v = getValue("machine", path);
@@ -600,7 +600,7 @@ function machinePage() {
         el("div", { class: "row" }, field("fPort", "machine", "link.port", { type: "number", min: 1, max: 65535, placeholder: "5800", hint: t("fPortHint") }),
           field("fIdle", "machine", "link.idle_ms", { type: "number", min: 0.5, max: 60, step: "any", factor: 1000, placeholder: "3", hint: t("fIdleHint") }),
           field("fQueue", "machine", "link.queue_bytes", { type: "number", min: 1024, max: 4194304, placeholder: "262144", hint: t("fQueueHint") })),
-        el("div", { class: "row" }, field("fHelloTimeout", "machine", "link.hello_timeout_ms", { type: "number", min: 0, max: 60000, placeholder: "5000" }),
+        el("div", { class: "row" }, field("fHelloTimeout", "machine", "link.hello_timeout_ms", { type: "number", min: 1000, max: 60000, placeholder: "5000" }),
           field("fBadHellos", "machine", "link.max_bad_hellos", { type: "number", min: 0, max: 100, placeholder: "5" })),
         field("fFinish", "machine", "link.finish_on_loss", { type: "checkbox", rerender: true, hint: t("fFinishHint") }),
         m.link.finish_on_loss ? note(t("finishWarn"), "bad") : null,

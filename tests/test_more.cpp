@@ -12,12 +12,14 @@
 #include <vector>
 
 #include "../core/admin_sources.hpp"
+#include "../core/auth.hpp"
 #include "../core/byte_queue.hpp"
 #include "../core/civil_time.hpp"
 #include "../core/drain.hpp"
 #include "../core/frame.hpp"
 #include "../core/improv.hpp"
 #include "../core/json.hpp"
+#include "../core/known_sources.hpp"
 #include "../core/net_text.hpp"
 #include "../core/node_id.hpp"
 #include "../core/node_settings.hpp"
@@ -575,6 +577,35 @@ static void the_cable_gives_the_network_only_before_the_first_user_and_with_the_
   CHECK(!improv::wifi_rpc_allowed(false, true));
 }
 
+static void a_stranger_cannot_lock_the_owner_out_by_wrong_passwords_for_his_name() {
+  using eh3d::auth::KnownSources;
+  using eh3d::auth::LoginThrottle;
+  const std::uint32_t owner_address = 0xC0A80132u, stranger = 0xC0A80199u;
+  const std::uint32_t person = eh3d::auth::user_key("admin");
+  KnownSources known;
+  LoginThrottle by_person;
+  CHECK(!known.knows(person, owner_address, 0));   // nobody is known before a first sign-in
+  known.remember(person, owner_address, 1000);
+  for (int i = 0; i < 5; ++i) by_person.failure(person, 2000);   // the stranger's wrong passwords for "admin"
+  // the block of the person holds for the stranger and not for the address the owner signed in from, whatever case the name is typed in
+  const std::uint64_t now = 3000;
+  CHECK(!by_person.allowed(eh3d::auth::user_key("ADMIN"), now));
+  CHECK(!(by_person.allowed(person, now) || known.knows(person, stranger, now)));
+  CHECK(by_person.allowed(person, now) || known.knows(eh3d::auth::user_key("Admin"), owner_address, now));
+  // it is the person and the address together: the same address for another person, and an address that could not be read, are strangers
+  CHECK(!known.knows(eh3d::auth::user_key("visitor"), owner_address, now) && !known.knows(person, 0, now));
+  known.remember(person, 0, now);
+  CHECK(!known.knows(person, 0, now));
+  // the memory runs out after twelve hours
+  CHECK(known.knows(person, owner_address, 1000 + KnownSources::kRememberMs) && !known.knows(person, owner_address, 1001 + KnownSources::kRememberMs));
+  // eight pairs are kept: a ninth forgets the one remembered longest ago, and a pair that signs in again is renewed
+  KnownSources full;
+  for (std::uint32_t i = 0; i < KnownSources::kPlaces; ++i) full.remember(person, 100 + i, 10 + i);
+  full.remember(person, 100, 500);   // renewed
+  full.remember(person, 999, 600);   // takes the place of the oldest (101)
+  CHECK(full.knows(person, 100, 700) && full.knows(person, 999, 700) && !full.knows(person, 101, 700) && full.knows(person, 102, 700));
+}
+
 int main() {
   queue_keeps_order_across_the_end_of_its_buffer();
   queue_takes_a_push_whole_or_not_at_all();
@@ -615,6 +646,7 @@ int main() {
   a_stop_in_progress_gives_a_send_only_a_short_time();
   only_the_mapped_form_of_ipv6_is_an_ipv4_source();
   the_cable_gives_the_network_only_before_the_first_user_and_with_the_machine_idle();
+  a_stranger_cannot_lock_the_owner_out_by_wrong_passwords_for_his_name();
   std::printf("%d checks, %d failures\n", checks, failures);
   return failures == 0 ? 0 : 1;
 }

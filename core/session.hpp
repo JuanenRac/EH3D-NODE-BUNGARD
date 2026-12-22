@@ -134,7 +134,7 @@ struct Settings {
   std::string token;           // empty: no token set
   bool allow_open = false;     // accept control with no token (a bench build only)
   std::uint32_t idle_ms = 3000;  // an armed session that sends nothing for this long is stopped
-  std::uint32_t hello_timeout_ms = 5000;  // a connection that has not sent a good Hello after this long is closed; 0 = no limit
+  std::uint32_t hello_timeout_ms = 5000;  // a connection that has not sent a good Hello after this long is closed; 0 is read as 5000, never no limit
   std::uint32_t max_bad_hellos = 5;       // a connection that sends this many wrong Hellos is closed; 0 = no limit
   std::uint32_t max_rpm = 24000;  // the speed of the spindle at full signal; 0 = this node has no spindle output
   std::uint32_t reverse_delay_ms = 3000;  // how long a spindle must have been stopped before it may turn the other way
@@ -274,8 +274,9 @@ class Session {
   void on_tick(std::uint32_t now_ms) {
     now_ms_ = now_ms;
     if (!started_) { started_ = true; start_ms_ = now_ms; }
-    if (!authenticated_ && settings_.hello_timeout_ms != 0 &&
-        static_cast<std::uint32_t>(now_ms - start_ms_) > settings_.hello_timeout_ms) {
+    // there is no "no limit" for the first Hello (0 is the default): a silent client must not hold the only link of the node for ever
+    const std::uint32_t hello_limit = settings_.hello_timeout_ms == 0 ? 5000u : settings_.hello_timeout_ms;
+    if (!authenticated_ && static_cast<std::uint32_t>(now_ms - start_ms_) > hello_limit) {
       if (!close_requested_) error(Error::NotAuthenticated);
       close_requested_ = true;
     }

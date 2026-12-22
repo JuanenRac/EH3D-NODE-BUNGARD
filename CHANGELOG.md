@@ -8,6 +8,8 @@
 - **A new self-check code `BND-E01` (warn):** the pins of the machine are on and the emergency-stop input is off. The input stays off by default (a board with no button wired would read a floating pin as pressed and stay stopped); `docs/WIRING.md` says so.
 - **The filter of the allowed networks no longer lets IPv6 through:** only the IPv4-mapped form of an IPv6 address (`::ffff:a.b.c.d`) is taken as an IPv4 source; any other IPv6 address, or any other family, is refused by the panel. A test covers the mapped, the plain and the zero address.
 - **Wi-Fi over the USB setup protocol (Improv) needs a node with no user and an idle machine:** once a user exists, or while the machine is armed or draining, the node answers "authorization required" and changes nothing.
+- **The time allowed for the first Hello can no longer be turned off:** `machine.link.hello_timeout_ms` is 1000 to 60000; a 0 (in a settings file of an earlier version, or typed) is read as the default 5000 and the session closes a silent client at that time whatever the setting says, so one client with no password cannot hold the only link of the node. The panel field takes 1000 to 60000, in the eight languages. The wrong Hellos can still be left uncounted (`max_bad_hellos` 0), and tests cover both.
+- **A stranger can no longer lock the owner out of the panel with wrong passwords for his name:** the block that counts wrong passwords for a person (from any address) does not keep out an address that person signed in from within the last twelve hours (`core/known_sources.hpp`, eight pairs); the block of the address itself, the total limit per minute and the check of the password are unchanged. Tests cover the pairs, the case of the name, the twelve hours and the eight places.
 
 ### Changed
 

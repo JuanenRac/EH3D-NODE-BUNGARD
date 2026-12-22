@@ -255,8 +255,11 @@ static void session_tests() {
     Session patient(off, info, hw);
     patient.on_tick(0);
     for (int i = 0; i < 50; ++i) patient.on_frame(frame_of(Type::Hello, text("wrong!")), 1);
-    patient.on_tick(1000000);
+    CHECK(!patient.close_requested());   // wrong Hellos are not counted when the limit is 0 ...
+    patient.on_tick(5000);
     CHECK(!patient.close_requested());
+    patient.on_tick(5001);
+    CHECK(patient.close_requested() && hw.last_error() == Error::NotAuthenticated);   // ... but a client that never greets is cut at the default time, however the setting says 0
   }
   {  // a node with no token refuses control unless the build allows open control
     FakeHardware hw;

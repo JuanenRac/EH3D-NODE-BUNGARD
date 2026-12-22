@@ -41,6 +41,7 @@ extern "C" {
 #include "core/release_sig.hpp"
 #include "core/upload_sig.hpp"
 #include "core/json.hpp"
+#include "core/known_sources.hpp"
 #include "core/web_policy.hpp"
 #include "entropy.hpp"
 #include "github_update.hpp"
@@ -77,6 +78,7 @@ std::mutex g_setup_lock;
 auth::SessionTable g_sessions;
 auth::LoginThrottle g_throttle;
 auth::LoginThrottle g_user_throttle;   // the wrong passwords of one person, from any address
+auth::KnownSources g_known_sources;    // where each person signed in from lately: a block of the person does not keep them out (a stranger could otherwise lock the owner out)
 config::Settings g_started_with;
 httpd_handle_t g_server = nullptr;       // plain HTTP, port 80
 httpd_handle_t g_tls_server = nullptr;   // HTTPS, port 443, when the settings ask for it
@@ -366,7 +368,7 @@ esp_err_t post_login(httpd_req_t* r) {
   const std::uint32_t person = auth::user_key(user);
   {
     std::lock_guard<std::mutex> guard(g_lock);
-    const bool address_ok = g_throttle.allowed(source, now_ms()), person_ok = g_user_throttle.allowed(person, now_ms());
+    const bool address_ok = g_throttle.allowed(source, now_ms()), person_ok = g_user_throttle.allowed(person, now_ms()) || g_known_sources.knows(person, source, now_ms());
     if (!address_ok || !person_ok) {
       const unsigned by_address = address_ok ? 0u : g_throttle.wait_s(source, now_ms()), by_person = person_ok ? 0u : g_user_throttle.wait_s(person, now_ms());
       json::Writer w;
@@ -388,6 +390,7 @@ esp_err_t post_login(httpd_req_t* r) {
     std::lock_guard<std::mutex> guard(g_lock);
     g_throttle.success(source);
     g_user_throttle.success(person);
+    g_known_sources.remember(person, source, now_ms());
   }
   std::string cookie;
   start_session(r, user, role, cookie, in.bool_or("remember", false));
