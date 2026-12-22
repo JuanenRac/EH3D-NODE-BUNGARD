@@ -14,6 +14,8 @@
 
 ### Changed
 
+- **The register of requirements says what the firmware does now:** `NBGD-040`, `NBGD-043`, `NBGD-044` and `NBGD-045` still said that the firmware does not call the stop input, the brake on wrong tokens, the stop while an image is written and the wait after a restart; the firmware calls all four (nothing was run on a board, so their state is unchanged). The open question about the stop input and the entry about the erase button on the ESP32-P4 in `docs/STATUS.md` and `docs/NOT_YET.md` say the same, and that an administrator erases the settings from the panel until a pin is chosen.
+
 - **The pin of the button that erases the settings is a setting of the build (`CONFIG_EH3D_FACTORY_RESET_GPIO`):** GPIO 0 (the BOOT button) on the ESP32-S3 boards as before, none (-1) on the ESP32-P4 board, whose BOOT button is a pin of the Ethernet bus, until the owner chooses a free pin; a pin that the machine uses is never taken for the button. The rules (which pin is usable and how long the button is held) are `core/factory_button.hpp`, shared through the firmware base and tested on a computer (`tests/test_factory_button.cpp`, also for the board mark of the ESP32-P4). Not built into an image yet and nothing ran on a board.
 - The README now starts with the name and e-mail of the author.
 

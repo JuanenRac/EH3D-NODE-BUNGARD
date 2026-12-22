@@ -11,7 +11,7 @@ The official state of each capability is in `REQUIREMENTS.md`. The register has 
 ## Open questions
 
 * When the program that drives the node gives the proof of the token, so the token in the clear can no longer be accepted at all.
-* Where the emergency-stop input of the node is wired (the rules are written and tested on a computer; no pin is read until the carrier board exists).
+* Where the emergency-stop input of the node is wired (the firmware reads the input and cuts the spindle and the movement when it is switched on, and it is off by default; the pin and the second contact of the button on the carrier board are the owner's decision).
 
 ## What it needs from other repositories
 
