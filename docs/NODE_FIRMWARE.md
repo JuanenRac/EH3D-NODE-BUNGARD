@@ -34,7 +34,7 @@ The menu is on the left of a wide screen (the same layout as the panels of the A
 | Machine | The `machine` settings in four cards: **Link** (port, access token, open control, idle time, queue, whether it finishes the job it holds when the program goes away, and for how long at most), **Control unit** (TX, RX, DTR, DCD, RI, CTS, DSR and whether the transceiver inverts the lines), **Lamps** (the five pins and their polarity) and **Spindle** (top speed, PWM pin and frequency, run forward / reverse pins, single direction line, polarity, settling time between directions). Wrong values are shown next to their field |
 | Network | Ethernet or Wi-Fi (scan and join), fixed address or DHCP, the node's host name, the node's own access point |
 | Users | Create, change and delete users and roles; change the own password |
-| Firmware | The two slots and the version each holds; upload an image into the other slot; boot the other slot at the next restart (the way back to the version that ran before an update, or forward to the one just installed). An empty slot or an image of another project is refused |
+| Firmware | The two slots and the version each holds; upload an image into the other slot; boot the other slot at the next restart (forward to the one just installed; the way back to an older or the same version, by upload or by switch, is refused with `not_newer` unless the bench setting that lets an unsigned image in is on). An empty slot or an image of another project is refused |
 | Log | The node's log, with the memory report of every minute |
 | System | Restart, factory reset (asks for the word RESET), periodic restart, time zone and NTP |
 

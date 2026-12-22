@@ -632,6 +632,7 @@ esp_err_t post_ota_switch(httpd_req_t* r) {
   esp_app_desc_t description{};
   if (other == nullptr || esp_ota_get_partition_description(other, &description) != ESP_OK) return send_error(r, 409, "slot_empty");
   if (std::strcmp(description.project_name, esp_app_get_description()->project_name) != 0) return send_error(r, 422, "wrong_firmware");
+  if (const char* refused = upload_sig::judge_version(store::settings().machine.update.allow_unsigned_upload, description.version, esp_app_get_description()->version); *refused != '\0') return send_error(r, 409, refused);   // older or the same: only on the bench
   if (esp_ota_set_boot_partition(other) != ESP_OK) return send_error(r, 500, "ota_boot");
   ESP_LOGW(kTag, "boot slot changed to %s (firmware %s) by \"%s\"; restarting", other->label, description.version, who.user.c_str());
   json::Writer w;
@@ -763,6 +764,7 @@ esp_err_t post_ota(httpd_req_t* r) {
   esp_app_desc_t description{};
   if (esp_ota_get_partition_description(target, &description) != ESP_OK || std::strcmp(description.project_name, esp_app_get_description()->project_name) != 0) return send_error(r, 422, "wrong_firmware");
   if (!nodeguard::image_board_ok(target, total)) return send_error(r, 422, "wrong_firmware");   // the image is for the other board of this project
+  if (const char* refused = upload_sig::judge_version(store::settings().machine.update.allow_unsigned_upload, description.version, esp_app_get_description()->version); *refused != '\0') return send_error(r, 409, refused);   // older or the same: only on the bench
   if (esp_ota_set_boot_partition(target) != ESP_OK) return send_error(r, 500, "ota_boot");
   ESP_LOGW(kTag, "firmware %s (%u bytes) installed in %s by \"%s\"; restarting", description.version, static_cast<unsigned>(total), target->label, who.user.c_str());
   json::Writer w;

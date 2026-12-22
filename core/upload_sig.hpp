@@ -8,6 +8,7 @@
 #include <string>
 
 #include "release_sig.hpp"
+#include "semver.hpp"
 
 namespace eh3d::upload_sig {
 
@@ -45,4 +46,11 @@ inline const char* judge(bool allow_unsigned, const std::string& signature, cons
   return release_sig::check(signature, sha512, sha256, key) == release_sig::Verdict::Good ? "" : "upload_signature_bad";
 }
 
+// The verdict on the version of an image that is about to be set to boot (an upload or a change of slot): "" when it may be, "not_newer" when it is not newer than the one that runs. Going back
+// to an older version, or setting the same one, is only for the bench setting (the same one that lets an unsigned image in, off by default), so a session of the panel cannot bring back a
+// version whose faults are fixed. The installation from GitHub has the same rule.
+inline const char* judge_version(bool bench, const std::string& image_version, const std::string& running_version) {
+  if (bench) return "";
+  return semver::is_newer(image_version, running_version) ? "" : "not_newer";
+}
 }  // namespace eh3d::upload_sig

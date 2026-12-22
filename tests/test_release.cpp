@@ -144,6 +144,13 @@ static void uploaded_signatures() {
   const std::string changed = message + "x";
   ed25519::sha512(reinterpret_cast<const std::uint8_t*>(changed.data()), changed.size(), other);
   CHECK(std::string(upload_sig::judge(false, kTestSignature, other, nullptr, kTestKey)) == "upload_signature_bad");
+  // the version of an uploaded image or of the other slot: only a newer one, unless the bench setting is on
+  CHECK(std::string(upload_sig::judge_version(false, "1.2.4", "1.2.3")).empty());
+  CHECK(std::string(upload_sig::judge_version(false, "1.2.3", "1.2.3")) == "not_newer");
+  CHECK(std::string(upload_sig::judge_version(false, "1.2.2", "1.2.3")) == "not_newer");
+  CHECK(std::string(upload_sig::judge_version(false, "1.10.0", "1.9.9")).empty());
+  CHECK(std::string(upload_sig::judge_version(false, "garbage", "1.2.3")) == "not_newer");
+  CHECK(std::string(upload_sig::judge_version(true, "1.0.0", "1.2.3")).empty());
   // kept for a while and given once
   upload_sig::Pending pending;
   CHECK(!pending.put("", 0) && !pending.put(std::string(4096, 'A'), 0) && !pending.waiting());
