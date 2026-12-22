@@ -16,6 +16,15 @@
 
 namespace eh3d::bungard {
 
+/// The longest a send may wait once the machine is being stopped (the physical stop or the stop of the panel): the link's task must reach the stop of its session at once, so it does not
+/// sit for the normal limit sending a status to a program that no longer reads. A send that does not finish in that time drops the connection, which stops the machine anyway.
+constexpr std::uint32_t kStopSendLimitMs = 50;
+
+/// The limit of a send: the normal one, or the short one while a stop is in progress (never longer than the normal one).
+constexpr std::uint32_t send_limit_ms(bool stopping, std::uint32_t normal_ms) {
+  return stopping && normal_ms > kStopSendLimitMs ? kStopSendLimitMs : normal_ms;
+}
+
 /// What one try to send gave: the bytes that went (`sent`), or that the connection has no room now (`again`), or that it failed (neither).
 struct SendTry {
   long sent = -1;

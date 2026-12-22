@@ -187,8 +187,11 @@ std::uint32_t source_of(httpd_req_t* r) {
   socklen_t length = sizeof address;
   if (getpeername(httpd_req_to_sockfd(r), reinterpret_cast<sockaddr*>(&address), &length) != 0) return 0;
   if (address.sin6_family == AF_INET) return ntohl(reinterpret_cast<sockaddr_in*>(&address)->sin_addr.s_addr);
-  // an IPv4 address that lwIP reports in its IPv6 form (::ffff:a.b.c.d)
-  return ntohl(*reinterpret_cast<const std::uint32_t*>(&address.sin6_addr.s6_addr[12]));
+  if (address.sin6_family != AF_INET6) return 0;   // a family this node does not know is never a source it accepts
+  // an IPv4 address that lwIP reports in its IPv6 form (::ffff:a.b.c.d) is that address; any other IPv6 address is not readable and the panel refuses it
+  std::uint8_t bytes[16];
+  std::memcpy(bytes, address.sin6_addr.s6_addr, sizeof bytes);
+  return adminsrc::source_from_ipv6(bytes);
 }
 
 bool read_body(httpd_req_t* r, std::string& body, std::size_t limit = kMaxBody) {

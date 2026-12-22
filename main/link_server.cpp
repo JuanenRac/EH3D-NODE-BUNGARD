@@ -76,7 +76,7 @@ constexpr std::uint32_t kSendLimitMs = 1000;  // a program that does not take wh
 
 bool send_all(int fd, const std::uint8_t* data, std::size_t n) {
   return bungard::send_within(
-      data, n, kSendLimitMs,
+      data, n, bungard::send_limit_ms(g_estop.load() || g_stop_request.load(), kSendLimitMs),
       [fd](const std::uint8_t* p, std::size_t len) {
         bungard::SendTry r;
         const int sent = ::send(fd, p, len, 0);
@@ -93,7 +93,8 @@ class LinkHardware final : public bungard::Hardware {
   explicit LinkHardware(int fd) : fd_(fd) {}
   bool ok() const { return ok_; }
   std::size_t queue_free() override { return eh3d::queue_free(); }
-  bool enqueue(const std::uint8_t* d, std::size_t n) override { return eh3d::enqueue(d, n); }
+  // while the physical stop is pressed nothing is queued, even in the turns before the session has noticed it
+  bool enqueue(const std::uint8_t* d, std::size_t n) override { return !g_estop.load() && eh3d::enqueue(d, n); }
   void flush_queue() override { eh3d::flush_queue(); }
   void send_drivers_off() override { eh3d::send_drivers_off(); }
   void release_unit_spindle() override { eh3d::release_unit_spindle(); }
@@ -300,7 +301,12 @@ bool link_start(const config::LinkSetting& setting) {
 }
 
 // The panel's stop button: whatever the machine is doing stops now, with or without a program connected.
-void link_emergency_stop() { g_stop_request = true; }
+void link_emergency_stop() {
+  g_stop_request = true;
+  // from the caller's own task, with no wait for the task of the link (which may be held up sending to a program that no longer reads): the queue is emptied and the drivers and the spindle are
+  // told off now; the task of the link then closes the session as it always did
+  g_drain_hardware.stop_all();
+}
 
 void link_set_estop(bool pressed) { g_estop = pressed; }
 

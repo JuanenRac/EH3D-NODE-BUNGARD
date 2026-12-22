@@ -16,6 +16,7 @@ None of this has run on a board: the codes are checked against a stand-in for th
 | `BND-C01` | info | the pins of the machine are off: nothing is driven and no order to move is taken | `machine.pinout.enabled` |
 | `BND-C02` | warn | the frames of the spindle drive on the RS-485 line are not confirmed | `machine.vfd.frames_confirmed` |
 | `BND-C03` | fail | the spindle drive does not answer: the spindle is not known to be stopped | `machine.rs485.tx` |
+| `BND-E01` | warn | the pins of the machine are on and the physical emergency-stop input is off: only the program or the panel can stop the machine from the node | `machine.estop.enabled` |
 | `BND-Q01` | warn | the queue for the control unit is almost full | `machine.selfcheck.queue_percent` |
 | `BND-P01` | fail | the spindle turns faster than its top speed | `machine.spindle.max_rpm` |
 | `BND-P02` | info | this node has no spindle output | `machine.spindle.max_rpm` |

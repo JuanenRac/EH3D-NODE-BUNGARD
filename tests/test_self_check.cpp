@@ -82,6 +82,7 @@ static Frame frame(Type type, const std::string& payload) {
 static config::MachineSettings secure() {
   config::MachineSettings m;
   m.link.token = "abcdefgh12";
+  m.estop.enabled = true;   // a node with its pins on and no stop input raises BND-E01; the secure one has the input on
   return m;
 }
 
@@ -112,7 +113,15 @@ int main() {
   // ---- situations -----------------------------------------------------------------------------------------------------------
   {
     const Report fresh = self_check(up(), config::MachineSettings{});  // never configured: no token, open control off
-    CHECK(fresh.has("BND-S01") && !fresh.has("BND-S02") && std::string(fresh.overall()) == "warn" && fresh.codes() == "BND-S01");
+    CHECK(fresh.has("BND-S01") && !fresh.has("BND-S02") && std::string(fresh.overall()) == "warn" && fresh.codes() == "BND-S01,BND-E01");
+
+    // the stop input is off from the factory (a node with no carrier board has no pin to read): with the pins of the machine on, the node says so
+    CHECK(fresh.has("BND-E01") && !self_check(up(), secure()).has("BND-E01"));
+    config::MachineSettings no_stop = secure();
+    no_stop.estop.enabled = false;
+    CHECK(self_check(up(), no_stop).has("BND-E01") && std::string(self_check(up(), no_stop).overall()) == "warn");
+    no_stop.pinout.enabled = false;   // the pins off: nothing is driven, so there is nothing for a stop input to stop
+    CHECK(!self_check(up(), no_stop).has("BND-E01"));
 
     const Report ok = self_check(up(), secure());
     CHECK(std::string(ok.overall()) == "ok" && ok.codes().empty() && ok.findings.empty());

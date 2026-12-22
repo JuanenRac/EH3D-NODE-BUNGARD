@@ -19,6 +19,7 @@ extern "C" {
 #include "freertos/task.h"
 }
 
+#include "central_uart.hpp"
 #include "core/node_wiring.hpp"
 #include "link_server.hpp"
 #include "node_guard.hpp"
@@ -39,9 +40,14 @@ void estop_task(void*) {
     const bool level_high = gpio_get_level(static_cast<gpio_num_t>(g_pin)) != 0;
     const bool pressed = input.update(level_high, static_cast<std::uint32_t>(esp_timer_get_time() / 1000));
     if (pressed && !was_pressed) {
-      // the first thing, before the link's task has had its turn: the spindle goes to zero here
+      // The first thing, with no wait for the link's task (which may be held up in a send to a program that no longer reads, for up to a second): the link is told first, so that nothing more
+      // is queued, then the queue is emptied, the drivers are told off and the spindle goes to zero, all from this task.
+      g_pressed = true;
+      link_set_estop(true);
+      flush_queue();
+      send_drivers_off();
       spindle_set(0, false);
-      ESP_LOGW(kTag, "the emergency stop is pressed: the spindle is off and the machine is stopped");
+      ESP_LOGW(kTag, "the emergency stop is pressed: the queue is emptied, the drivers and the spindle are off and the machine is stopped");
     }
     if (!pressed && was_pressed) ESP_LOGI(kTag, "the emergency stop is released (the program must arm the machine again)");
     was_pressed = pressed;
@@ -65,7 +71,7 @@ bool estop_start(const config::EstopSetting& setting) {
   g_pressed = true;   // pressed until the first readings say otherwise
   link_set_estop(true);
   nodeguard::expect_task("eh3d-estop");
-  if (xTaskCreate(estop_task, "eh3d-estop", 3072, nullptr, 6, nullptr) != pdPASS) return false;
+  if (xTaskCreate(estop_task, "eh3d-estop", 4096, nullptr, 6, nullptr) != pdPASS) return false;
   ESP_LOGI(kTag, "emergency-stop input on GPIO %d (%s)", g_pin, setting.active_low ? "low = pressed" : "high = pressed");
   return true;
 }

@@ -11,10 +11,12 @@
 #include <string>
 #include <vector>
 
+#include "../core/admin_sources.hpp"
 #include "../core/byte_queue.hpp"
 #include "../core/civil_time.hpp"
 #include "../core/drain.hpp"
 #include "../core/frame.hpp"
+#include "../core/improv.hpp"
 #include "../core/json.hpp"
 #include "../core/net_text.hpp"
 #include "../core/node_id.hpp"
@@ -524,6 +526,55 @@ static void wifi_names_and_keys() {
   CHECK(!net::valid_wpa_passphrase("1234567") && !net::valid_wpa_passphrase(std::string(64, 'k')) && !net::valid_wpa_passphrase("tab\there!!") && !net::valid_wpa_passphrase("ca\xC3\xB1" "on1234"));
 }
 
+// ---- the stop does not wait for a program that no longer reads ---------------------------------------------------------------------------------
+static void a_stop_in_progress_gives_a_send_only_a_short_time() {
+  CHECK(bungard::send_limit_ms(false, 1000) == 1000);
+  CHECK(bungard::send_limit_ms(true, 1000) == bungard::kStopSendLimitMs && bungard::kStopSendLimitMs == 50);
+  CHECK(bungard::send_limit_ms(true, 20) == 20);   // never longer than the normal limit
+  CHECK(bungard::send_limit_ms(true, 0) == 0);
+  // a program that stopped reading: the send waits the limit and no more
+  std::uint32_t clock = 0;
+  int pauses = 0;
+  const std::uint8_t data[4] = {1, 2, 3, 4};
+  auto now = [&] { return clock; };
+  auto pause = [&] { ++pauses; clock += 5; };
+  auto never = [&](const std::uint8_t*, std::size_t) { return bungard::SendTry{0, true}; };
+  CHECK(!bungard::send_within(data, 4, bungard::send_limit_ms(true, 1000), never, now, pause) && clock >= 50 && clock < 60 && pauses == 10);
+  clock = 0;
+  pauses = 0;
+  CHECK(!bungard::send_within(data, 4, bungard::send_limit_ms(false, 1000), never, now, pause) && clock >= 1000 && pauses == 200);
+}
+
+// ---- the panel and the camera look at the IPv4 source only when the peer really is an IPv4 address ----------------------------------------
+static void only_the_mapped_form_of_ipv6_is_an_ipv4_source() {
+  const auto mapped = [](std::uint8_t a, std::uint8_t b, std::uint8_t c, std::uint8_t d) {
+    std::uint8_t bytes[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xFF, a, b, c, d};
+    return adminsrc::source_from_ipv6(bytes);
+  };
+  CHECK(mapped(192, 168, 1, 1) == 0xC0A80101u && adminsrc::allowed(mapped(192, 168, 1, 1), ""));
+  CHECK(!adminsrc::allowed(mapped(8, 8, 8, 8), "") && !adminsrc::allowed(mapped(0, 0, 0, 0), ""));
+  // 2001:db8::c0a8:0101 has 192.168.1.1 in its low four bytes and is not a house address
+  const std::uint8_t global[16] = {0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0xC0, 0xA8, 0x01, 0x01};
+  CHECK(adminsrc::source_from_ipv6(global) == 0 && !adminsrc::allowed(adminsrc::source_from_ipv6(global), "") && !adminsrc::allowed(adminsrc::source_from_ipv6(global), "192.168.0.0/16"));
+  // the form with a one in the middle (::1:ffff:a.b.c.d) and the compatible form (::a.b.c.d) are not the mapped one; nor are the loopback, link-local and unique-local addresses
+  const std::uint8_t compat[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 1};
+  const std::uint8_t shifted[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0xFF, 0xFF, 10, 0, 0, 1};
+  const std::uint8_t half[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0, 10, 0, 0, 1};
+  const std::uint8_t loop[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1};
+  const std::uint8_t link[16] = {0xFE, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 192, 168, 0, 5};
+  const std::uint8_t unique[16] = {0xFD, 0x12, 0x34, 0x56, 0, 0, 0, 0, 0, 0, 0, 0, 192, 168, 0, 5};
+  CHECK(adminsrc::source_from_ipv6(compat) == 0 && adminsrc::source_from_ipv6(shifted) == 0 && adminsrc::source_from_ipv6(half) == 0);
+  CHECK(adminsrc::source_from_ipv6(loop) == 0 && adminsrc::source_from_ipv6(link) == 0 && adminsrc::source_from_ipv6(unique) == 0);
+}
+
+// ---- the cable may give the Wi-Fi network only in the first set-up and never with the machine armed -------------------------------------------
+static void the_cable_gives_the_network_only_before_the_first_user_and_with_the_machine_idle() {
+  CHECK(improv::wifi_rpc_allowed(true, false));
+  CHECK(!improv::wifi_rpc_allowed(false, false));   // there is a user: the network is changed from the panel
+  CHECK(!improv::wifi_rpc_allowed(true, true));     // armed or finishing a job: writing the settings would stop the external RAM
+  CHECK(!improv::wifi_rpc_allowed(false, true));
+}
+
 int main() {
   queue_keeps_order_across_the_end_of_its_buffer();
   queue_takes_a_push_whole_or_not_at_all();
@@ -561,6 +612,9 @@ int main() {
   names_and_hosts();
   text_is_checked_as_utf8_strictly();
   wifi_names_and_keys();
+  a_stop_in_progress_gives_a_send_only_a_short_time();
+  only_the_mapped_form_of_ipv6_is_an_ipv4_source();
+  the_cable_gives_the_network_only_before_the_first_user_and_with_the_machine_idle();
   std::printf("%d checks, %d failures\n", checks, failures);
   return failures == 0 ? 0 : 1;
 }

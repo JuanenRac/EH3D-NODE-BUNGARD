@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Security
+
+- **The physical stop no longer depends on the link task:** on the pressed edge the stop task itself empties the queue of movements, switches the drivers off and stops the spindle, and the link refuses to queue anything while the node is stopped. While a stop is in progress a send to the control link gives up after a short time (`kStopSendLimitMs`, 50 ms) instead of up to a second, so a stuck client cannot hold the stop. Tests: the send limit in a stop and the queue refused while stopped.
+- **A new self-check code `BND-E01` (warn):** the pins of the machine are on and the emergency-stop input is off. The input stays off by default (a board with no button wired would read a floating pin as pressed and stay stopped); `docs/WIRING.md` says so.
+- **The filter of the allowed networks no longer lets IPv6 through:** only the IPv4-mapped form of an IPv6 address (`::ffff:a.b.c.d`) is taken as an IPv4 source; any other IPv6 address, or any other family, is refused by the panel. A test covers the mapped, the plain and the zero address.
+- **Wi-Fi over the USB setup protocol (Improv) needs a node with no user and an idle machine:** once a user exists, or while the machine is armed or draining, the node answers "authorization required" and changes nothing.
+
 ### Changed
 
 - **The pin of the button that erases the settings is a setting of the build (`CONFIG_EH3D_FACTORY_RESET_GPIO`):** GPIO 0 (the BOOT button) on the ESP32-S3 boards as before, none (-1) on the ESP32-P4 board, whose BOOT button is a pin of the Ethernet bus, until the owner chooses a free pin; a pin that the machine uses is never taken for the button. The rules (which pin is usable and how long the button is held) are `core/factory_button.hpp`, shared through the firmware base and tested on a computer (`tests/test_factory_button.cpp`, also for the board mark of the ESP32-P4). Not built into an image yet and nothing ran on a board.
