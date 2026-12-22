@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.6] - Newer firmware only, a stop that does not depend on the link and a master switch for the pins
+
 ### Security
 
 - **A firmware image from the panel, or the other slot, must be newer than the one that runs (written and tested on a computer; the firmware of this change is NOT compiled and nothing was seen on a module):** the upload of an image and the change of boot slot only checked the project name and the board, so a session of the panel could bring back an older version whose faults are fixed (the installation from GitHub already refused it). Both now answer `not_newer` (409) when the image is the same or older, unless the bench setting that lets an unsigned image in is on (off by default); the signature of an upload was already required. `upload_sig::judge_version`, tested. Going back to the previous version from the panel now needs that bench setting.
