@@ -61,7 +61,7 @@ HTTP on port 80 and HTTPS on 443 with a certificate the node makes for itself (m
 | System | Restart, factory reset, periodic restart, time zone and NTP, export and import of settings (the export holds secrets: keep it private). |
 | Help | A help topic for each page. |
 
-**Some things ask for the password again.** An open session alone is not enough for: creating a user, changing any password (your own too), making somebody an administrator, resetting the node to factory settings, or changing the stop input (`estop.*`), the pins and their wiring (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` except `poll_ms`), the silence, draining and token-brake limits of the link (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), or switching on `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` or `update.allow_unsigned_upload`. The node asks for the password of the person signed in and checks it itself (`password_again` in the body of the request; `current` when you change your own password). Wrong passwords count against the same limit as the sign-in, and the password is never stored or logged. Every other setting is saved as before, and so is taking a right away or deleting a user.
+**Some things ask for the password again.** An open session alone is not enough for: creating a user, changing any password (your own too), making somebody an administrator, resetting the node to factory settings, or changing the stop input (`estop.*`), the pins and their wiring (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` except `poll_ms`), the silence, draining and token-brake limits of the link (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), or switching on `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` or `update.allow_unsigned_upload`. The node asks for the password of the person signed in and checks it itself (`password_again` in the body of the request; `current` when you change your own password). Wrong passwords count against the same limit as the sign-in, and the password is never stored or logged. It also asks to export the settings (the file holds the secrets; `POST /api/v1/config/export`), to delete a user, to change the access token (`link.token`) and to change a network setting (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). Stopping the machine never asks. Every other setting is saved as before, and so is taking a right away.
 
 ## Interfaces
 
@@ -82,8 +82,8 @@ Control link: one TCP connection, port 5800, frames `0xB5 | type | length | payl
 Panel API (needs a signed-in user). It never moves the machine; `machine/stop` only stops it.
 
 ```text
-GET  /api/v1/session status wifi/scan config config/export machine machine/status machine/pins users log ota/progress ota/copy ota/check
-POST /api/v1/setup login logout users reboot factory-reset time machine/stop ota ota/signature ota/switch ota/copy ota/install ota/check
+GET  /api/v1/session status wifi/scan config machine machine/status machine/pins users log ota/progress ota/copy ota/check
+POST /api/v1/setup login logout users config/export reboot factory-reset time machine/stop ota ota/signature ota/switch ota/copy ota/install ota/check
 PUT  /api/v1/config machine account users/{name}
 DELETE /api/v1/users/{name}
 ```

@@ -24,6 +24,8 @@ HANDLERS = {
     "put_user": ("confirm_password(", "store::user_set_"),
     "put_account": ("confirm_password(", "store::user_set_password("),
     "post_factory_reset": ("confirm_password(", "store::factory_reset("),
+    "post_config_export": ("confirm_password(", "api::config_export_json("),
+    "delete_user": ("confirm_password(", "store::user_remove("),
 }
 
 
@@ -47,9 +49,14 @@ def main():
         problems.append("main/web_server.cpp: the sign-in does not use the limit that the question for the password uses")
     if re.search(r"ESP_LOG\w\([^;]*\bpassword\b[^;\"]*\)\s*;", server):
         problems.append("main/web_server.cpp: a password is written to the log")
-    for route in (r'"POST", "users"', r'"PUT", "users/"', r'"POST", "factory-reset"'):
+    for route in (r'"POST", "users"', r'"PUT", "users/"', r'"DELETE", "users/"', r'"POST", "config/export"', r'"POST", "factory-reset"', r'"PUT", "config", networkBody'):
         if re.search(r"(?<![A-Za-z])api\(" + re.escape(route), panel):
             problems.append(f"panel/app.js: {route} is sent without the question for the password")
+    if 'route == "config/export") return get_' in server:
+        problems.append("main/web_server.cpp: the settings with their secrets are handed out to a request that carries no password")
+    stop = body_of(server, "post_machine_stop")
+    if not stop or "confirm_password(" in stop or "may_save(" in stop or not re.search(r'(?<![A-Za-z])api\("POST", "machine/stop"', panel):
+        problems.append("the stop of the machine must never ask for the password")
     if "password_again: password" not in panel:
         problems.append("panel/app.js: the panel does not send the password again")
     for problem in problems:

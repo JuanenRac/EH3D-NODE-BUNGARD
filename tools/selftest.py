@@ -166,8 +166,12 @@ class Http:
         finally:
             conn.close()
 
-    def get_json(self, path):
-        status, payload = self.request("GET", path)
+    def get_json(self, path, password=None):
+        # with a password it is the export of the settings: a POST that changes nothing on the node
+        if password is None:
+            status, payload = self.request("GET", path)
+        else:
+            status, payload = self.request("POST", path, {"password_again": password}, login=True)
         if status != 200:
             raise Fail("GET %s answered HTTP %d" % (path, status))
         try:
@@ -221,9 +225,9 @@ def check_panel(rep, http, user, password):
     rep.step("panel: settings", settings)
 
     def export():
-        a = http.get_json("/api/v1/config/export")
+        a = http.get_json("/api/v1/config/export", password)
         rep.hide(*secret_values(a))
-        b = http.get_json("/api/v1/config/export")
+        b = http.get_json("/api/v1/config/export", password)
         if a != b:
             raise Fail("two exports in a row differ")
         # what the import would send back: the same document, written and read again, must be the same (nothing is applied here)

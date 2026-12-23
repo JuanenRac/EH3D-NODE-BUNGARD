@@ -61,7 +61,7 @@ HTTP na porta 80 e HTTPS na 443 com um certificado que o próprio nó cria (modo
 | System | Reinício, reposição de fábrica, reinício periódico, fuso horário e NTP, exportar e importar definições (a exportação contém segredos: guarde-a em privado). |
 | Help | Um tópico de ajuda por página. |
 
-**Algumas ações pedem novamente a palavra-passe.** A sessão aberta não basta para: criar um utilizador, alterar qualquer palavra-passe (a própria também), tornar alguém administrador, repor o nó de fábrica ou alterar a entrada de paragem (`estop.*`), os pinos e a sua cablagem (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` exceto `poll_ms`), os limites da ligação para silêncio, esvaziamento e travão de tokens (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), ou ativar `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` ou `update.allow_unsigned_upload`. O nó pede a palavra-passe de quem iniciou sessão e verifica-a ele próprio (`password_again` no corpo do pedido; `current` ao alterar a própria palavra-passe). As palavras-passe erradas contam para o mesmo limite do início de sessão, e a palavra-passe nunca é guardada nem registada. As restantes definições são guardadas como antes, tal como retirar um direito ou eliminar um utilizador.
+**Algumas ações pedem novamente a palavra-passe.** A sessão aberta não basta para: criar um utilizador, alterar qualquer palavra-passe (a própria também), tornar alguém administrador, repor o nó de fábrica ou alterar a entrada de paragem (`estop.*`), os pinos e a sua cablagem (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` exceto `poll_ms`), os limites da ligação para silêncio, esvaziamento e travão de tokens (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), ou ativar `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` ou `update.allow_unsigned_upload`. O nó pede a palavra-passe de quem iniciou sessão e verifica-a ele próprio (`password_again` no corpo do pedido; `current` ao alterar a própria palavra-passe). As palavras-passe erradas contam para o mesmo limite do início de sessão, e a palavra-passe nunca é guardada nem registada. Também é pedida para exportar as definições (o ficheiro contém os segredos; `POST /api/v1/config/export`), eliminar um utilizador, alterar o token de acesso (`link.token`) e alterar uma definição de rede (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). A paragem da máquina nunca a pede. As restantes definições são guardadas como antes, tal como retirar um direito.
 
 ## Interfaces
 
@@ -82,8 +82,8 @@ Ligação de controlo: uma ligação TCP, porta 5800, tramas `0xB5 | tipo | comp
 API do painel (utilizador autenticado). Nunca move a máquina; `machine/stop` apenas a para.
 
 ```text
-GET  /api/v1/session status wifi/scan config config/export machine machine/status machine/pins users log ota/progress ota/copy ota/check
-POST /api/v1/setup login logout users reboot factory-reset time machine/stop ota ota/signature ota/switch ota/copy ota/install ota/check
+GET  /api/v1/session status wifi/scan config machine machine/status machine/pins users log ota/progress ota/copy ota/check
+POST /api/v1/setup login logout users config/export reboot factory-reset time machine/stop ota ota/signature ota/switch ota/copy ota/install ota/check
 PUT  /api/v1/config machine account users/{name}
 DELETE /api/v1/users/{name}
 ```

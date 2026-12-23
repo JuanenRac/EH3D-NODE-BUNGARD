@@ -163,7 +163,6 @@ class ToyNode:
                 docs = {
                     "/api/v1/status": {"version": "0.0.2", "uptime_s": 12, "ip": "127.0.0.1"},
                     "/api/v1/config": {"node": {"name": "toy"}, "sta": {"enabled": True}},
-                    "/api/v1/config/export": {"node": {"name": "toy"}, "sta": {"enabled": True, "password": WIFI_SECRET, "backup": [{"ssid": "workshop", "password": WIFI_SECRET}]}},
                     "/api/v1/machine": {"link": {"port": 5800, "token_set": True}},
                     "/api/v1/machine/status": {"armed": bool(node.link.armed) if node.link else False, "spindle_rpm": node.link.rpm if node.link else 0, "queue": 0, "draining": False, "selfcheck": node.selfcheck, "selfcheck_codes": node.selfcheck_codes},
                     "/api/v1/ota/progress": {"state": "idle"},
@@ -183,12 +182,17 @@ class ToyNode:
                 n = int(self.headers.get("Content-Length") or 0)
                 body = self.rfile.read(n)
                 path = self.path.split("?")[0]
-                node.writes.append(path)
+                if path != "/api/v1/config/export":   # a POST that changes nothing: it carries the password
+                    node.writes.append(path)
                 if path == "/api/v1/login":
                     doc = json.loads(body)
                     if doc.get("password") == PASSWORD:
                         return self._send(200, {"ok": True}, cookie=True)
                     return self._send(401, {"error": "wrong_credentials"})
+                if path == "/api/v1/config/export":
+                    if json.loads(body or b"{}").get("password_again") != PASSWORD:
+                        return self._send(403, {"error": "password_again"})
+                    return self._send(200, {"node": {"name": "toy"}, "sta": {"enabled": True, "password": WIFI_SECRET, "backup": [{"ssid": "workshop", "password": WIFI_SECRET}]}})
                 if path == "/api/v1/machine/stop":
                     if node.link:
                         node.link.stop_now()

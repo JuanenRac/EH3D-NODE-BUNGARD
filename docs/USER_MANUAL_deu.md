@@ -61,7 +61,7 @@ HTTP auf Port 80 und HTTPS auf 443 mit einem selbst erzeugten Zertifikat (Modus 
 | System | Neustart, Werksreset, periodischer Neustart, Zeitzone und NTP, Einstellungen exportieren und importieren (der Export enthält Geheimnisse: privat halten). |
 | Help | Ein Hilfethema je Seite. |
 
-**Manches verlangt das Passwort erneut.** Eine offene Sitzung allein genügt nicht, um: einen Benutzer anzulegen, irgendein Passwort zu ändern (auch das eigene), jemanden zum Administrator zu machen, den Knoten auf Werkseinstellungen zurückzusetzen oder Folgendes zu ändern: den Stopp-Eingang (`estop.*`), die Pins und ihre Verdrahtung (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` außer `poll_ms`), die Grenzen der Verbindung für Stille, Abarbeiten und Token-Bremse (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`) oder das Einschalten von `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` oder `update.allow_unsigned_upload`. Der Knoten verlangt das Passwort der angemeldeten Person und prüft es selbst (`password_again` im Inhalt der Anfrage; `current` beim Ändern des eigenen Passworts). Falsche Passwörter zählen für dieselbe Grenze wie bei der Anmeldung, und das Passwort wird nie gespeichert oder protokolliert. Alle anderen Einstellungen werden wie bisher gespeichert, ebenso das Entziehen eines Rechts oder das Löschen eines Benutzers.
+**Manches verlangt das Passwort erneut.** Eine offene Sitzung allein genügt nicht, um: einen Benutzer anzulegen, irgendein Passwort zu ändern (auch das eigene), jemanden zum Administrator zu machen, den Knoten auf Werkseinstellungen zurückzusetzen oder Folgendes zu ändern: den Stopp-Eingang (`estop.*`), die Pins und ihre Verdrahtung (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` außer `poll_ms`), die Grenzen der Verbindung für Stille, Abarbeiten und Token-Bremse (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`) oder das Einschalten von `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` oder `update.allow_unsigned_upload`. Der Knoten verlangt das Passwort der angemeldeten Person und prüft es selbst (`password_again` im Inhalt der Anfrage; `current` beim Ändern des eigenen Passworts). Falsche Passwörter zählen für dieselbe Grenze wie bei der Anmeldung, und das Passwort wird nie gespeichert oder protokolliert. Es wird auch verlangt, um die Einstellungen zu exportieren (die Datei enthält die Geheimnisse; `POST /api/v1/config/export`), einen Benutzer zu löschen, das Zugriffstoken (`link.token`) oder eine Netzwerkeinstellung (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`) zu ändern. Das Anhalten der Maschine verlangt es nie. Alle anderen Einstellungen werden wie bisher gespeichert, ebenso das Entziehen eines Rechts.
 
 ## Schnittstellen
 
@@ -82,8 +82,8 @@ Steuerverbindung: eine TCP-Verbindung, Port 5800, Rahmen `0xB5 | Typ | Länge | 
 API der Oberfläche (angemeldeter Benutzer). Sie bewegt die Maschine nie; `machine/stop` hält sie nur an.
 
 ```text
-GET  /api/v1/session status wifi/scan config config/export machine machine/status machine/pins users log ota/progress ota/copy ota/check
-POST /api/v1/setup login logout users reboot factory-reset time machine/stop ota ota/signature ota/switch ota/copy ota/install ota/check
+GET  /api/v1/session status wifi/scan config machine machine/status machine/pins users log ota/progress ota/copy ota/check
+POST /api/v1/setup login logout users config/export reboot factory-reset time machine/stop ota ota/signature ota/switch ota/copy ota/install ota/check
 PUT  /api/v1/config machine account users/{name}
 DELETE /api/v1/users/{name}
 ```
