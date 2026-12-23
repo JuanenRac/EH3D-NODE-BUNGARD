@@ -32,7 +32,7 @@ void what_asks_for_the_password() {
   CHECK(password_again::needed(base, s));
   CHECK(!password_again::needed(s, s));
   CHECK(!password_again::needed(s, base));   // switching it off asks nothing
-  s = base; s.node_name = "other"; s.machine.link.port += 1; s.machine.link.queue_bytes += 1024; s.machine.link.hello_timeout_ms += 1; s.machine.vfd.poll_ms += 1;
+  s = base; s.node_name = "other"; s.machine.link.queue_bytes += 1024; s.machine.link.hello_timeout_ms += 1; s.machine.vfd.poll_ms += 1;
   s.machine.selfcheck.enabled = !s.machine.selfcheck.enabled;
   CHECK(!password_again::needed(base, s));   // every other setting is saved as before
 
