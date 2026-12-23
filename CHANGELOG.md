@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.7] - A rejected image cannot boot, short stop presses are latched and slow requests are cut (not tried on a board)
+
 ### Security
 
 - **A refused firmware image can no longer be started (written and tested on a computer; the firmware of this change is NOT compiled and nothing was seen on a module):** an image refused for its signature stayed in the other slot and the change of slot booted it. The first bytes of a received image are now written only after it is accepted (upload and update from GitHub), an image refused after that is erased, and the change of slot waits for a write to end and checks the board of the image.
