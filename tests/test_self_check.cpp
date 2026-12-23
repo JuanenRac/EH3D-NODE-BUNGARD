@@ -142,6 +142,11 @@ int main() {
     const Report r_open = self_check(up(), open);
     CHECK(r_open.has("BND-S02") && !r_open.has("BND-S01"));
 
+    // the bench switch that lets an unsigned or older image in is always said
+    config::MachineSettings bench = secure();
+    bench.update.allow_unsigned_upload = true;
+    CHECK(self_check(up(), bench).has("BND-U01") && std::string(self_check(up(), bench).overall()) == "warn" && !self_check(up(), secure()).has("BND-U01"));
+
     config::MachineSettings slow = secure();
     slow.link.idle_ms = 20000;
     CHECK(self_check(up(), slow).has("BND-S04"));

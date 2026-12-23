@@ -165,6 +165,7 @@ Codes d'auto-contrôle (dans `selfcheck_codes` ; le verdict est `ok`, `warn` ou 
 | `BND-C02` | warn | Trames du variateur RS-485 non confirmées. |
 | `BND-C03` | fail | Le variateur ne répond pas : arrêt non garanti. |
 | `BND-E01` | warn | Broches actives mais entrée d'arrêt physique coupée. |
+| `BND-U01` | warn | Envois non signés acceptés (réglage d'atelier). |
 
 Refus du panneau web :
 

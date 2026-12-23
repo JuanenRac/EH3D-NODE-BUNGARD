@@ -10,6 +10,7 @@
 // left in between is written here so that it is tested on a computer too: how the settings become each piece, and when a stop that nobody is connected to hear must be carried out.
 #pragma once
 
+#include <atomic>
 #include <cstdint>
 
 #include "estop_input.hpp"
@@ -61,5 +62,28 @@ class StopEdge {
  private:
   bool active_ = false;
 };
+
+// The stop input as the task of the stop tells it to the task of the link. The level alone is not enough: the link can be held up for longer than a button is pressed, so a press is also
+// remembered until the link has carried it out, even when the button has been let go by then.
+class StopInput {
+ public:
+  void set(bool pressed) {
+    if (!pressed) level_ = false;
+    else if (!level_.exchange(true)) pressed_since_ = true;
+  }
+  bool level() const { return level_; }
+  bool pending() const { return pressed_since_; }
+  bool take() { return pressed_since_.exchange(false); }  // true once for each press
+
+ private:
+  std::atomic<bool> level_{false}, pressed_since_{false};
+};
+
+// What the link does with the input before it takes a frame of the program: a press it has not carried out stops the session first.
+template <class Session>
+void apply_stop(StopInput& input, Session& session) {
+  if (input.take()) session.on_estop(true);
+  session.on_estop(input.level());
+}
 
 }  // namespace eh3d::bungard

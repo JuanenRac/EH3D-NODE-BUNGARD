@@ -165,6 +165,7 @@ Códigos de autocomprobación (en `selfcheck_codes`; el veredicto es `ok`, `warn
 | `BND-C02` | warn | Tramas del variador RS-485 sin confirmar. |
 | `BND-C03` | fail | El variador no responde: no se sabe si el husillo está parado. |
 | `BND-E01` | warn | Pines activos y entrada de paro físico apagada. |
+| `BND-U01` | warn | Se aceptan subidas sin firma (ajuste de banco). |
 
 Rechazos del panel web:
 

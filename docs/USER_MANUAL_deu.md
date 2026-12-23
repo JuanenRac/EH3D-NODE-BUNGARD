@@ -165,6 +165,7 @@ Codes der Selbstprüfung (in `selfcheck_codes`; das Urteil ist `ok`, `warn` oder
 | `BND-C02` | warn | Rahmen des RS-485-Umrichters unbestätigt. |
 | `BND-C03` | fail | Umrichter antwortet nicht: Stillstand unbekannt. |
 | `BND-E01` | warn | Pins an, aber physischer Stoppeingang aus. |
+| `BND-U01` | warn | Unsignierte Uploads werden angenommen (Werkbank-Einstellung). |
 
 Ablehnungen der Web-Oberfläche:
 
