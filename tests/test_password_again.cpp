@@ -20,7 +20,8 @@ int failures = 0;
 using eh3d::config::Settings;
 
 void what_asks_for_the_password() {
-  const Settings base = eh3d::config::default_settings("aabbcc");
+  Settings base = eh3d::config::default_settings("aabbcc");
+  base.sta.enabled = true; base.sta.ssid = "home"; base.sta.password = "home-password";   // a node needs a network to be valid
   CHECK(!password_again::needed(base, base));
   Settings s = base;
   s.machine.estop.enabled = !s.machine.estop.enabled; CHECK(password_again::needed(base, s));
