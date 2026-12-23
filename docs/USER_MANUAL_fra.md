@@ -61,7 +61,7 @@ HTTP sur le port 80 et HTTPS sur le 443 avec un certificat que le nœud fabrique
 | System | Redémarrage, remise d'usine, redémarrage périodique, fuseau et NTP, export et import des réglages (l'export contient des secrets : à garder privé). |
 | Help | Une rubrique d'aide par page. |
 
-**Certaines modifications redemandent le mot de passe.** Modifier l'entrée d'arrêt physique (`estop.*`) ou l'activation de `update.allow_unsigned_upload` n'est pas enregistré sur la seule foi d'une session ouverte : le nœud demande le mot de passe de la personne connectée et le vérifie lui-même (`password_again` dans le corps de la requête). Les mots de passe erronés comptent dans la même limite que la connexion, et le mot de passe n'est jamais enregistré ni journalisé. Les autres réglages sont enregistrés comme avant.
+**Certaines actions redemandent le mot de passe.** Une session ouverte ne suffit pas pour : créer un utilisateur, changer un mot de passe (le sien aussi), nommer un administrateur, réinitialiser le nœud aux réglages d'usine ou modifier l'entrée d'arrêt (`estop.*`), les broches et leur câblage (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` sauf `poll_ms`), les limites de silence, de vidage et de frein des jetons de la liaison (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), ou l'activation de `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` ou `update.allow_unsigned_upload`. Le nœud demande le mot de passe de la personne connectée et le vérifie lui-même (`password_again` dans le corps de la requête ; `current` pour changer son propre mot de passe). Les mots de passe erronés comptent dans la même limite que la connexion, et le mot de passe n'est jamais enregistré ni journalisé. Les autres réglages sont enregistrés comme avant, de même que le retrait d'un droit ou la suppression d'un utilisateur.
 
 ## Interfaces
 
@@ -176,7 +176,7 @@ Refus du panneau web :
 | `403 outside_network` | La requête vient d'un réseau non autorisé. |
 | `403 forbidden` | Votre rôle ne le permet pas. |
 | `429 too_many_attempts` | Trop de mauvais mots de passe ; attendre `wait_s` secondes. |
-| `403 password_again` | Cette modification redemande le mot de passe. |
+| `403 password_again` | Cette action redemande le mot de passe. |
 | `403 wrong_password` | Le mot de passe ressaisi est erroné. |
 | `invalid` | Un réglage est faux ; `problems` nomme chaque champ. |
 | `422 would_lock_out` | La nouvelle liste de réseaux autorisés vous exclurait. |

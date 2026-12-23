@@ -911,7 +911,7 @@ function networkPage() {
 const usersMessage = { text: "", kind: "" };
 async function usersAction(promise, done) {
   const r = await promise;
-  usersMessage.text = r.ok ? (done || t("saved")) : errorText(r.data.error); usersMessage.kind = r.ok ? "ok" : "bad";
+  usersMessage.text = r.ok ? (done || t("saved")) : errorText(r.data.error) + (r.data.wait_text || ""); usersMessage.kind = r.ok ? "ok" : "bad";
   const list = await api("GET", "users");
   if (list.ok) S.users = list.data;
   render();
@@ -923,9 +923,9 @@ function usersPage() {
   const rows = S.users.map((u, i) => {
     const pw = el("input", { type: "password", id: "upw-" + i, placeholder: t("newPassword"), "aria-label": t("newPassword") + " - " + u.name, autocomplete: "new-password" });
     return el("tr", {}, el("td", {}, u.name, u.name === S.session.user ? el("span", { class: "hint" }, " (" + t("you") + ")") : null),
-      el("td", {}, el("select", { "aria-label": t("role") + " - " + u.name, onchange: e => usersAction(api("PUT", "users/" + u.name, { role: e.target.value })) },
+      el("td", {}, el("select", { "aria-label": t("role") + " - " + u.name, onchange: e => usersAction(apiConfirmed("PUT", "users/" + u.name, { role: e.target.value })) },
         [["admin", t("roleAdmin")], ["viewer", t("roleViewer")]].map(([v, text]) => el("option", { value: v, selected: u.role === v }, text)))),
-      el("td", {}, pw), el("td", { class: "actions" }, el("button", { class: "b", type: "button", onclick: () => usersAction(api("PUT", "users/" + u.name, { password: pw.value })) }, t("setPassword")),
+      el("td", {}, pw), el("td", { class: "actions" }, el("button", { class: "b", type: "button", onclick: () => usersAction(apiConfirmed("PUT", "users/" + u.name, { password: pw.value })) }, t("setPassword")),
         el("button", { class: "b danger", type: "button", onclick: () => confirm(t("confirmAsk")) && usersAction(api("DELETE", "users/" + u.name)) }, t("delete"))));
   });
   const labelled = (key, input) => el("div", { class: "field" }, el("label", {}, t(key), input));
@@ -936,7 +936,7 @@ function usersPage() {
       el("div", { class: "row" }, labelled("user", el("input", { autocomplete: "off", oninput: e => { form.name = e.target.value; } })),
         labelled("newPassword", el("input", { type: "password", autocomplete: "new-password", oninput: e => { form.password = e.target.value; } })),
         labelled("role", el("select", { onchange: e => { form.role = e.target.value; } }, [["viewer", t("roleViewer")], ["admin", t("roleAdmin")]].map(([v, text]) => el("option", { value: v }, text))))),
-      el("div", { class: "actions" }, el("button", { class: "b primary", type: "button", onclick: () => usersAction(api("POST", "users", form)) }, t("add"))),
+      el("div", { class: "actions" }, el("button", { class: "b primary", type: "button", onclick: () => usersAction(apiConfirmed("POST", "users", form)) }, t("add"))),
       usersMessage.text ? el("p", { class: usersMessage.kind === "ok" ? "hint" : "err", role: "status" }, usersMessage.text) : null) : null,
     card(t("myAccount"),
       labelled("currentPassword", el("input", { type: "password", autocomplete: "current-password", oninput: e => { mine.current = e.target.value; } })),
@@ -1069,8 +1069,8 @@ function systemPage() {
     card(t("maintenance"), el("div", { class: "actions" }, el("button", { class: "b", type: "button", disabled: !isAdmin(), onclick: () => confirm(t("confirmAsk")) && reboot() }, t("rebootNode"))),
       el("h3", {}, t("factoryTitle")), el("p", { class: "muted", id: "reset-help" }, t("factoryHelp")),
       el("div", { class: "actions" }, el("label", { class: "sr-only", for: "reset-confirm" }, t("factoryTitle")), confirmBox, el("button", { class: "b danger", type: "button", disabled: !isAdmin(), onclick: async () => {
-        const r = await api("POST", "factory-reset", { confirm: confirmBox.value });
-        if (r.ok) { S.rebooting = true; render(); setTimeout(() => location.reload(), 6000); } else alert(errorText(r.data.error));
+        const r = await apiConfirmed("POST", "factory-reset", { confirm: confirmBox.value });
+        if (r.ok) { S.rebooting = true; render(); setTimeout(() => location.reload(), 6000); } else alert(errorText(r.data.error) + (r.data.wait_text || ""));
       } }, t("factoryTitle")))));
 }
 

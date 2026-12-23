@@ -4,7 +4,7 @@
 # Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 # GPL-3.0-or-later - see LICENSE
 # =============================================================================
-"""Check the wiring of the question for the password: every handler of the panel that saves settings asks before it saves, and the panel knows how to answer.
+"""Check the wiring of the question for the password: every handler of the panel that saves settings, touches the users or resets the node asks before it does, and the panel knows how to answer.
 Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 
 The rules themselves are tested by test_password_again.cpp; the web server only builds for the chip, so its handlers are read here as text.
@@ -20,11 +20,15 @@ ROOT = Path(__file__).resolve().parent.parent
 HANDLERS = {
     "put_config": ("may_save(", "api::put_config("),
     "put_machine": ("may_save(", "machine::put_settings("),
+    "post_user": ("confirm_password(", "store::user_add("),
+    "put_user": ("confirm_password(", "store::user_set_"),
+    "put_account": ("confirm_password(", "store::user_set_password("),
+    "post_factory_reset": ("confirm_password(", "store::factory_reset("),
 }
 
 
 def body_of(source, name):
-    match = re.search(r"^esp_err_t " + name + r"\(httpd_req_t\* r\) \{\n(.*?)^\}", source, re.M | re.S)
+    match = re.search(r"^esp_err_t " + name + r"\(httpd_req_t\* r[^)]*\) \{\n(.*?)^\}", source, re.M | re.S)
     return match.group(1) if match else ""
 
 
@@ -43,6 +47,9 @@ def main():
         problems.append("main/web_server.cpp: the sign-in does not use the limit that the question for the password uses")
     if re.search(r"ESP_LOG\w\([^;]*\bpassword\b[^;\"]*\)\s*;", server):
         problems.append("main/web_server.cpp: a password is written to the log")
+    for route in (r'"POST", "users"', r'"PUT", "users/"', r'"POST", "factory-reset"'):
+        if re.search(r"(?<![A-Za-z])api\(" + re.escape(route), panel):
+            problems.append(f"panel/app.js: {route} is sent without the question for the password")
     if "password_again: password" not in panel:
         problems.append("panel/app.js: the panel does not send the password again")
     for problem in problems:
