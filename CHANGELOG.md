@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.8] - The panel asks the password again for stop, protection and user changes (not tried on a board)
+
 ### Security
 
 - **CHANGE OF BEHAVIOUR: the ways around the question for the password are closed (written and tested on a computer; nothing was seen on a board):** creating a user, setting any password, making somebody an administrator and resetting the node to factory settings now ask for the current password of the person signed in. So do the pins and their wiring, the spindle and its drive, what stops the machine when the program is gone and what keeps strangers from the link. Same limit on wrong passwords as the sign-in. A program that uses these routes must send `password_again`.
