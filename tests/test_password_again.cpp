@@ -10,6 +10,9 @@
 
 #include "../core/password_again.hpp"
 
+namespace password_again = eh3d::password_again;
+namespace auth = eh3d::auth;
+
 namespace {
 int failures = 0;
 #define CHECK(x) do { if (!(x)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #x); ++failures; } } while (0)
