@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · **Français** · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
 
+**[Guide de câblage et de flashage](WIRING_AND_FLASHING_fra.md)**
+
 Firmware pour un ESP32-S3 qui remplace le PC sur le port RS-232 de l'unité de commande d'une perceuse-fraiseuse Bungard CCD. Un programme se connecte en TCP avec un jeton, arme la machine et envoie les octets d'un mouvement ; le nœud les met en file et les envoie au rythme de la ligne (38400 bauds 8N1). Il lit aussi les voyants, pilote une broche et sert un panneau web. Il ne planifie pas les mouvements et ne garde aucun travail propre.
 
 État : les règles sont testées sur ordinateur et les images se construisent. **Jamais écrit ni exécuté sur une carte, ni relié à une machine.**
@@ -59,7 +61,7 @@ HTTP sur le port 80 et HTTPS sur le 443 avec un certificat que le nœud fabrique
 | System | Redémarrage, remise d'usine, redémarrage périodique, fuseau et NTP, export et import des réglages (l'export contient des secrets : à garder privé). |
 | Help | Une rubrique d'aide par page. |
 
-## L'écran n'offre pas d'API. Il appelle EH3D-SERVER (port 18200) pour la flotte, les travaux et les arrêts ; entre autres :
+## Interfaces
 
 Liaison de commande : une connexion TCP, port 5800, trames `0xB5 | type | longueur | données | CRC-16`. Non chiffrée ; le jeton est prouvé par HMAC et jamais envoyé, chaque trame est scellée avec un compteur. Un programme à la fois.
 
@@ -198,7 +200,7 @@ Refus du panneau web :
 - L'envoi vérifie signature et version ; une fréquence mal réglée à la main peut abîmer une broche 400 Hz.
 - Pas de Wi-Fi sur l'ESP32-P4.
 
-## Affichage, tactile, son, carte, entrée d'arrêt, réseau, liaison serveur, mise à jour et retour arrière : rien n'a tourné sur un module.
+## Pas essayé sur du matériel
 
 Tout ce qui demande du matériel :
 

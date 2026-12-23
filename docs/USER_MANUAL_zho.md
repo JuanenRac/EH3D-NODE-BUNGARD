@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · **中文** · [Português](USER_MANUAL_por.md)
 
+**[接线与烧录指南](WIRING_AND_FLASHING_zho.md)**
+
 用于 ESP32-S3 的固件，替代电脑接到 Bungard CCD 钻铣机控制单元的 RS-232 口。程序用令牌通过 TCP 连接、使机器就绪并发送运动字节；节点排队后按线路速率发送（38400 波特 8N1）。它还读取机器指示灯、驱动主轴并提供网页面板。它不规划运动，也不保存自己的任务。
 
 现状：规则已在电脑上测试，镜像可以编译。**从未写入或在电路板上运行，也未连接过机器。**
@@ -59,7 +61,7 @@
 | System | 重启、恢复出厂、定时重启、时区与 NTP、导出和导入设置（导出文件含密钥类信息，请妥善保管）。 |
 | Help | 每个页面一个帮助主题。 |
 
-## 屏幕本身不提供 API。它调用 EH3D-SERVER（端口 18200）读取设备、任务和停机，请求包括：
+## 接口
 
 控制链路：一个 TCP 连接，端口 5800，帧格式 `0xB5 | 类型 | 长度 | 数据 | CRC-16`。链路不加密；令牌用 HMAC 证明而从不发送，每帧带计数器封印。同一时间只允许一个程序。
 
@@ -198,7 +200,7 @@ DELETE /api/v1/users/{name}
 - 面板上传会校验签名和版本；手动设错变频器频率可能损坏 400 Hz 主轴。
 - ESP32-P4 没有 Wi-Fi。
 
-## 显示、触摸、声音、存储卡、急停输入、网络、服务器连接、升级与回退：均未在模组上运行过。
+## 未在硬件上验证
 
 一切需要硬件的部分：
 

@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · **Português**
 
+**[Guia de cablagem e gravação](WIRING_AND_FLASHING_por.md)**
+
 Firmware para um ESP32-S3 que toma o lugar do PC na porta RS-232 da unidade de controlo de um berbequim e fresadora Bungard CCD. Um programa liga-se por TCP com um token, arma a máquina e envia os bytes de um movimento; o nó coloca-os em fila e envia-os ao ritmo da linha (38400 baud 8N1). Também lê as lâmpadas, comanda uma árvore e serve um painel web. Não planeia movimentos nem guarda trabalhos próprios.
 
 Estado: as regras são testadas num computador e as imagens compilam. **Nunca foi gravado nem executado numa placa, nem ligado a uma máquina.**
@@ -59,7 +61,7 @@ HTTP na porta 80 e HTTPS na 443 com um certificado que o próprio nó cria (modo
 | System | Reinício, reposição de fábrica, reinício periódico, fuso horário e NTP, exportar e importar definições (a exportação contém segredos: guarde-a em privado). |
 | Help | Um tópico de ajuda por página. |
 
-## O ecrã não oferece API. Chama o EH3D-SERVER (porta 18200) para frota, trabalhos e paragens; entre os pedidos:
+## Interfaces
 
 Ligação de controlo: uma ligação TCP, porta 5800, tramas `0xB5 | tipo | comprimento | dados | CRC-16`. Não é cifrada; o token é provado por HMAC e nunca enviado, cada trama é selada com um contador. Um programa de cada vez.
 
@@ -198,7 +200,7 @@ Recusas do painel web:
 - O carregamento verifica assinatura e versão; uma frequência mal definida à mão pode danificar uma árvore de 400 Hz.
 - Não há Wi-Fi no ESP32-P4.
 
-## Imagem, toque, som, cartão, entrada de paragem, rede, ligação ao servidor, atualização e recuo: nada correu num módulo.
+## Não experimentado em hardware
 
 Tudo o que precisa de hardware:
 

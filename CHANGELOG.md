@@ -7,6 +7,7 @@
 - **The stop input holds the machine stopped when it cannot be read (written and tested on a computer; the firmware of this change is NOT compiled and nothing was seen on a board):** if the pin of the emergency stop cannot be set up, or the input is on with no pin, the node now stays stopped; before, it went on as if no stop had been asked for. The factory wiring of `machine.estop` is unchanged: a normally closed (NC) contact to ground, `estop.active_low` false, so a broken wire stops the machine (this has been the default since 0.1.5); a normally open button is chosen with `estop.active_low` true and does not detect a cut wire. The internal default of the rules now agrees with it, the host tests cover both contacts and the cut wire, the panel names the two kinds of button in the eight languages, and the hardware checklist has the test with the wire pulled off.
 ### Added
 
+- A wiring and flashing guide in eight languages (`docs/WIRING_AND_FLASHING.md` and its translations): board, pins, power, inputs and outputs, the physical stop, how to flash the published files and how to check the result; what is not known is said so. Linked from the user manual.
 - A user manual in eight languages (`docs/USER_MANUAL.md` and its translations), written from the code: wiring as the code defines it, first setup, interfaces, settings, safety, errors, limits and what was never tried on real boards.
 
 ## [0.1.6] - Newer firmware only, a stop that does not depend on the link and a master switch for the pins

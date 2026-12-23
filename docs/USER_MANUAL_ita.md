@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · **Italiano** · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
 
+**[Guida al cablaggio e alla programmazione](WIRING_AND_FLASHING_ita.md)**
+
 Firmware per un ESP32-S3 che prende il posto del PC sulla porta RS-232 dell'unità di controllo di un trapano-fresatrice Bungard CCD. Un programma si collega via TCP con un token, arma la macchina e invia i byte di un movimento; il nodo li accoda e li invia al ritmo della linea (38400 baud 8N1). Legge anche le spie, comanda un mandrino e offre un pannello web. Non pianifica movimenti e non conserva lavori propri.
 
 Stato: le regole sono provate al computer e le immagini si compilano. **Mai scritto o eseguito su una scheda, né collegato a una macchina.**
@@ -59,7 +61,7 @@ HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo
 | System | Riavvio, ripristino di fabbrica, riavvio periodico, fuso orario e NTP, esportazione e importazione delle impostazioni (l'esportazione contiene segreti: tenerla privata). |
 | Help | Un argomento di aiuto per ogni pagina. |
 
-## Lo schermo non offre API. Chiama EH3D-SERVER (porta 18200) per flotta, lavori e arresti; tra le richieste:
+## Interfacce
 
 Collegamento di controllo: una connessione TCP, porta 5800, trame `0xB5 | tipo | lunghezza | dati | CRC-16`. Non cifrato; il token si dimostra con HMAC e non viene mai inviato, ogni trama è sigillata con un contatore. Un programma alla volta.
 
@@ -198,7 +200,7 @@ Rifiuti del pannello web:
 - Il caricamento controlla firma e versione; una frequenza errata impostata a mano può danneggiare un mandrino a 400 Hz.
 - Sull'ESP32-P4 non c'è Wi-Fi.
 
-## Display, touch, audio, scheda, ingresso di arresto, rete, collegamento al server, aggiornamento e ritorno: nulla ha funzionato su un modulo.
+## Non provato su hardware
 
 Tutto ciò che richiede hardware:
 

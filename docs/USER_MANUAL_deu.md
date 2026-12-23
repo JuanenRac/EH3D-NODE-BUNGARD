@@ -2,6 +2,8 @@
 
 [English](USER_MANUAL.md) · [Español](USER_MANUAL_spa.md) · **Deutsch** · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
 
+**[Anleitung zum Verdrahten und Flashen](WIRING_AND_FLASHING_deu.md)**
+
 Firmware für einen ESP32-S3, der am RS-232-Anschluss der Steuerung einer Bungard-CCD-Bohr- und Fräsmaschine den PC ersetzt. Ein Programm verbindet sich per TCP mit einem Token, schaltet die Maschine scharf und sendet die Bytes einer Bewegung; der Knoten reiht sie ein und sendet sie im Takt der Leitung (38400 Baud 8N1). Er liest außerdem die Maschinenlampen, steuert eine Spindel und bietet eine Web-Oberfläche. Er plant keine Bewegungen und hält keine eigenen Aufträge.
 
 Stand: Die Regeln sind am Rechner getestet und die Abbilder bauen. **Er wurde nie auf eine Platine geschrieben, ausgeführt oder an eine Maschine angeschlossen.**
@@ -59,7 +61,7 @@ HTTP auf Port 80 und HTTPS auf 443 mit einem selbst erzeugten Zertifikat (Modus 
 | System | Neustart, Werksreset, periodischer Neustart, Zeitzone und NTP, Einstellungen exportieren und importieren (der Export enthält Geheimnisse: privat halten). |
 | Help | Ein Hilfethema je Seite. |
 
-## Der Bildschirm bietet keine API. Er ruft EH3D-SERVER (Port 18200) für Flotte, Aufträge und Stopps auf; unter anderem:
+## Schnittstellen
 
 Steuerverbindung: eine TCP-Verbindung, Port 5800, Rahmen `0xB5 | Typ | Länge | Nutzdaten | CRC-16`. Unverschlüsselt; das Token wird per HMAC nachgewiesen und nie gesendet, jeder Rahmen ist mit einem Zähler versiegelt. Nur ein Programm zugleich.
 
@@ -198,7 +200,7 @@ Ablehnungen der Web-Oberfläche:
 - Der Upload prüft Signatur und Version; eine von Hand falsch gesetzte Umrichterfrequenz kann eine 400-Hz-Spindel beschädigen.
 - Auf dem ESP32-P4 gibt es kein WLAN.
 
-## Anzeige, Touch, Ton, Karte, Stoppeingang, Netz, Serververbindung, Update und Rückfall: nichts lief auf einem Modul.
+## Nicht an Hardware erprobt
 
 Alles, was Hardware braucht:
 

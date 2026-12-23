@@ -2,6 +2,8 @@
 
 **English** · [Español](USER_MANUAL_spa.md) · [Deutsch](USER_MANUAL_deu.md) · [Français](USER_MANUAL_fra.md) · [Italiano](USER_MANUAL_ita.md) · [日本語](USER_MANUAL_jpn.md) · [中文](USER_MANUAL_zho.md) · [Português](USER_MANUAL_por.md)
 
+**[Wiring and flashing guide](WIRING_AND_FLASHING.md)**
+
 Firmware for an ESP32-S3 that takes the place of the PC on the RS-232 port of the control unit of a Bungard CCD drill and router. A program connects over TCP with a token, arms the machine and sends the bytes of a move; the node queues them and sends them at the pace of the line (38400 baud 8N1). It also reads the machine lamps, drives a spindle and serves a web panel. It does not plan moves and holds no job of its own.
 
 Status: the rules are tested on a computer and the images build. **It has never been flashed or run on a board, nor connected to a machine.**
@@ -59,7 +61,7 @@ HTTP on port 80 and HTTPS on 443 with a certificate the node makes for itself (m
 | System | Restart, factory reset, periodic restart, time zone and NTP, export and import of settings (the export holds secrets: keep it private). |
 | Help | A help topic for each page. |
 
-## The screen offers no API. It calls EH3D-SERVER (port 18200) for the fleet, jobs and stops; among its requests:
+## Interfaces
 
 Control link: one TCP connection, port 5800, frames `0xB5 | type | length | payload | CRC-16`. The connection is not encrypted; the token is proved by HMAC and never sent, and each frame is sealed with a counter. One program at a time.
 
@@ -198,7 +200,7 @@ Refusals of the web panel:
 - The panel upload checks signature and version; a wrong drive frequency set by hand can damage a 400 Hz spindle.
 - Wi-Fi is not available on the ESP32-P4.
 
-## Display, touch, sound, card, stop input, network, server connection, update and rollback: nothing has run on a module.
+## Not tried on hardware
 
 Everything that needs hardware:
 
