@@ -482,9 +482,13 @@ esp_err_t get_config(httpd_req_t* r) {
 
 // An admin's "download the whole configuration" - secrets included, the same document the flash keeps - to clone it onto an identical
 // board when setting up more than one.
-esp_err_t get_config_export(httpd_req_t* r) {
+// The secrets leave the node with it, so an open session alone does not get it: the password comes in the body.
+esp_err_t post_config_export(httpd_req_t* r) {
   Who who;
   if (!require(r, who, true, false)) return ESP_OK;
+  std::string body;
+  if (!read_body(r, body)) return send_error(r, 413, "too_large");
+  if (!confirm_password(r, who, password_in(body))) return ESP_OK;
   return send_json(r, 200, api::config_export_json());
 }
 
@@ -649,6 +653,9 @@ esp_err_t put_user(httpd_req_t* r, const std::string& name) {
 esp_err_t delete_user(httpd_req_t* r, const std::string& name) {
   Who who;
   if (!require(r, who, true, true)) return ESP_OK;
+  std::string body;
+  if (!read_body(r, body)) return send_error(r, 413, "too_large");
+  if (!confirm_password(r, who, password_in(body))) return ESP_OK;
   const auth::Result result = store::user_remove(name);
   if (result == auth::Result::kOk) { std::lock_guard<std::mutex> guard(g_lock); g_sessions.end_user(name); }
   return answer_user_result(r, result);
@@ -942,7 +949,6 @@ esp_err_t api_handler(httpd_req_t* r) {
     if (route == "status") return get_status(r);
     if (route == "wifi/scan") return get_wifi_scan(r);
     if (route == "config") return get_config(r);
-    if (route == "config/export") return get_config_export(r);
     if (route == "machine") return get_machine(r);
     if (route == "machine/status") return get_machine_status(r);
     if (route == "machine/pins") return get_machine_pins(r);
@@ -956,6 +962,7 @@ esp_err_t api_handler(httpd_req_t* r) {
     if (route == "login") return post_login(r);
     if (route == "logout") return post_logout(r);
     if (route == "users") return post_user(r);
+    if (route == "config/export") return post_config_export(r);
     if (route == "reboot") return post_reboot(r);
     if (route == "factory-reset") return post_factory_reset(r);
     if (route == "ota") return post_ota(r);

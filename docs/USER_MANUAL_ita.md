@@ -61,7 +61,7 @@ HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo
 | System | Riavvio, ripristino di fabbrica, riavvio periodico, fuso orario e NTP, esportazione e importazione delle impostazioni (l'esportazione contiene segreti: tenerla privata). |
 | Help | Un argomento di aiuto per ogni pagina. |
 
-**Alcune azioni richiedono di nuovo la password.** La sola sessione aperta non basta per: creare un utente, cambiare qualsiasi password (anche la propria), rendere qualcuno amministratore, ripristinare il nodo alle impostazioni di fabbrica o modificare l'ingresso di arresto (`estop.*`), i pin e il loro cablaggio (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` tranne `poll_ms`), i limiti del collegamento per silenzio, svuotamento e freno dei token (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), o l'attivazione di `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` o `update.allow_unsigned_upload`. Il nodo chiede la password della persona che ha effettuato l'accesso e la verifica da sé (`password_again` nel corpo della richiesta; `current` quando si cambia la propria password). Le password errate contano nello stesso limite dell'accesso, e la password non viene mai salvata né registrata. Le altre impostazioni si salvano come prima, così come togliere un diritto o eliminare un utente.
+**Alcune azioni richiedono di nuovo la password.** La sola sessione aperta non basta per: creare un utente, cambiare qualsiasi password (anche la propria), rendere qualcuno amministratore, ripristinare il nodo alle impostazioni di fabbrica o modificare l'ingresso di arresto (`estop.*`), i pin e il loro cablaggio (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` tranne `poll_ms`), i limiti del collegamento per silenzio, svuotamento e freno dei token (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), o l'attivazione di `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` o `update.allow_unsigned_upload`. Il nodo chiede la password della persona che ha effettuato l'accesso e la verifica da sé (`password_again` nel corpo della richiesta; `current` quando si cambia la propria password). Le password errate contano nello stesso limite dell'accesso, e la password non viene mai salvata né registrata. Viene richiesta anche per esportare le impostazioni (il file contiene i segreti; `POST /api/v1/config/export`), eliminare un utente, cambiare il token di accesso (`link.token`) e cambiare un'impostazione di rete (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). L'arresto della macchina non la richiede mai. Le altre impostazioni si salvano come prima, così come togliere un diritto.
 
 ## Interfacce
 
@@ -82,8 +82,8 @@ Collegamento di controllo: una connessione TCP, porta 5800, trame `0xB5 | tipo |
 API del pannello (utente autenticato). Non muove mai la macchina; `machine/stop` la ferma soltanto.
 
 ```text
-GET  /api/v1/session status wifi/scan config config/export machine machine/status machine/pins users log ota/progress ota/copy ota/check
-POST /api/v1/setup login logout users reboot factory-reset time machine/stop ota ota/signature ota/switch ota/copy ota/install ota/check
+GET  /api/v1/session status wifi/scan config machine machine/status machine/pins users log ota/progress ota/copy ota/check
+POST /api/v1/setup login logout users config/export reboot factory-reset time machine/stop ota ota/signature ota/switch ota/copy ota/install ota/check
 PUT  /api/v1/config machine account users/{name}
 DELETE /api/v1/users/{name}
 ```

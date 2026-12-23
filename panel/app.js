@@ -309,8 +309,8 @@ function refreshBar() {
 // ---- the backup of the settings: a file with all of them, and the file loaded back into the forms --------------------------------------------------
 
 async function exportConfig() {
-  const r = await api("GET", "config/export");
-  if (!r.ok || !r.data.config) { S.message = { kind: "bad", text: errorText((r.data && r.data.error) || "network") }; render(); return; }
+  const r = await apiConfirmed("POST", "config/export", {});
+  if (!r.ok || !r.data.config) { S.message = { kind: "bad", text: errorText((r.data && r.data.error) || "network") + ((r.data && r.data.wait_text) || "") }; render(); return; }
   const blob = new Blob([JSON.stringify(r.data.config, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = el("a", { href: url, download: "eh3d-" + ((r.data.config.node && r.data.config.node.id) || "node") + ".json" });
@@ -427,7 +427,7 @@ async function saveMachine() {
 }
 
 async function saveNetwork() {
-  const r = await api("PUT", "config", networkBody());
+  const r = await apiConfirmed("PUT", "config", networkBody());
   if (r.ok) {
     S.problems.cfg = {};
     await loadConfig();
@@ -439,7 +439,7 @@ async function saveNetwork() {
     S.problems.cfg = {};
     r.data.problems.forEach(p => { S.problems.cfg[p.path] = p.code; });
     S.message = { kind: "bad", text: t("e_invalid") };
-  } else S.message = { kind: "bad", text: errorText(r.data.error) };
+  } else S.message = { kind: "bad", text: errorText(r.data.error) + (r.data.wait_text || "") };
   return false;
 }
 
@@ -926,7 +926,7 @@ function usersPage() {
       el("td", {}, el("select", { "aria-label": t("role") + " - " + u.name, onchange: e => usersAction(apiConfirmed("PUT", "users/" + u.name, { role: e.target.value })) },
         [["admin", t("roleAdmin")], ["viewer", t("roleViewer")]].map(([v, text]) => el("option", { value: v, selected: u.role === v }, text)))),
       el("td", {}, pw), el("td", { class: "actions" }, el("button", { class: "b", type: "button", onclick: () => usersAction(apiConfirmed("PUT", "users/" + u.name, { password: pw.value })) }, t("setPassword")),
-        el("button", { class: "b danger", type: "button", onclick: () => confirm(t("confirmAsk")) && usersAction(api("DELETE", "users/" + u.name)) }, t("delete"))));
+        el("button", { class: "b danger", type: "button", onclick: () => confirm(t("confirmAsk")) && usersAction(apiConfirmed("DELETE", "users/" + u.name, {})) }, t("delete"))));
   });
   const labelled = (key, input) => el("div", { class: "field" }, el("label", {}, t(key), input));
   return el("div", { class: "grid wide" },

@@ -61,7 +61,7 @@ HTTP en el puerto 80 y HTTPS en el 443 con un certificado que el propio nodo gen
 | System | Reinicio, borrado de fábrica, reinicio periódico, zona horaria y NTP, exportar e importar ajustes (la exportación contiene secretos: guárdela en privado). |
 | Help | Un tema de ayuda por cada página. |
 
-**Algunas cosas piden la contraseña otra vez.** La sesión abierta no basta para: crear un usuario, cambiar cualquier contraseña (también la propia), hacer administrador a alguien, restablecer el nodo de fábrica ni cambiar la entrada de parada (`estop.*`), los pines y su cableado (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` salvo `poll_ms`), los límites de silencio, vaciado y freno de tokens del enlace (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), o activar `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` o `update.allow_unsigned_upload`. El nodo pide la contraseña de quien ha iniciado sesión y la comprueba él mismo (`password_again` en el cuerpo de la petición; `current` al cambiar la contraseña propia). Las contraseñas erróneas cuentan para el mismo límite que el inicio de sesión, y la contraseña nunca se guarda ni se registra. Los demás ajustes se guardan como antes, igual que quitar un permiso o borrar un usuario.
+**Algunas cosas piden la contraseña otra vez.** La sesión abierta no basta para: crear un usuario, cambiar cualquier contraseña (también la propia), hacer administrador a alguien, restablecer el nodo de fábrica ni cambiar la entrada de parada (`estop.*`), los pines y su cableado (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` salvo `poll_ms`), los límites de silencio, vaciado y freno de tokens del enlace (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), o activar `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` o `update.allow_unsigned_upload`. El nodo pide la contraseña de quien ha iniciado sesión y la comprueba él mismo (`password_again` en el cuerpo de la petición; `current` al cambiar la contraseña propia). Las contraseñas erróneas cuentan para el mismo límite que el inicio de sesión, y la contraseña nunca se guarda ni se registra. También la piden exportar la configuración (el fichero lleva los secretos; `POST /api/v1/config/export`), borrar un usuario, cambiar el token de acceso (`link.token`) y cambiar un ajuste de red (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). La parada de la máquina nunca la pide. Los demás ajustes se guardan como antes, igual que quitar un permiso.
 
 ## Interfaces
 
@@ -82,8 +82,8 @@ Enlace de control: una conexión TCP, puerto 5800, tramas `0xB5 | tipo | longitu
 API del panel (requiere usuario identificado). Nunca mueve la máquina; `machine/stop` solo la detiene.
 
 ```text
-GET  /api/v1/session status wifi/scan config config/export machine machine/status machine/pins users log ota/progress ota/copy ota/check
-POST /api/v1/setup login logout users reboot factory-reset time machine/stop ota ota/signature ota/switch ota/copy ota/install ota/check
+GET  /api/v1/session status wifi/scan config machine machine/status machine/pins users log ota/progress ota/copy ota/check
+POST /api/v1/setup login logout users config/export reboot factory-reset time machine/stop ota ota/signature ota/switch ota/copy ota/install ota/check
 PUT  /api/v1/config machine account users/{name}
 DELETE /api/v1/users/{name}
 ```

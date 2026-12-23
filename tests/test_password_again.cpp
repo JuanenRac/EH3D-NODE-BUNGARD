@@ -32,7 +32,7 @@ void what_asks_for_the_password() {
   CHECK(password_again::needed(base, s));
   CHECK(!password_again::needed(s, s));
   CHECK(!password_again::needed(s, base));   // switching it off asks nothing
-  s = base; s.node_name = "other"; s.machine.link.port += 1; s.machine.link.queue_bytes += 1024; s.machine.link.hello_timeout_ms += 1; s.machine.vfd.poll_ms += 1;
+  s = base; s.node_name = "other"; s.machine.link.queue_bytes += 1024; s.machine.link.hello_timeout_ms += 1; s.machine.vfd.poll_ms += 1;
   s.machine.selfcheck.enabled = !s.machine.selfcheck.enabled;
   CHECK(!password_again::needed(base, s));   // every other setting is saved as before
 
@@ -82,6 +82,26 @@ void what_of_the_users_asks() {
   CHECK(!password_again::needed_for_user("", ""));
 }
 
+// The network settings ask: every member of the way in, the address, the Wi-Fi, the access point, the names and who may use the panel.
+void what_of_the_network_asks() {
+  Settings base = eh3d::config::default_settings("aabbcc");
+  base.sta.enabled = true; base.sta.ssid = "home"; base.sta.password = "home-password";
+  base.sta.backup.push_back({"spare", "spare-password"});
+  Settings s = base;
+#define ASKS(change) do { s = base; change; if (!password_again::needed(base, s)) { std::printf("FAIL %s:%d does not ask: %s\n", __FILE__, __LINE__, #change); ++failures; } } while (0)
+  ASKS(s.node_id = "other-id"); ASKS(s.hostname = "other"); ASKS(s.uplink = s.uplink == eh3d::config::Uplink::kWifi ? eh3d::config::Uplink::kEthernet : eh3d::config::Uplink::kWifi);
+  ASKS(s.web = eh3d::config::WebMode::kHttp); ASKS(s.admin_sources = "192.168.1.0/24");
+  ASKS(s.ip.dhcp = !s.ip.dhcp); ASKS(s.ip.address = "192.168.1.9"); ASKS(s.ip.netmask = "255.255.0.0"); ASKS(s.ip.gateway = "192.168.1.1"); ASKS(s.ip.dns1 = "1.1.1.1"); ASKS(s.ip.dns2 = "9.9.9.9");
+  ASKS(s.ap.enabled = !s.ap.enabled); ASKS(s.ap.ssid = "x"); ASKS(s.ap.security = eh3d::config::WifiSecurity::kOpen); ASKS(s.ap.password = "another-password"); ASKS(s.ap.channel = 3);
+  ASKS(s.ap.hidden = !s.ap.hidden); ASKS(s.ap.max_clients -= 1); ASKS(s.ap.tx_power_dbm -= 1); ASKS(s.ap.bandwidth_mhz = 40); ASKS(s.ap.country = "FR");
+  ASKS(s.sta.enabled = false); ASKS(s.sta.ssid = "cafe"); ASKS(s.sta.password = "another-password"); ASKS(s.sta.backup.clear()); ASKS(s.sta.backup[0].ssid = "x");
+  ASKS(s.sta.backup[0].password = "another-password");
+  ASKS(s.machine.link.token = "another-token"); ASKS(s.machine.link.port += 1);
+#undef ASKS
+  s = base; s.node_name = "other"; s.language = "es"; s.time.zone = "UTC1"; s.auto_restart_hours = 24;
+  CHECK(!password_again::needed(base, s));
+}
+
 // The limit is the one of the sign-in: the wrong passwords typed at either place add up.
 void the_limit_of_the_sign_in() {
   auth::LoginThrottle address, person;
@@ -116,6 +136,7 @@ int main() {
   what_asks_for_the_password();
   what_could_undo_a_protection();
   what_of_the_users_asks();
+  what_of_the_network_asks();
   the_limit_of_the_sign_in();
   the_node_as_a_whole_per_minute();
   if (failures != 0) return 1;
