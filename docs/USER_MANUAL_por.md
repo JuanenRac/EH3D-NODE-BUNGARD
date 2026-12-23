@@ -61,7 +61,7 @@ HTTP na porta 80 e HTTPS na 443 com um certificado que o próprio nó cria (modo
 | System | Reinício, reposição de fábrica, reinício periódico, fuso horário e NTP, exportar e importar definições (a exportação contém segredos: guarde-a em privado). |
 | Help | Um tópico de ajuda por página. |
 
-**Algumas alterações pedem novamente a palavra-passe.** Alterar a entrada de paragem física (`estop.*`) ou ativar `update.allow_unsigned_upload` não é guardado apenas com a sessão aberta: o nó pede a palavra-passe de quem iniciou sessão e verifica-a ele próprio (`password_again` no corpo do pedido). As palavras-passe erradas contam para o mesmo limite do início de sessão, e a palavra-passe nunca é guardada nem registada. As restantes definições são guardadas como antes.
+**Algumas ações pedem novamente a palavra-passe.** A sessão aberta não basta para: criar um utilizador, alterar qualquer palavra-passe (a própria também), tornar alguém administrador, repor o nó de fábrica ou alterar a entrada de paragem (`estop.*`), os pinos e a sua cablagem (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` exceto `poll_ms`), os limites da ligação para silêncio, esvaziamento e travão de tokens (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), ou ativar `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` ou `update.allow_unsigned_upload`. O nó pede a palavra-passe de quem iniciou sessão e verifica-a ele próprio (`password_again` no corpo do pedido; `current` ao alterar a própria palavra-passe). As palavras-passe erradas contam para o mesmo limite do início de sessão, e a palavra-passe nunca é guardada nem registada. As restantes definições são guardadas como antes, tal como retirar um direito ou eliminar um utilizador.
 
 ## Interfaces
 
@@ -176,7 +176,7 @@ Recusas do painel web:
 | `403 outside_network` | O pedido vem de uma rede não permitida. |
 | `403 forbidden` | A sua função não permite isto. |
 | `429 too_many_attempts` | Demasiadas palavras-passe erradas; espere `wait_s` segundos. |
-| `403 password_again` | Esta alteração pede novamente a palavra-passe. |
+| `403 password_again` | Esta ação pede novamente a palavra-passe. |
 | `403 wrong_password` | A palavra-passe repetida está errada. |
 | `invalid` | Uma definição está errada; `problems` indica cada campo. |
 | `422 would_lock_out` | A nova lista de redes permitidas deixá-lo-ia de fora. |

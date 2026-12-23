@@ -4,6 +4,8 @@
 
 ### Security
 
+- **CHANGE OF BEHAVIOUR: the ways around the question for the password are closed (written and tested on a computer; nothing was seen on a board):** creating a user, setting any password, making somebody an administrator and resetting the node to factory settings now ask for the current password of the person signed in. So do the pins and their wiring, the spindle and its drive, what stops the machine when the program is gone and what keeps strangers from the link. Same limit on wrong passwords as the sign-in. A program that uses these routes must send `password_again`.
+
 - **CHANGE OF BEHAVIOUR: some settings of the panel ask for the password again (written and tested on a computer; nothing was seen on a board):** changing the physical stop input (`estop.*`), or switching on unsigned uploads (`update.allow_unsigned_upload`) is no longer saved on an open session alone. The node asks for the password of the person signed in and checks it itself, with the same limit on wrong passwords as the sign-in; the password is never stored or logged. A program that sends these changes to the panel's routes must add `password_again` to the body. Every other setting is saved as before.
 
 ## [0.1.7] - A rejected image cannot boot, short stop presses are latched and slow requests are cut (not tried on a board)

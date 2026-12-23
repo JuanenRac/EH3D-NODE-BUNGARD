@@ -61,7 +61,7 @@ HTTP en el puerto 80 y HTTPS en el 443 con un certificado que el propio nodo gen
 | System | Reinicio, borrado de fábrica, reinicio periódico, zona horaria y NTP, exportar e importar ajustes (la exportación contiene secretos: guárdela en privado). |
 | Help | Un tema de ayuda por cada página. |
 
-**Algunos cambios piden la contraseña otra vez.** Cambiar la entrada de parada física (`estop.*`) o activar `update.allow_unsigned_upload` no se guarda solo con la sesión abierta: el nodo pide la contraseña de quien ha iniciado sesión y la comprueba él mismo (`password_again` en el cuerpo de la petición). Las contraseñas erróneas cuentan para el mismo límite que el inicio de sesión, y la contraseña nunca se guarda ni se registra. Los demás ajustes se guardan como antes.
+**Algunas cosas piden la contraseña otra vez.** La sesión abierta no basta para: crear un usuario, cambiar cualquier contraseña (también la propia), hacer administrador a alguien, restablecer el nodo de fábrica ni cambiar la entrada de parada (`estop.*`), los pines y su cableado (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` salvo `poll_ms`), los límites de silencio, vaciado y freno de tokens del enlace (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), o activar `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` o `update.allow_unsigned_upload`. El nodo pide la contraseña de quien ha iniciado sesión y la comprueba él mismo (`password_again` en el cuerpo de la petición; `current` al cambiar la contraseña propia). Las contraseñas erróneas cuentan para el mismo límite que el inicio de sesión, y la contraseña nunca se guarda ni se registra. Los demás ajustes se guardan como antes, igual que quitar un permiso o borrar un usuario.
 
 ## Interfaces
 
@@ -176,7 +176,7 @@ Rechazos del panel web:
 | `403 outside_network` | La petición viene de una red no permitida. |
 | `403 forbidden` | Su rol no puede hacer esto. |
 | `429 too_many_attempts` | Demasiadas contraseñas erróneas; espere `wait_s` segundos. |
-| `403 password_again` | Guardar este cambio pide la contraseña otra vez. |
+| `403 password_again` | Esta acción pide la contraseña otra vez. |
 | `403 wrong_password` | La contraseña repetida es incorrecta. |
 | `invalid` | Algún ajuste es erróneo; `problems` nombra cada campo. |
 | `422 would_lock_out` | La nueva lista de redes permitidas le dejaría fuera. |

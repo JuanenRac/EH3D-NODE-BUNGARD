@@ -61,7 +61,7 @@ HTTP on port 80 and HTTPS on 443 with a certificate the node makes for itself (m
 | System | Restart, factory reset, periodic restart, time zone and NTP, export and import of settings (the export holds secrets: keep it private). |
 | Help | A help topic for each page. |
 
-**Some changes ask for the password again.** Changing the physical stop input (`estop.*`), or switching on `update.allow_unsigned_upload` is not saved on an open session alone: the node asks for the password of the person signed in and checks it itself (`password_again` in the body of the request). Wrong passwords count against the same limit as the sign-in, and the password is never stored or logged. Every other setting is saved as before.
+**Some things ask for the password again.** An open session alone is not enough for: creating a user, changing any password (your own too), making somebody an administrator, resetting the node to factory settings, or changing the stop input (`estop.*`), the pins and their wiring (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` except `poll_ms`), the silence, draining and token-brake limits of the link (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), or switching on `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` or `update.allow_unsigned_upload`. The node asks for the password of the person signed in and checks it itself (`password_again` in the body of the request; `current` when you change your own password). Wrong passwords count against the same limit as the sign-in, and the password is never stored or logged. Every other setting is saved as before, and so is taking a right away or deleting a user.
 
 ## Interfaces
 
@@ -176,7 +176,7 @@ Refusals of the web panel:
 | `403 outside_network` | The request comes from a network that is not allowed. |
 | `403 forbidden` | Your role may not do this. |
 | `429 too_many_attempts` | Too many wrong passwords; wait `wait_s` seconds. |
-| `403 password_again` | Saving this change needs the password again. |
+| `403 password_again` | This action needs the password again. |
 | `403 wrong_password` | The password given again is wrong. |
 | `invalid` | Some setting is wrong; `problems` names each field. |
 | `422 would_lock_out` | The new list of allowed networks would shut you out. |
