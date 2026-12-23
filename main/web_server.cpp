@@ -18,7 +18,9 @@
 #include <atomic>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <mutex>
+#include <new>
 #include <string>
 extern "C" {
 #include "esp_app_desc.h"
@@ -40,6 +42,7 @@ extern "C" {
 #include "core/board.hpp"
 #include "core/netplan.hpp"
 #include "core/ota_slot.hpp"
+#include "core/password_again.hpp"
 #include "core/release_sig.hpp"
 #include "core/upload_sig.hpp"
 #include "core/json.hpp"
@@ -397,28 +400,18 @@ esp_err_t post_login(httpd_req_t* r) {
   const std::uint32_t person = auth::user_key(user);
   {
     std::lock_guard<std::mutex> guard(g_lock);
-    const bool address_ok = g_throttle.allowed(source, now_ms()), person_ok = g_user_throttle.allowed(person, now_ms()) || g_known_sources.knows(person, source, now_ms());
-    if (!address_ok || !person_ok) {
-      const unsigned by_address = address_ok ? 0u : g_throttle.wait_s(source, now_ms()), by_person = person_ok ? 0u : g_user_throttle.wait_s(person, now_ms());
-      json::Writer w;
-      w.begin_object().field("error", "too_many_attempts").field("wait_s", static_cast<int>(by_address > by_person ? by_address : by_person)).end_object();
-      return send_json(r, 429, w.str());
-    }
-    // However many addresses and names are tried, the node as a whole lets through only so many wrong passwords per minute.
-    if (!g_throttle.minute_allowed(now_ms())) return send_minute_wait(r, g_throttle.minute_wait_s(now_ms()));
+    const password_again::Wait wait = password_again::before_try(g_throttle, g_user_throttle, g_known_sources.knows(person, source, now_ms()), source, person, now_ms());
+    if (wait.blocked || wait.minute) return send_minute_wait(r, wait.seconds);   // the same answer: too_many_attempts and how long
   }
   auth::Role role = auth::Role::kViewer;
   if (!store::user_verify(user, password, role)) {
     std::lock_guard<std::mutex> guard(g_lock);
-    g_throttle.failure(source, now_ms());
-    g_throttle.minute_failure(now_ms());
-    g_user_throttle.failure(person, now_ms());
+    password_again::after_try(g_throttle, g_user_throttle, source, person, now_ms(), false);
     return send_error(r, 401, "wrong_credentials");
   }
   {
     std::lock_guard<std::mutex> guard(g_lock);
-    g_throttle.success(source);
-    g_user_throttle.success(person);
+    password_again::after_try(g_throttle, g_user_throttle, source, person, now_ms(), true);
     g_known_sources.remember(person, source, now_ms());
   }
   std::string cookie;
@@ -437,6 +430,48 @@ esp_err_t post_logout(httpd_req_t* r) {
   const std::string expired = cookie_name(r) + "=; " + webpolicy::cookie_attributes(is_tls(r), 0);
   httpd_resp_set_hdr(r, "Set-Cookie", expired.c_str());
   return send_ok(r);
+}
+
+// ---- the password, asked again ------------------------------------------------------------------------------------------------------
+// Some changes (core/password_again.hpp) are not saved on the word of an open session alone. Answers with an error and returns false unless `password` is the one of the person signed in.
+// The limit on wrong passwords is the one of the sign-in. The password is never logged.
+bool confirm_password(httpd_req_t* r, const Who& who, const std::string& password) {
+  if (password.empty()) { send_error(r, 403, "password_again"); return false; }
+  const std::uint32_t source = source_of(r), person = auth::user_key(who.user);
+  {
+    std::lock_guard<std::mutex> guard(g_lock);
+    const password_again::Wait wait = password_again::before_try(g_throttle, g_user_throttle, g_known_sources.knows(person, source, now_ms()), source, person, now_ms());
+    if (wait.blocked || wait.minute) { send_minute_wait(r, wait.seconds); return false; }
+  }
+  auth::Role role = auth::Role::kViewer;
+  const bool right = store::user_verify(who.user, password, role);
+  {
+    std::lock_guard<std::mutex> guard(g_lock);
+    password_again::after_try(g_throttle, g_user_throttle, source, person, now_ms(), right);
+  }
+  if (!right) {
+    ESP_LOGW(kTag, "wrong password of \"%s\" for a change that asks for it again", who.user.c_str());
+    send_error(r, 403, "wrong_password");
+  }
+  return right;
+}
+
+// The same for a settings document (the body of PUT config, or of PUT machine inside its "machine" member): true when it may go on to be saved.
+// A document that would be refused anyway is let through, so that the person is told what is wrong with it.
+bool may_save(httpd_req_t* r, const Who& who, const std::string& document, const std::string& password) {
+  const std::unique_ptr<config::Settings> before(new (std::nothrow) config::Settings(store::settings()));
+  const std::unique_ptr<config::Settings> after(new (std::nothrow) config::Settings());
+  if (!before || !after) { send_error(r, 500, "storage"); return false; }
+  config::Problems problems;
+  if (!config::load(document, *before, *after, problems) || !password_again::needed(*before, *after)) return true;
+  return confirm_password(r, who, password);
+}
+
+// The password a request carries, or an empty text.
+std::string password_in(const std::string& body) {
+  json::Value document;
+  if (!json::parse(body, document) || !document.is_object()) return std::string();
+  return document.string_or(password_again::kField, "");
 }
 
 esp_err_t get_config(httpd_req_t* r) {
@@ -469,6 +504,7 @@ esp_err_t put_config(httpd_req_t* r) {
       }
     }
   }
+  if (!may_save(r, who, body, password_in(body))) return ESP_OK;
   config::Problems problems;
   bool restart_required = false;
   switch (api::put_config(body, problems, restart_required)) {
@@ -536,6 +572,7 @@ esp_err_t put_machine(httpd_req_t* r) {
   if (!require(r, who, true, true)) return ESP_OK;
   std::string body;
   if (!read_body(r, body)) return send_error(r, 413, "too_large");
+  if (!may_save(r, who, "{\"machine\":" + body + "}", password_in(body))) return ESP_OK;
   config::Problems problems;
   bool restart_required = false;
   switch (machine::put_settings(body, problems, restart_required)) {

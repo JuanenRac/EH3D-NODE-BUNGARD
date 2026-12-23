@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Security
+
+- **CHANGE OF BEHAVIOUR: some settings of the panel ask for the password again (written and tested on a computer; nothing was seen on a board):** changing the physical stop input (`estop.*`), or switching on unsigned uploads (`update.allow_unsigned_upload`) is no longer saved on an open session alone. The node asks for the password of the person signed in and checks it itself, with the same limit on wrong passwords as the sign-in; the password is never stored or logged. A program that sends these changes to the panel's routes must add `password_again` to the body. Every other setting is saved as before.
+
 ## [0.1.7] - A rejected image cannot boot, short stop presses are latched and slow requests are cut (not tried on a board)
 
 ### Security

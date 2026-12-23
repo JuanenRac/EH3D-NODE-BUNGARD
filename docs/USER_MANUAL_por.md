@@ -61,6 +61,8 @@ HTTP na porta 80 e HTTPS na 443 com um certificado que o próprio nó cria (modo
 | System | Reinício, reposição de fábrica, reinício periódico, fuso horário e NTP, exportar e importar definições (a exportação contém segredos: guarde-a em privado). |
 | Help | Um tópico de ajuda por página. |
 
+**Algumas alterações pedem novamente a palavra-passe.** Alterar a entrada de paragem física (`estop.*`) ou ativar `update.allow_unsigned_upload` não é guardado apenas com a sessão aberta: o nó pede a palavra-passe de quem iniciou sessão e verifica-a ele próprio (`password_again` no corpo do pedido). As palavras-passe erradas contam para o mesmo limite do início de sessão, e a palavra-passe nunca é guardada nem registada. As restantes definições são guardadas como antes.
+
 ## Interfaces
 
 Ligação de controlo: uma ligação TCP, porta 5800, tramas `0xB5 | tipo | comprimento | dados | CRC-16`. Não é cifrada; o token é provado por HMAC e nunca enviado, cada trama é selada com um contador. Um programa de cada vez.
@@ -174,6 +176,8 @@ Recusas do painel web:
 | `403 outside_network` | O pedido vem de uma rede não permitida. |
 | `403 forbidden` | A sua função não permite isto. |
 | `429 too_many_attempts` | Demasiadas palavras-passe erradas; espere `wait_s` segundos. |
+| `403 password_again` | Esta alteração pede novamente a palavra-passe. |
+| `403 wrong_password` | A palavra-passe repetida está errada. |
 | `invalid` | Uma definição está errada; `problems` indica cada campo. |
 | `422 would_lock_out` | A nova lista de redes permitidas deixá-lo-ia de fora. |
 | `409 not_newer` | A imagem não é mais recente do que a que está a correr. |
