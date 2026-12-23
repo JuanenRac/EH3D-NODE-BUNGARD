@@ -61,6 +61,8 @@ HTTP en el puerto 80 y HTTPS en el 443 con un certificado que el propio nodo gen
 | System | Reinicio, borrado de fábrica, reinicio periódico, zona horaria y NTP, exportar e importar ajustes (la exportación contiene secretos: guárdela en privado). |
 | Help | Un tema de ayuda por cada página. |
 
+**Algunos cambios piden la contraseña otra vez.** Cambiar la entrada de parada física (`estop.*`) o activar `update.allow_unsigned_upload` no se guarda solo con la sesión abierta: el nodo pide la contraseña de quien ha iniciado sesión y la comprueba él mismo (`password_again` en el cuerpo de la petición). Las contraseñas erróneas cuentan para el mismo límite que el inicio de sesión, y la contraseña nunca se guarda ni se registra. Los demás ajustes se guardan como antes.
+
 ## Interfaces
 
 Enlace de control: una conexión TCP, puerto 5800, tramas `0xB5 | tipo | longitud | carga | CRC-16`. La conexión no va cifrada; el token se demuestra por HMAC y nunca se envía, y cada trama va sellada con un contador. Un programa cada vez.
@@ -174,6 +176,8 @@ Rechazos del panel web:
 | `403 outside_network` | La petición viene de una red no permitida. |
 | `403 forbidden` | Su rol no puede hacer esto. |
 | `429 too_many_attempts` | Demasiadas contraseñas erróneas; espere `wait_s` segundos. |
+| `403 password_again` | Guardar este cambio pide la contraseña otra vez. |
+| `403 wrong_password` | La contraseña repetida es incorrecta. |
 | `invalid` | Algún ajuste es erróneo; `problems` nombra cada campo. |
 | `422 would_lock_out` | La nueva lista de redes permitidas le dejaría fuera. |
 | `409 not_newer` | La imagen no es más nueva que la que está en marcha. |

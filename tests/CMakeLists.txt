@@ -13,6 +13,7 @@ endif()
 
 add_executable(core_tests core_tests.cpp)
 add_executable(test_base test_base.cpp)
+add_executable(test_password_again test_password_again.cpp)
 add_executable(test_clock test_clock.cpp)
 add_executable(test_settings test_settings.cpp)
 add_executable(test_machine test_machine.cpp)
@@ -47,6 +48,7 @@ if(MSVC)
 endif()
 
 enable_testing()
+add_test(NAME password_again COMMAND test_password_again)
 add_test(NAME core_tests COMMAND core_tests)
 add_test(NAME base COMMAND test_base)
 add_test(NAME clock COMMAND test_clock)
@@ -80,6 +82,8 @@ set_tests_properties(frames self_check PROPERTIES WORKING_DIRECTORY ${CMAKE_CURR
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
   add_test(NAME panel_text COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/check_panel_text.py)
+  # every handler that saves settings from the panel asks for the password first where it must
+  add_test(NAME password_again_wiring COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/check_password_again.py)
   # no task keeps a big copy of the settings on its small stack and every task has the stack its job needs
   add_test(NAME task_safety COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/check_task_safety.py)
   # the run lines of the spindle get their inactive level before they become outputs

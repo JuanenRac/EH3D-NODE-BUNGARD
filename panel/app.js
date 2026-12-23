@@ -73,6 +73,37 @@ async function api(method, path, body) {
   return { ok: response.ok, status: response.status, data };
 }
 
+// Some changes are not saved on the open session alone: the node answers "password_again" and the panel asks for the password in a box that hides it, then sends the same request with it.
+// The password is only held for that request. Cancelling leaves the answer of the node, so the page says that nothing was saved.
+function askPassword(problem) {
+  return new Promise(done => {
+    const input = el("input", { type: "password", autocomplete: "current-password", id: "pw-again" });
+    const box = el("dialog", { class: "ask", "aria-labelledby": "pw-again-title" });
+    const close = value => { input.value = ""; box.close(); box.remove(); done(value); };
+    box.append(el("form", { onsubmit: e => { e.preventDefault(); if (input.value) close(input.value); } },
+      el("h2", { id: "pw-again-title" }, t("pwAgainTitle")), el("p", {}, t("pwAgainText")),
+      el("label", { for: "pw-again" }, t("currentPassword")), input,
+      el("p", { class: "err", role: "alert" }, problem),
+      el("div", { class: "actions" }, el("button", { class: "b", type: "button", onclick: () => close(null) }, t("cancel")), el("button", { class: "b primary", type: "submit" }, t("pwAgainOk")))));
+    box.addEventListener("cancel", e => { e.preventDefault(); close(null); });
+    document.body.appendChild(box);
+    box.showModal();
+    input.focus();
+  });
+}
+
+async function apiConfirmed(method, path, body) {
+  let r = await api(method, path, body), problem = "";
+  while (!r.ok && (r.data.error === "password_again" || r.data.error === "wrong_password")) {
+    if (r.data.error === "wrong_password") problem = errorText(r.data.error);
+    const password = await askPassword(problem);
+    if (password === null) return { ok: false, status: 403, data: { error: "password_again" } };
+    r = await api(method, path, Object.assign({}, body, { password_again: password }));
+  }
+  if (!r.ok && r.data.error === "too_many_attempts" && r.data.wait_s) r.data.wait_text = " (" + r.data.wait_s + " s)";
+  return r;
+}
+
 const errorText = code => (L["e_" + code] ? t("e_" + code) : t("e_other", String(code || "?")));
 const problemText = code => (L["p_" + code] ? t("p_" + code) : String(code));
 
@@ -378,7 +409,7 @@ async function saveMachine() {
   PINS.forEach(([path]) => S.touched.add(path)); Object.keys(NUMBERS).forEach(path => S.touched.add(path));
   revalidateMachine();
   if (Object.keys(S.problems.machine).length) { S.message = { kind: "bad", text: t("e_invalid") }; return false; }
-  const r = await api("PUT", "machine", machineBody());
+  const r = await apiConfirmed("PUT", "machine", machineBody());
   if (r.ok) {
     S.problems.machine = {}; S.server = {}; S.touched = new Set(); S.token = { state: "", value: "" }; S.generated = false;
     await loadMachine();
@@ -391,7 +422,7 @@ async function saveMachine() {
     r.data.problems.forEach(p => { S.server[p.path] = p.code; });
     revalidateMachine();
     S.message = { kind: "bad", text: t("e_invalid") };
-  } else S.message = { kind: "bad", text: errorText(r.data.error) };
+  } else S.message = { kind: "bad", text: errorText(r.data.error) + (r.data.wait_text || "") };
   return false;
 }
 

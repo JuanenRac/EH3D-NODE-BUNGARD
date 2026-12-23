@@ -36,5 +36,6 @@ It asks you to type `SI` before it arms the link, turns the spindle (1000 rpm fo
 | 9 | From the program send a homing command (`$H` in the GRBL-style G-code) | The axes search their switches and stop; the lamps show HOME | |
 | 10 | Restart the node | It comes back disarmed with the spindle off | |
 | 11 | Open the link from EH3D-DRILLPRO (or send the frames of `tests/testdata/frames.json`) and read Info, Status and a provoked Error (a Write before Arm) | The version, the baud rate and the queue size are the ones of the panel, Status arrives every 200 ms, and the Error code is the one of docs/PROTOCOL.md | |
+| 12 | In the panel, signed in as administrator, change `estop.release_ms` and save; give a wrong password five times, then wait and give the right one. Then change a lamp pin only | The node asks for the password, refuses the wrong ones and after five makes you wait (the sign-in waits too); with the right one it saves. The lamp pin is saved with no question. No password appears in the log | |
 
 A FAIL on steps 5 to 8 (6a and 6b included) means: do not run a job on this node.
