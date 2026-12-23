@@ -61,15 +61,21 @@ void estop_task(void*) {
 bool estop_start(const config::EstopSetting& setting) {
   g_settings = bungard::estop_from(setting);
   g_pressed = false;
-  if (!g_settings.enabled) return true;   // off: no pin is looked at and the node is not held stopped by a floating one
+  if (!g_settings.enabled) {
+    if (!setting.enabled) return true;    // off: no pin is looked at and the node is not held stopped by a floating one
+    g_pressed = true;                     // asked for, but with no pin to read: a doubtful state is a stop
+    link_set_estop(true);
+    ESP_LOGE(kTag, "the emergency stop is on with no pin: the machine is held stopped");
+    return false;
+  }
+  g_pressed = true;   // pressed until the first readings say otherwise, and it stays so if the pin or the task cannot be set up
+  link_set_estop(true);
   g_pin = setting.pin;
   gpio_config_t cfg{};
   cfg.pin_bit_mask = 1ULL << g_pin;
   cfg.mode = GPIO_MODE_INPUT;
   cfg.pull_up_en = GPIO_PULLUP_ENABLE;   // the loop of the button pulls it to ground; an opened loop or a broken wire reads high
   if (gpio_config(&cfg) != ESP_OK) { ESP_LOGE(kTag, "the pin of the emergency stop could not be set up"); return false; }
-  g_pressed = true;   // pressed until the first readings say otherwise
-  link_set_estop(true);
   nodeguard::expect_task("eh3d-estop");
   if (xTaskCreate(estop_task, "eh3d-estop", 4096, nullptr, 6, nullptr) != pdPASS) return false;
   ESP_LOGI(kTag, "emergency-stop input on GPIO %d (%s)", g_pin, setting.active_low ? "low = pressed" : "high = pressed");

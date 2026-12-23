@@ -28,10 +28,13 @@ It asks you to type `SI` before it arms the link, turns the spindle (1000 rpm fo
 | 4 | Generate a token, press the copy button | The token is on the clipboard, also over plain HTTP | |
 | 5 | Start the spindle from the program, press the stop button of the panel | The spindle stops at once and the panel shows it stopped | |
 | 6 | Start the spindle, press the hardware emergency stop | Spindle and drivers off; the node refuses to move until the stop is released | |
+| 6a | With the stop input on and a normally closed (NC) button (factory, `estop.active_low` false): arm, start the spindle, then pull one wire of the button off the terminal (the cut wire) | The spindle and drivers go off at once, the panel shows the emergency stop and the node refuses to arm | |
+| 6b | Leave that wire off and restart the node | It comes back stopped and stays stopped; with the wire back and the button released it can be armed again | |
+| 6c | Only with a normally open (NO) button: set `estop.active_low` to true, restart, press it, then pull one wire off | The press stops the machine; the cut wire is NOT seen (a limit of an NO contact) | |
 | 7 | Queue a move with a spindle start and a spindle stop inside the queue, then press Abort in the middle | The spindle stops, the queue is empty, the drivers are off | |
 | 8 | Pull the network cable while the spindle turns | The spindle stops within the idle time (3 s by default) | |
 | 9 | From the program send a homing command (`$H` in the GRBL-style G-code) | The axes search their switches and stop; the lamps show HOME | |
 | 10 | Restart the node | It comes back disarmed with the spindle off | |
 | 11 | Open the link from EH3D-DRILLPRO (or send the frames of `tests/testdata/frames.json`) and read Info, Status and a provoked Error (a Write before Arm) | The version, the baud rate and the queue size are the ones of the panel, Status arrives every 200 ms, and the Error code is the one of docs/PROTOCOL.md | |
 
-A FAIL on steps 5 to 8 means: do not run a job on this node.
+A FAIL on steps 5 to 8 (6a and 6b included) means: do not run a job on this node.

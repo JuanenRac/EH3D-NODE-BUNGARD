@@ -10,7 +10,8 @@
 //  - the input is OFF by default (`enabled` false): a node without the carrier board has no pin to read, and a floating pin must not hold the node stopped;
 //  - when it is on, the node starts as if the stop were pressed, and says "released" only after the pin has been in the released level for `release_ms`;
 //  - a press is taken at the first reading, with no delay: a bounce can only make the node stop, never keep it running;
-//  - the level that means "pressed" is a setting (`active_low`), so both wirings are covered.
+//  - the level that means "pressed" is a setting (`active_low`): from the factory the button is a normally closed (NC) contact to ground, so an open loop (a press or a broken
+//    wire) reads high through the pull-up and counts as pressed; `active_low` true is for a normally open (NO) contact, which cannot tell a broken wire from a released button.
 // The firmware reads the pin and hands the level in; the tests hand in a simulated pin.
 #pragma once
 
@@ -20,7 +21,7 @@ namespace eh3d::bungard {
 
 struct EstopSettings {
   bool enabled = false;               // the input is read; off: the node does not look at any pin
-  bool active_low = true;             // the pin is low when the stop is pressed (a loop to ground that opens pulls it up)
+  bool active_low = false;            // false (factory, NC contact): high = pressed, so a broken wire stops; true (NO contact): low = pressed
   std::uint32_t release_ms = 50;      // the released level must last this long before the stop counts as released
 };
 

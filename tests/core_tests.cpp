@@ -1091,32 +1091,51 @@ static void estop_input_tests() {
   }
   EstopSettings on;
   on.enabled = true;
-  {  // starts on the safe side, and is released only after the released level has lasted
+  CHECK(!on.active_low);   // from the factory: a normally closed contact to ground
+  // The simulated wiring: the pin has its pull-up, so it reads low only while the contact closes the loop to ground.
+  {  // NC: starts on the safe side, and is released only after the released level (low, closed loop) has lasted
     EstopInput in(on);
     CHECK(in.pressed());
-    CHECK(in.update(true, 100));              // released level seen: not enough yet
-    CHECK(in.update(true, 100 + on.release_ms - 1));
-    CHECK(!in.update(true, 100 + on.release_ms));
+    CHECK(in.update(false, 100));              // released level seen: not enough yet
+    CHECK(in.update(false, 100 + on.release_ms - 1));
+    CHECK(!in.update(false, 100 + on.release_ms));
     CHECK(!in.pressed());
   }
-  {  // a press is taken at the first reading, and a bounce restarts the wait
+  {  // NC: a press is taken at the first reading, and a bounce restarts the wait
     EstopInput in(on);
-    in.update(true, 0);
-    CHECK(!in.update(true, 1000));
-    CHECK(in.update(false, 1001));            // active low: the pin went low
-    CHECK(in.update(true, 1002));
-    CHECK(in.update(false, 1030));            // bounce
-    CHECK(in.update(true, 1031));
-    CHECK(in.update(true, 1031 + on.release_ms - 1));
-    CHECK(!in.update(true, 1031 + on.release_ms));
-  }
-  {  // the other wiring
-    EstopSettings high = on;
-    high.active_low = false;
-    EstopInput in(high);
     in.update(false, 0);
     CHECK(!in.update(false, 1000));
-    CHECK(in.update(true, 1001));
+    CHECK(in.update(true, 1001));              // the contact opened
+    CHECK(in.update(false, 1002));
+    CHECK(in.update(true, 1030));              // bounce
+    CHECK(in.update(false, 1031));
+    CHECK(in.update(false, 1031 + on.release_ms - 1));
+    CHECK(!in.update(false, 1031 + on.release_ms));
+  }
+  {  // NC: a cut wire stops a running machine, and a node that starts with the wire cut never releases
+    EstopInput running(on);
+    running.update(false, 0);
+    CHECK(!running.update(false, 1000));
+    CHECK(running.update(true, 1001));         // cut: the pull-up reads high
+    CHECK(running.update(true, 100000));
+    EstopInput boot(on);
+    CHECK(boot.update(true, 0) && boot.update(true, 100000));
+  }
+  EstopSettings no = on;
+  no.active_low = true;
+  {  // NO, chosen in the settings: the open pin is the released one and the closed contact is the press
+    EstopInput in(no);
+    CHECK(in.pressed());
+    in.update(true, 0);
+    CHECK(!in.update(true, 1000));
+    CHECK(in.update(false, 1001));
+    CHECK(in.update(true, 1002));
+    CHECK(!in.update(true, 1002 + no.release_ms));
+  }
+  {  // NO: a cut wire reads as released, which is why it is not the factory setting
+    EstopInput in(no);
+    in.update(true, 0);
+    CHECK(!in.update(true, 1000));
   }
   Info info;
   info.queue_capacity = 64;
