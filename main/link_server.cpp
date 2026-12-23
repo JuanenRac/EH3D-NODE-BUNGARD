@@ -46,7 +46,7 @@ std::atomic<std::uint32_t> g_rpm{0};
 std::atomic<std::uint8_t> g_lamps{0};
 std::atomic<bool> g_draining{false};       // the node is finishing the job it holds (the program went away)
 std::atomic<bool> g_stop_request{false};   // the panel's stop button: the session in progress stops at its next turn
-std::atomic<bool> g_estop{false};          // the emergency-stop input is pressed (main/estop.cpp)
+bungard::StopInput g_estop;                // the emergency-stop input, and a press not carried out yet (main/estop.cpp)
 // The brake on wrong tokens that outlives a connection, kept for the whole run; only the link's task touches it (one client at a time). Built from the settings when the link starts.
 bungard::TokenBrake g_brake;
 std::atomic<bool> g_locked{false};
@@ -76,7 +76,7 @@ constexpr std::uint32_t kSendLimitMs = 1000;  // a program that does not take wh
 
 bool send_all(int fd, const std::uint8_t* data, std::size_t n) {
   return bungard::send_within(
-      data, n, bungard::send_limit_ms(g_estop.load() || g_stop_request.load(), kSendLimitMs),
+      data, n, bungard::send_limit_ms(g_estop.level() || g_estop.pending() || g_stop_request.load(), kSendLimitMs),
       [fd](const std::uint8_t* p, std::size_t len) {
         bungard::SendTry r;
         const int sent = ::send(fd, p, len, 0);
@@ -94,7 +94,7 @@ class LinkHardware final : public bungard::Hardware {
   bool ok() const { return ok_; }
   std::size_t queue_free() override { return eh3d::queue_free(); }
   // while the physical stop is pressed nothing is queued, even in the turns before the session has noticed it
-  bool enqueue(const std::uint8_t* d, std::size_t n) override { return !g_estop.load() && eh3d::enqueue(d, n); }
+  bool enqueue(const std::uint8_t* d, std::size_t n) override { return !g_estop.level() && !g_estop.pending() && eh3d::enqueue(d, n); }
   void flush_queue() override { eh3d::flush_queue(); }
   void send_drivers_off() override { eh3d::send_drivers_off(); }
   void release_unit_spindle() override { eh3d::release_unit_spindle(); }
@@ -198,11 +198,14 @@ void serve(int fd) {
     if (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != ETIMEDOUT) break;
     for (int i = 0; i < n; ++i) {
       if (decoder.feed(rx[i], frame)) {
-        do { session.on_frame(frame, now_ms()); } while (decoder.poll(frame));
+        do {
+          bungard::apply_stop(g_estop, session);  // a press since the last turn comes before anything the program asks for
+          session.on_frame(frame, now_ms());
+        } while (decoder.poll(frame));
       }
     }
     if (g_stop_request.exchange(false)) session.emergency_stop();
-    session.on_estop(g_estop);                                 // the physical stop: everything stops at once, and nothing arms until it is released
+    bungard::apply_stop(g_estop, session);                      // the physical stop: everything stops at once, and nothing arms until it is released
     session.on_update_busy(github_update::slot_write_busy());  // an image is being written: the machine stops and cannot be armed until the node restarts
     session.on_tick(now_ms());
     g_drain.tick(now_ms(), g_drain_hardware);
@@ -276,7 +279,8 @@ void server_task(void*) {
     }
     g_drain.tick(now_ms(), g_drain_hardware);
     g_draining = g_drain.active();
-    if (stop_edge.update(g_estop, github_update::slot_write_busy())) {
+    const bool stop_begins = stop_edge.update(g_estop.level(), github_update::slot_write_busy());
+    if (g_estop.take() || stop_begins) {   // a press that is already over still ends what the node is doing
       g_drain.abort(g_drain_hardware);
       g_drain_hardware.stop_all();
     }
@@ -308,7 +312,7 @@ void link_emergency_stop() {
   g_drain_hardware.stop_all();
 }
 
-void link_set_estop(bool pressed) { g_estop = pressed; }
+void link_set_estop(bool pressed) { g_estop.set(pressed); }
 
 LinkState link_state() {
   LinkState s;
@@ -319,7 +323,7 @@ LinkState link_state() {
   s.spindle_reverse = g_reverse;
   s.lamps = g_lamps;
   s.draining = g_draining;
-  s.estop = g_estop;
+  s.estop = g_estop.level();
   s.locked = g_locked;
   return s;
 }

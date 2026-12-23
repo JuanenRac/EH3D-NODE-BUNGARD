@@ -8,8 +8,11 @@
 #include <cstdint>
 #include <cstdio>
 #include <string>
+#include <vector>
 
+#include "../core/body_read.hpp"
 #include "../core/json.hpp"
+#include "../core/ota_slot.hpp"
 #include "../core/release_assets.hpp"
 #include "../core/release_sig.hpp"
 #include "../core/upload_sig.hpp"
@@ -163,6 +166,88 @@ static void uploaded_signatures() {
   CHECK(pending.take(4000).empty());                          // a clock that went back gives nothing
 }
 
+// ---- what a received image and a slow request can do -------------------------------------------------------------------------------------
+
+struct FakeSlot {
+  std::vector<std::uint8_t> bytes = std::vector<std::uint8_t>(8192, 0xFF);  // erased flash
+  bool write(std::size_t offset, const std::uint8_t* data, std::size_t n) {
+    if (offset + n > bytes.size()) return false;
+    for (std::size_t i = 0; i < n; ++i) bytes[offset + i] = data[i];
+    return true;
+  }
+  bool erase_header() {
+    for (std::size_t i = 0; i < 4096; ++i) bytes[i] = 0xFF;
+    return true;
+  }
+  bool bootable() const { return bytes[0] == 0xE9; }  // the magic byte of an image
+};
+
+static std::vector<std::uint8_t> an_image(std::size_t n) {
+  std::vector<std::uint8_t> image(n);
+  for (std::size_t i = 0; i < n; ++i) image[i] = static_cast<std::uint8_t>(i * 7 + 1);
+  image[0] = 0xE9;
+  return image;
+}
+
+template <class Image>
+static void feed(Image& image, const std::vector<std::uint8_t>& data, std::size_t step) {
+  for (std::size_t at = 0; at < data.size(); at += step) CHECK(image.write(data.data() + at, data.size() - at < step ? data.size() - at : step));
+}
+
+static void only_an_accepted_image_can_be_started() {
+  const std::vector<std::uint8_t> data = an_image(5000);
+  for (std::size_t step : {std::size_t{1}, std::size_t{7}, std::size_t{2048}, std::size_t{5000}}) {
+    FakeSlot refused;
+    {
+      ota::SlotImage<FakeSlot> image(refused);
+      feed(image, data, step);
+      CHECK(!refused.bootable());  // every byte has arrived and the signature is not judged yet (or the power goes now)
+    }
+    CHECK(!refused.bootable());    // refused, or the upload was cut
+    FakeSlot late;
+    {
+      ota::SlotImage<FakeSlot> image(late);
+      feed(image, data, step);
+      CHECK(image.commit());       // refused after that: another board, another project, an older version
+    }
+    CHECK(!late.bootable());
+    FakeSlot accepted;
+    {
+      ota::SlotImage<FakeSlot> image(accepted);
+      feed(image, data, step);
+      CHECK(image.commit());
+      image.keep();
+    }
+    CHECK(accepted.bootable());
+    CHECK(std::vector<std::uint8_t>(accepted.bytes.begin(), accepted.bytes.begin() + 5000) == data);
+  }
+}
+
+// A client that sends one byte every `every_ms`, asked with the 10 s wait of the socket.
+static bodyread::Result slow_client(std::size_t total, std::uint32_t every_ms, std::uint32_t& spent_ms) {
+  std::uint32_t now = 0, next = every_ms;
+  const auto recv = [&](std::size_t, std::size_t want) {
+    if (every_ms == 0) return static_cast<int>(want);
+    if (next - now > 10000) { now += 10000; return 0; }
+    now = next;
+    next += every_ms;
+    return 1;
+  };
+  const bodyread::Result result = bodyread::read(total, recv, [&] { return now; });
+  spent_ms = now;
+  return result;
+}
+
+static void a_slow_body_does_not_keep_the_server() {
+  std::uint32_t spent = 0;
+  CHECK(slow_client(12000, 0, spent) == bodyread::Result::kDone);
+  CHECK(slow_client(3, 1000, spent) == bodyread::Result::kDone);
+  CHECK(slow_client(12000, 14000, spent) == bodyread::Result::kTooSlow && spent <= 20000);
+  CHECK(slow_client(12000, 1000, spent) == bodyread::Result::kTooSlow && spent <= 20000);
+  CHECK(slow_client(12000, 1000000, spent) == bodyread::Result::kStalled && spent <= 30000);
+  CHECK(bodyread::read(4, [](std::size_t, std::size_t) { return -1; }, [] { return std::uint32_t{0}; }) == bodyread::Result::kClosed);
+}
+
 int main() {
   official_addresses();
   picking_the_image();
@@ -170,6 +255,8 @@ int main() {
   versions();
   signatures();
   uploaded_signatures();
+  only_an_accepted_image_can_be_started();
+  a_slow_body_does_not_keep_the_server();
   std::printf("%d checks, %d failures\n", checks, failures);
   return failures == 0 ? 0 : 1;
 }

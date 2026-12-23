@@ -4,6 +4,14 @@
 
 ### Security
 
+- **A refused firmware image can no longer be started (written and tested on a computer; the firmware of this change is NOT compiled and nothing was seen on a module):** an image refused for its signature stayed in the other slot and the change of slot booted it. The first bytes of a received image are now written only after it is accepted (upload and update from GitHub), an image refused after that is erased, and the change of slot waits for a write to end and checks the board of the image.
+
+- **A short press of the stop is not lost (written and tested on a computer; the firmware of this change is NOT compiled and nothing was seen on a module):** when the task of the control link was held up for longer than the button was pressed, the session stayed armed and took the next bytes. A press is now remembered until the link has carried it out.
+
+- **A slow request body no longer keeps the panel (written and tested on a computer; the firmware of this change is NOT compiled and nothing was seen on a module):** a client that sent a byte now and then, without signing in, held the only task of the server, so the stop button of the panel waited. A body (JSON, a signature, and what a refused request leaves unread) now has 10 seconds in all, and the wait for the signature of an upload has a limit.
+
+- **The bench switch that accepts unsigned images is said by the self-check (`BND-U01`, warn) (written and tested on a computer; the firmware of this change is NOT compiled and nothing was seen on a module).**
+
 - **The stop input holds the machine stopped when it cannot be read (written and tested on a computer; the firmware of this change is NOT compiled and nothing was seen on a board):** if the pin of the emergency stop cannot be set up, or the input is on with no pin, the node now stays stopped; before, it went on as if no stop had been asked for. The factory wiring of `machine.estop` is unchanged: a normally closed (NC) contact to ground, `estop.active_low` false, so a broken wire stops the machine (this has been the default since 0.1.5); a normally open button is chosen with `estop.active_low` true and does not detect a cut wire. The internal default of the rules now agrees with it, the host tests cover both contacts and the cut wire, the panel names the two kinds of button in the eight languages, and the hardware checklist has the test with the wire pulled off.
 ### Added
 

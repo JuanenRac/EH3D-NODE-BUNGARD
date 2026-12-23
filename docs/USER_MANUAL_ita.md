@@ -165,6 +165,7 @@ Codici di autodiagnosi (in `selfcheck_codes`; il verdetto è `ok`, `warn` o `fai
 | `BND-C02` | warn | Trame dell'inverter RS-485 non confermate. |
 | `BND-C03` | fail | L'inverter non risponde: non è certo che sia fermo. |
 | `BND-E01` | warn | Pin attivi ma ingresso di arresto fisico spento. |
+| `BND-U01` | warn | Caricamenti senza firma accettati (impostazione da banco). |
 
 Rifiuti del pannello web:
 

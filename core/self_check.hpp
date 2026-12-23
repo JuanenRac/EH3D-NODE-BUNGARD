@@ -50,6 +50,7 @@ inline const std::vector<Finding>& self_check_catalog() {
       {"BND-C02", Severity::Warn, "the frames of the spindle drive on the RS-485 line are not confirmed", "machine.vfd.frames_confirmed"},
       {"BND-C03", Severity::Fail, "the spindle drive does not answer: the spindle is not known to be stopped", "machine.rs485.tx"},
       {"BND-E01", Severity::Warn, "the pins of the machine are on and the physical emergency-stop input is off: only the program or the panel can stop the machine from the node", "machine.estop.enabled"},
+      {"BND-U01", Severity::Warn, "uploaded firmware is accepted with no signature and no newer version (bench setting)", "machine.update.allow_unsigned_upload"},
   };
   return all;
 }
@@ -126,6 +127,7 @@ inline Report self_check(const Snapshot& now, const config::MachineSettings& m) 
   if (m.spindle.drive == config::SpindleDrive::kModbus && !m.vfd.frames_confirmed) detail::raise(r, "BND-C02");
   if (now.drive_silent) detail::raise(r, "BND-C03");
   if (m.pinout.enabled && !m.estop.enabled) detail::raise(r, "BND-E01");
+  if (m.update.allow_unsigned_upload) detail::raise(r, "BND-U01");
   return r;
 }
 

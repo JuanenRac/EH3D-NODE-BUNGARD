@@ -15,6 +15,7 @@
 #include "../core/estop_input.hpp"
 #include "../core/token_brake.hpp"
 #include "../core/frame.hpp"
+#include "../core/node_wiring.hpp"
 #include "../core/send_loop.hpp"
 #include "../core/session.hpp"
 
@@ -1195,6 +1196,37 @@ static void estop_input_tests() {
   }
 }
 
+// The task of the link can be held up (a send to a program that does not read) for longer than a button is pressed: the press is remembered until it has been carried out.
+static void short_press_tests() {
+  Info info;
+  info.queue_capacity = 64;
+  Settings st;
+  st.token = "secret";
+  FakeHardware hw;
+  Session s(st, info, hw);
+  s.on_frame(frame_of(Type::Hello, text("secret")), 0);
+  s.on_frame(frame_of(Type::Arm), 1);
+  StopInput stop;
+  apply_stop(stop, s);
+  CHECK(s.armed());
+  stop.set(true);
+  stop.set(true);
+  stop.set(false);  // pressed and let go between two turns of the link
+  CHECK(stop.pending());
+  apply_stop(stop, s);
+  CHECK(!s.armed() && !s.estop_active() && !stop.pending() && hw.last_error() == Error::EmergencyStop);
+  s.on_frame(frame_of(Type::Write, {0x43, 0x00, 0x01, 0x02}), 2);
+  CHECK(hw.queue.size() == 0 && hw.last_error() == Error::NotArmed);
+  s.on_frame(frame_of(Type::Arm), 3);
+  apply_stop(stop, s);  // the press is carried out once: it does not stop the machine again
+  CHECK(s.armed());
+  const int off = hw.drivers_off;
+  stop.set(true);  // a button that stays down
+  apply_stop(stop, s);
+  apply_stop(stop, s);
+  CHECK(s.estop_active() && !s.armed() && hw.drivers_off == off + 1);
+}
+
 static void token_brake_tests() {
   Info info;
   info.queue_capacity = 64;
@@ -1316,6 +1348,7 @@ int main() {
   unit_spindle_tests();
   link_auth_tests();
   estop_input_tests();
+  short_press_tests();
   token_brake_tests();
   update_and_boot_tests();
   std::printf("%d checks, %d failed\n", g_checks, g_failed);

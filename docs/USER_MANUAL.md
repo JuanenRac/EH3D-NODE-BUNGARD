@@ -165,6 +165,7 @@ Self-check codes (in `selfcheck_codes`; the verdict is `ok`, `warn` or `fail`):
 | `BND-C02` | warn | RS-485 drive frames not confirmed. |
 | `BND-C03` | fail | Spindle drive does not answer: not known to be stopped. |
 | `BND-E01` | warn | Pins on but the physical stop input off. |
+| `BND-U01` | warn | Unsigned uploads accepted (bench setting). |
 
 Refusals of the web panel:
 

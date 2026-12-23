@@ -32,7 +32,9 @@
 
 #include "core/json.hpp"
 #include "core/release_assets.hpp"
+#include "core/ota_slot.hpp"
 #include "core/release_sig.hpp"
+#include "slot_flash.hpp"
 #include "core/semver.hpp"
 #include "node_guard.hpp"
 
@@ -229,6 +231,8 @@ InstallResult install(const char* repo, const CheckResult& offer) {
   if (total > target->size) { result.error = "bad_size"; esp_http_client_close(client); esp_http_client_cleanup(client); return result; }
   esp_ota_handle_t handle = 0;
   if (esp_ota_begin(target, total, &handle) != ESP_OK) { result.error = "ota_begin"; esp_http_client_close(client); esp_http_client_cleanup(client); return result; }
+  SlotFlash flash{handle, target};
+  ota::SlotImage<SlotFlash> image(flash);   // the slot cannot be started until the image is accepted (core/ota_slot.hpp)
   mbedtls_sha256_context sha;
   mbedtls_sha256_init(&sha);
   mbedtls_sha256_starts(&sha, 0);
@@ -249,7 +253,7 @@ InstallResult install(const char* repo, const CheckResult& offer) {
       first = false;
       if (chunk[0] != 0xE9) { result.error = "not_firmware"; failed = true; break; }   // the magic byte of an ESP32 image
     }
-    if (esp_ota_write(handle, chunk, static_cast<std::size_t>(n)) != ESP_OK) { result.error = "ota_write"; failed = true; break; }
+    if (!image.write(chunk, static_cast<std::size_t>(n))) { result.error = "ota_write"; failed = true; break; }
     mbedtls_sha256_update(&sha, chunk, static_cast<std::size_t>(n));
     mbedtls_sha512_update(&sha512, chunk, static_cast<std::size_t>(n));
     got += static_cast<std::size_t>(n);
@@ -280,6 +284,7 @@ InstallResult install(const char* repo, const CheckResult& offer) {
     result.error = release_sig::error_code(verdict);
     return result;
   }
+  if (!image.commit()) { esp_ota_abort(handle); result.error = "ota_write"; return result; }
   if (esp_ota_end(handle) != ESP_OK) { result.error = "image_invalid"; return result; }
   esp_app_desc_t description{};
   if (esp_ota_get_partition_description(target, &description) != ESP_OK || std::strcmp(description.project_name, esp_app_get_description()->project_name) != 0) {
@@ -302,6 +307,7 @@ InstallResult install(const char* repo, const CheckResult& offer) {
     return result;
   }
   if (esp_ota_set_boot_partition(target) != ESP_OK) { result.error = "ota_boot"; return result; }
+  image.keep();
   ESP_LOGW(kTag, "firmware %s (%u bytes) installed from GitHub in %s", description.version, static_cast<unsigned>(total), target->label);
   result.ok = true;
   result.version = description.version;
