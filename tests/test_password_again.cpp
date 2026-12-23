@@ -35,6 +35,14 @@ void what_asks_for_the_password() {
   s = base; s.node_name = "other"; s.machine.link.port += 1; s.machine.link.queue_bytes += 1024; s.machine.link.hello_timeout_ms += 1; s.machine.vfd.poll_ms += 1;
   s.machine.selfcheck.enabled = !s.machine.selfcheck.enabled;
   CHECK(!password_again::needed(base, s));   // every other setting is saved as before
+
+  // through the document the panel sends: the same values resent ask nothing, a changed one does, and the password in the document is not a setting
+  Settings out;
+  eh3d::config::Problems problems;
+  CHECK(eh3d::config::load(eh3d::config::to_json(base, true), base, out, problems) && !password_again::needed(base, out));
+  CHECK(eh3d::config::load(R"({"machine":{"estop":{"release_ms":90},"password_again":"secret-password"}})", base, out, problems));
+  CHECK(password_again::needed(base, out));
+  CHECK(eh3d::config::to_json(out, true).find("secret-password") == std::string::npos);
 }
 
 // Whatever can undo a protection asks too: the master switch and the wiring of the pins, the spindle and its drive, and what stops the machine when the program is gone.
@@ -63,13 +71,6 @@ void what_could_undo_a_protection() {
   s = base; s.machine.link.allow_open = s.machine.link.allow_plain_token = s.machine.link.finish_on_loss = false;
   CHECK(!password_again::needed(base, s));   // switching them off only makes the node safer
 
-  // through the document the panel sends: the same values resent ask nothing, a changed one does, and the password in the document is not a setting
-  Settings out;
-  eh3d::config::Problems problems;
-  CHECK(eh3d::config::load(eh3d::config::to_json(base, true), base, out, problems) && !password_again::needed(base, out));
-  CHECK(eh3d::config::load(R"({"machine":{"estop":{"release_ms":90},"password_again":"secret-password"}})", base, out, problems));
-  CHECK(password_again::needed(base, out));
-  CHECK(eh3d::config::to_json(out, true).find("secret-password") == std::string::npos);
 }
 
 // Creating a user, changing a password and making somebody an administrator ask too: without that, an open session makes itself a password that answers every other question.
