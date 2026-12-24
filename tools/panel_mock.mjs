@@ -64,6 +64,7 @@ const machine = {
   lamps: { home_x: 1, home_y: 2, home_z: 7, enable: 8, tool: 38, active_low: true },
   spindle: { max_rpm: 24000, pwm_pin: 4, pwm_hz: 2000, pwm_inverted: false, fwd_pin: 5, rev_pin: 6, dir_single: false, outputs_active_low: false, reverse_delay_ms: 3000 },
   update: { allow_unsigned_upload: false },
+  stop: { drop_tx_fifo: false, safe_state_on_restart: false },
 };
 let token = "mock-token";
 let sigWaiting = false;   // the .sig of the next uploaded image was sent

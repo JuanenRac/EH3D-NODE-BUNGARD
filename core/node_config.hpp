@@ -145,8 +145,21 @@ struct PinoutSetting {
   bool enabled = board::kPinoutOnByDefault;
 };
 
+// What a stop and a restart put on the line to the control unit, beyond the drivers-off byte. Both off: neither has been run on a board. A firmware built with the option of the
+// same name (Kconfig) does it whatever the setting says (effective_stop()). Read when the node starts.
+struct StopSetting {
+  bool drop_tx_fifo = false;            // a stop empties the transmit FIFO of the chip before the drivers-off byte
+  bool safe_state_on_restart = false;   // drivers off when the node starts and before it restarts
+};
+
+// What the node does: a setting adds to what the build turned on and never takes it away.
+inline StopSetting effective_stop(const StopSetting& set, const StopSetting& built) {
+  return {set.drop_tx_fifo || built.drop_tx_fifo, set.safe_state_on_restart || built.safe_state_on_restart};
+}
+
 struct MachineSettings {
   PinoutSetting pinout;
+  StopSetting stop;
   LinkSetting link;
   UartSetting uart;
   LampsSetting lamps;
@@ -182,6 +195,10 @@ inline void machine_read(const json::Value& machine, MachineSettings& m, Problem
   if (const json::Value* pinout = machine.get("pinout"); pinout != nullptr && pinout->is_object()) {
     read_bool(*pinout, "enabled", m.pinout.enabled, prefix + "pinout.enabled", problems);
   } else if (machine.get("pinout") != nullptr) bad(problems, prefix + "pinout", "invalid");
+  if (const json::Value* stop = machine.get("stop"); stop != nullptr && stop->is_object()) {
+    read_bool(*stop, "drop_tx_fifo", m.stop.drop_tx_fifo, prefix + "stop.drop_tx_fifo", problems);
+    read_bool(*stop, "safe_state_on_restart", m.stop.safe_state_on_restart, prefix + "stop.safe_state_on_restart", problems);
+  } else if (machine.get("stop") != nullptr) bad(problems, prefix + "stop", "invalid");
   if (const json::Value* link = machine.get("link"); link != nullptr && link->is_object()) {
     const std::string p = prefix + "link.";
     read_int(*link, "port", m.link.port, 1, 65535, p + "port", problems);
@@ -387,6 +404,7 @@ inline Problems validate(const Settings& s) {
 // The members of the `machine` object (without the braces' owner: the caller opens the object). `secrets`: true writes the token (for flash storage); false replaces it with a "token_set" flag.
 inline void machine_write(json::Writer& w, const MachineSettings& m, bool secrets) {
   w.key("pinout").begin_object().field("enabled", m.pinout.enabled).end_object();
+  w.key("stop").begin_object().field("drop_tx_fifo", m.stop.drop_tx_fifo).field("safe_state_on_restart", m.stop.safe_state_on_restart).end_object();
   w.key("link").begin_object().field("port", m.link.port);
   if (secrets) w.field("token", m.link.token); else w.field("token_set", !m.link.token.empty());
   w.field("allow_open", m.link.allow_open).field("allow_plain_token", m.link.allow_plain_token).field("idle_ms", m.link.idle_ms).field("hello_timeout_ms", m.link.hello_timeout_ms)

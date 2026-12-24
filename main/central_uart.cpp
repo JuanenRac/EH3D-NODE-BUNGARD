@@ -45,7 +45,7 @@ SemaphoreHandle_t g_lock = nullptr;
 SemaphoreHandle_t g_tx = nullptr;   // held by the writer from taking a chunk out of the queue until it is written, and by the stop around its 0xC0: the order on the line is the order of the decisions
 std::atomic<std::uint32_t> g_sent{0};
 
-// Two behaviours that change what goes out on the line, both off unless the build turns them on (Kconfig): neither has been run on a board.
+// Two behaviours that change what goes out on the line, both off unless the build (Kconfig) or the settings (machine.stop) turn them on: neither has been run on a board.
 #if CONFIG_EH3D_STOP_DROPS_TX_FIFO
 constexpr bool kStopDropsTxFifo = true;
 #else
@@ -56,10 +56,11 @@ constexpr bool kSafeStateOnRestart = true;
 #else
 constexpr bool kSafeStateOnRestart = false;
 #endif
+config::StopSetting g_stop;   // what the node does: the build's options and the settings, taken once when the line starts
 static_assert(eh3d::bungard::kTxFifoBytes >= SOC_UART_FIFO_LEN, "the latch must cover the whole transmit FIFO");
 
 // the first latch of the control unit as the bytes sent leave it; touched only while g_tx is held
-eh3d::bungard::SpindleLatch g_latch{kStopDropsTxFifo ? eh3d::bungard::kTxFifoBytes : 0};
+eh3d::bungard::SpindleLatch g_latch;   // built again in uart_start() when a stop empties the FIFO
 
 class UartLine final : public eh3d::bungard::StopLine {
  public:
@@ -135,15 +136,17 @@ void safe_state_before_restart() {
     g_event_count = 0;
     xSemaphoreGive(g_lock);
   }
-  eh3d::bungard::drivers_off(g_line, g_latch, kStopDropsTxFifo);
+  eh3d::bungard::drivers_off(g_line, g_latch, g_stop.drop_tx_fifo);
   uart_wait_tx_done(kPort, pdMS_TO_TICKS(50));
   spindle_set(0, false);
   vTaskDelay(pdMS_TO_TICKS(100));   // time for the task of the drive on the RS-485 line to send its stop
 }
 }  // namespace
 
-bool uart_start(const config::UartSetting& pins, std::size_t queue_bytes) {
+bool uart_start(const config::UartSetting& pins, const config::StopSetting& stop, std::size_t queue_bytes) {
   g_pins = pins;
+  g_stop = config::effective_stop(stop, {kStopDropsTxFifo, kSafeStateOnRestart});
+  g_latch = eh3d::bungard::SpindleLatch{g_stop.drop_tx_fifo ? eh3d::bungard::kTxFifoBytes : 0};
   g_queue = new eh3d::bungard::ByteQueue(queue_bytes);
   g_lock = xSemaphoreCreateMutex();
   g_tx = xSemaphoreCreateMutex();
@@ -176,11 +179,11 @@ bool uart_start(const config::UartSetting& pins, std::size_t queue_bytes) {
   configure_input(g_pins.ri);
   configure_input(g_pins.dcd);
   // a node that starts does not know what the control unit was left doing: the drivers are switched off before anything else is sent
-  if (kSafeStateOnRestart) eh3d::bungard::drivers_off(g_line, g_latch, false);
+  if (g_stop.safe_state_on_restart) eh3d::bungard::drivers_off(g_line, g_latch, false);
   nodeguard::expect_task("eh3d-uart-tx");
   // The writer outranks the network tasks: a late chunk is a pause in the middle of a move.
   if (xTaskCreate(writer_task, "eh3d-uart-tx", 3072, nullptr, configMAX_PRIORITIES - 3, nullptr) != pdPASS) return false;
-  if (kSafeStateOnRestart && esp_register_shutdown_handler(safe_state_before_restart) != ESP_OK) ESP_LOGE(kTag, "the stop before a restart could not be registered");
+  if (g_stop.safe_state_on_restart && esp_register_shutdown_handler(safe_state_before_restart) != ESP_OK) ESP_LOGE(kTag, "the stop before a restart could not be registered");
   ESP_LOGI(kTag, "control unit line ready: %d baud, TX %d, RX %d, DTR %d, queue %u bytes", kBaud, g_pins.tx, g_pins.rx, g_pins.dtr, static_cast<unsigned>(queue_bytes));
   return true;
 }
@@ -249,7 +252,7 @@ void send_drivers_off() {
   if (g_tx != nullptr) xSemaphoreTake(g_tx, portMAX_DELAY);
   flush_queue();
   // 0xC0, then the release of the latch where the control unit's own spindle was told to run (0xC0 does not reach it)
-  eh3d::bungard::drivers_off(g_line, g_latch, kStopDropsTxFifo);
+  eh3d::bungard::drivers_off(g_line, g_latch, g_stop.drop_tx_fifo);
   if (g_tx != nullptr) xSemaphoreGive(g_tx);
 }
 

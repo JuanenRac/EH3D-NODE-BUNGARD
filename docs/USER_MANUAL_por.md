@@ -61,7 +61,7 @@ HTTP na porta 80 e HTTPS na 443 com um certificado que o próprio nó cria (modo
 | System | Reinício, reposição de fábrica, reinício periódico, fuso horário e NTP, exportar e importar definições (a exportação contém segredos: guarde-a em privado). |
 | Help | Um tópico de ajuda por página. |
 
-**Algumas ações pedem novamente a palavra-passe.** A sessão aberta não basta para: criar um utilizador, alterar qualquer palavra-passe (a própria também), tornar alguém administrador, repor o nó de fábrica ou alterar a entrada de paragem (`estop.*`), os pinos e a sua cablagem (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` exceto `poll_ms`), os limites da ligação para silêncio, esvaziamento e travão de tokens (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), ou ativar `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` ou `update.allow_unsigned_upload`. O nó pede a palavra-passe de quem iniciou sessão e verifica-a ele próprio (`password_again` no corpo do pedido; `current` ao alterar a própria palavra-passe). As palavras-passe erradas contam para o mesmo limite do início de sessão, e a palavra-passe nunca é guardada nem registada. Também é pedida para exportar as definições (o ficheiro contém os segredos; `POST /api/v1/config/export`), eliminar um utilizador, alterar o token de acesso (`link.token`) e alterar uma definição de rede (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). A paragem da máquina nunca a pede. As restantes definições são guardadas como antes, tal como retirar um direito.
+**Algumas ações pedem novamente a palavra-passe.** A sessão aberta não basta para: criar um utilizador, alterar qualquer palavra-passe (a própria também), tornar alguém administrador, repor o nó de fábrica ou alterar a entrada de paragem (`estop.*`), o que uma paragem e um reinício enviam (`stop.*`), os pinos e a sua cablagem (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` exceto `poll_ms`), os limites da ligação para silêncio, esvaziamento e travão de tokens (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), ou ativar `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` ou `update.allow_unsigned_upload`. O nó pede a palavra-passe de quem iniciou sessão e verifica-a ele próprio (`password_again` no corpo do pedido; `current` ao alterar a própria palavra-passe). As palavras-passe erradas contam para o mesmo limite do início de sessão, e a palavra-passe nunca é guardada nem registada. Também é pedida para exportar as definições (o ficheiro contém os segredos; `POST /api/v1/config/export`), eliminar um utilizador, alterar o token de acesso (`link.token`) e alterar uma definição de rede (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). A paragem da máquina nunca a pede. As restantes definições são guardadas como antes, tal como retirar um direito.
 
 ## Interfaces
 
@@ -94,6 +94,8 @@ Editam-se no painel e ficam em flash. As chaves estão sob `machine.`.
 
 | Chave | Predefinição | Significado |
 |---|---|---|
+| `stop.drop_tx_fifo` | `off` | Uma paragem esvazia a FIFO de transmissão antes de `0xC0` (não experimentado numa placa; pede a palavra-passe; aplica-se ao reiniciar). |
+| `stop.safe_state_on_restart` | `off` | `0xC0` no arranque do nó e antes de reiniciar (não experimentado numa placa; pede a palavra-passe; aplica-se ao reiniciar). |
 | `link.port` | `5800` | Porta TCP da ligação. |
 | `link.token` | — | Token de acesso, só escrita. |
 | `link.allow_open` | `off` | Aceitar controlo sem token (só bancada). |
@@ -119,7 +121,7 @@ Editam-se no painel e ficam em flash. As chaves estão sob `machine.`.
 
 - Nada é aceite antes de um início de sessão válido, e bytes só armado.
 - Uma sessão armada calada ou caída (3 s) esvazia a fila, envia `0xC0` (drivers desligados) e põe a árvore a 0, salvo `finish_on_loss`.
-- Até 128 bytes já na FIFO de transmissão (cerca de 33 ms) ainda saem após uma paragem.
+- Até 128 bytes já na FIFO de transmissão (cerca de 33 ms) ainda saem após uma paragem. Com `stop.drop_tx_fifo` (ou a opção de compilação `EH3D_STOP_DROPS_TX_FIFO`) ativo, são descartados.
 - Com `estop.enabled`, uma pressão ou fio partido para árvore, fila e drivers e impede armar até soltar. Desligado de fábrica.
 - A árvore só arranca armada, limita-se a `max_rpm` e nunca inverte em rotação. Sem travão.
 - O trinco da árvore da própria unidade de controlo é libertado em cada paragem após uso; um nó reiniciado não conhece o estado (não confirmado numa máquina).

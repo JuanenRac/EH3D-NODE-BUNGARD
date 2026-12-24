@@ -61,7 +61,7 @@ HTTP auf Port 80 und HTTPS auf 443 mit einem selbst erzeugten Zertifikat (Modus 
 | System | Neustart, Werksreset, periodischer Neustart, Zeitzone und NTP, Einstellungen exportieren und importieren (der Export enthält Geheimnisse: privat halten). |
 | Help | Ein Hilfethema je Seite. |
 
-**Manches verlangt das Passwort erneut.** Eine offene Sitzung allein genügt nicht, um: einen Benutzer anzulegen, irgendein Passwort zu ändern (auch das eigene), jemanden zum Administrator zu machen, den Knoten auf Werkseinstellungen zurückzusetzen oder Folgendes zu ändern: den Stopp-Eingang (`estop.*`), die Pins und ihre Verdrahtung (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` außer `poll_ms`), die Grenzen der Verbindung für Stille, Abarbeiten und Token-Bremse (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`) oder das Einschalten von `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` oder `update.allow_unsigned_upload`. Der Knoten verlangt das Passwort der angemeldeten Person und prüft es selbst (`password_again` im Inhalt der Anfrage; `current` beim Ändern des eigenen Passworts). Falsche Passwörter zählen für dieselbe Grenze wie bei der Anmeldung, und das Passwort wird nie gespeichert oder protokolliert. Es wird auch verlangt, um die Einstellungen zu exportieren (die Datei enthält die Geheimnisse; `POST /api/v1/config/export`), einen Benutzer zu löschen, das Zugriffstoken (`link.token`) oder eine Netzwerkeinstellung (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`) zu ändern. Das Anhalten der Maschine verlangt es nie. Alle anderen Einstellungen werden wie bisher gespeichert, ebenso das Entziehen eines Rechts.
+**Manches verlangt das Passwort erneut.** Eine offene Sitzung allein genügt nicht, um: einen Benutzer anzulegen, irgendein Passwort zu ändern (auch das eigene), jemanden zum Administrator zu machen, den Knoten auf Werkseinstellungen zurückzusetzen oder Folgendes zu ändern: den Stopp-Eingang (`estop.*`), das, was ein Halt und ein Neustart senden (`stop.*`), die Pins und ihre Verdrahtung (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` außer `poll_ms`), die Grenzen der Verbindung für Stille, Abarbeiten und Token-Bremse (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`) oder das Einschalten von `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` oder `update.allow_unsigned_upload`. Der Knoten verlangt das Passwort der angemeldeten Person und prüft es selbst (`password_again` im Inhalt der Anfrage; `current` beim Ändern des eigenen Passworts). Falsche Passwörter zählen für dieselbe Grenze wie bei der Anmeldung, und das Passwort wird nie gespeichert oder protokolliert. Es wird auch verlangt, um die Einstellungen zu exportieren (die Datei enthält die Geheimnisse; `POST /api/v1/config/export`), einen Benutzer zu löschen, das Zugriffstoken (`link.token`) oder eine Netzwerkeinstellung (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`) zu ändern. Das Anhalten der Maschine verlangt es nie. Alle anderen Einstellungen werden wie bisher gespeichert, ebenso das Entziehen eines Rechts.
 
 ## Schnittstellen
 
@@ -94,6 +94,8 @@ In der Oberfläche bearbeitet, im Flash gespeichert. Die Schlüssel liegen unter
 
 | Schlüssel | Vorgabe | Bedeutung |
 |---|---|---|
+| `stop.drop_tx_fifo` | `off` | Ein Halt leert den Sende-FIFO vor `0xC0` (nicht auf Platine erprobt; verlangt das Passwort; gilt ab Neustart). |
+| `stop.safe_state_on_restart` | `off` | `0xC0` beim Start des Knotens und vor einem Neustart (nicht auf Platine erprobt; verlangt das Passwort; gilt ab Neustart). |
 | `link.port` | `5800` | TCP-Port der Steuerverbindung. |
 | `link.token` | — | Zugriffstoken, nur schreibbar. |
 | `link.allow_open` | `off` | Steuerung ohne Token zulassen (nur Werkbank). |
@@ -119,7 +121,7 @@ In der Oberfläche bearbeitet, im Flash gespeichert. Die Schlüssel liegen unter
 
 - Vor gültiger Anmeldung wird nichts angenommen, Bytes nur im scharfen Zustand.
 - Eine stumme oder abgebrochene scharfe Sitzung (3 s) leert die Warteschlange, sendet `0xC0` (Treiber aus) und setzt die Spindel auf 0, außer `finish_on_loss` ist an.
-- Bis zu 128 Bytes im Sende-FIFO (etwa 33 ms) gehen nach einem Stopp noch hinaus.
+- Bis zu 128 Bytes im Sende-FIFO (etwa 33 ms) gehen nach einem Stopp noch hinaus. Ist `stop.drop_tx_fifo` (oder die Build-Option `EH3D_STOP_DROPS_TX_FIFO`) an, werden sie verworfen.
 - Mit `estop.enabled` stoppt ein Druck oder Drahtbruch Spindel, Warteschlange und Treiber und verhindert das Scharfschalten bis zum Loslassen. Vorgabe: aus.
 - Die Spindel startet nur scharf, ist auf `max_rpm` begrenzt und wechselt nie im Lauf die Richtung. Keine Bremse.
 - Das Spindel-Latch der Steuerung wird bei jedem Stopp nach dessen Nutzung gelöst; ein neu gestarteter Knoten kennt seinen Zustand nicht (an keiner Maschine bestätigt).

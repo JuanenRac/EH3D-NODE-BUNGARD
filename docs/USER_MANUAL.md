@@ -61,7 +61,7 @@ HTTP on port 80 and HTTPS on 443 with a certificate the node makes for itself (m
 | System | Restart, factory reset, periodic restart, time zone and NTP, export and import of settings (the export holds secrets: keep it private). |
 | Help | A help topic for each page. |
 
-**Some things ask for the password again.** An open session alone is not enough for: creating a user, changing any password (your own too), making somebody an administrator, resetting the node to factory settings, or changing the stop input (`estop.*`), the pins and their wiring (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` except `poll_ms`), the silence, draining and token-brake limits of the link (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), or switching on `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` or `update.allow_unsigned_upload`. The node asks for the password of the person signed in and checks it itself (`password_again` in the body of the request; `current` when you change your own password). Wrong passwords count against the same limit as the sign-in, and the password is never stored or logged. It also asks to export the settings (the file holds the secrets; `POST /api/v1/config/export`), to delete a user, to change the access token (`link.token`) and to change a network setting (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). Stopping the machine never asks. Every other setting is saved as before, and so is taking a right away.
+**Some things ask for the password again.** An open session alone is not enough for: creating a user, changing any password (your own too), making somebody an administrator, resetting the node to factory settings, or changing the stop input (`estop.*`), what a stop and a restart send (`stop.*`), the pins and their wiring (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` except `poll_ms`), the silence, draining and token-brake limits of the link (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), or switching on `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` or `update.allow_unsigned_upload`. The node asks for the password of the person signed in and checks it itself (`password_again` in the body of the request; `current` when you change your own password). Wrong passwords count against the same limit as the sign-in, and the password is never stored or logged. It also asks to export the settings (the file holds the secrets; `POST /api/v1/config/export`), to delete a user, to change the access token (`link.token`) and to change a network setting (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). Stopping the machine never asks. Every other setting is saved as before, and so is taking a right away.
 
 ## Interfaces
 
@@ -94,6 +94,8 @@ Edited on the panel and kept in flash. The keys are under `machine.`.
 
 | Key | Default | Meaning |
 |---|---|---|
+| `stop.drop_tx_fifo` | `off` | A stop empties the transmit FIFO before `0xC0` (not tried on a board; asks for the password; taken at restart). |
+| `stop.safe_state_on_restart` | `off` | `0xC0` when the node starts and before it restarts (not tried on a board; asks for the password; taken at restart). |
 | `link.port` | `5800` | TCP port of the control link. |
 | `link.token` | — | Access token, write-only. |
 | `link.allow_open` | `off` | Accept control with no token (bench only). |
@@ -119,7 +121,7 @@ Edited on the panel and kept in flash. The keys are under `machine.`.
 
 - Nothing is accepted before a good login, and bytes only while armed.
 - A silent or dropped armed session (3 s) empties the queue, sends `0xC0` (drivers off) and sets the spindle to 0, unless `finish_on_loss` is on.
-- Up to 128 bytes already in the transmit FIFO (about 33 ms) still go out after a stop.
+- Up to 128 bytes already in the transmit FIFO (about 33 ms) still go out after a stop, unless `stop.drop_tx_fifo` (or the build option `EH3D_STOP_DROPS_TX_FIFO`) is on.
 - With `estop.enabled`, a press or a broken wire stops spindle, queue and drivers and blocks arming until released. It is off by default.
 - The spindle starts only while armed, is limited to `max_rpm` and never reverses while turning. No brake is applied.
 - The control unit's own spindle latch is released on every stop after it was run; a node that restarted does not know its state (unconfirmed on a machine).

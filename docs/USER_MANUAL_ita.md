@@ -61,7 +61,7 @@ HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo
 | System | Riavvio, ripristino di fabbrica, riavvio periodico, fuso orario e NTP, esportazione e importazione delle impostazioni (l'esportazione contiene segreti: tenerla privata). |
 | Help | Un argomento di aiuto per ogni pagina. |
 
-**Alcune azioni richiedono di nuovo la password.** La sola sessione aperta non basta per: creare un utente, cambiare qualsiasi password (anche la propria), rendere qualcuno amministratore, ripristinare il nodo alle impostazioni di fabbrica o modificare l'ingresso di arresto (`estop.*`), i pin e il loro cablaggio (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` tranne `poll_ms`), i limiti del collegamento per silenzio, svuotamento e freno dei token (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), o l'attivazione di `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` o `update.allow_unsigned_upload`. Il nodo chiede la password della persona che ha effettuato l'accesso e la verifica da sé (`password_again` nel corpo della richiesta; `current` quando si cambia la propria password). Le password errate contano nello stesso limite dell'accesso, e la password non viene mai salvata né registrata. Viene richiesta anche per esportare le impostazioni (il file contiene i segreti; `POST /api/v1/config/export`), eliminare un utente, cambiare il token di accesso (`link.token`) e cambiare un'impostazione di rete (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). L'arresto della macchina non la richiede mai. Le altre impostazioni si salvano come prima, così come togliere un diritto.
+**Alcune azioni richiedono di nuovo la password.** La sola sessione aperta non basta per: creare un utente, cambiare qualsiasi password (anche la propria), rendere qualcuno amministratore, ripristinare il nodo alle impostazioni di fabbrica o modificare l'ingresso di arresto (`estop.*`), ciò che inviano un arresto e un riavvio (`stop.*`), i pin e il loro cablaggio (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` tranne `poll_ms`), i limiti del collegamento per silenzio, svuotamento e freno dei token (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), o l'attivazione di `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` o `update.allow_unsigned_upload`. Il nodo chiede la password della persona che ha effettuato l'accesso e la verifica da sé (`password_again` nel corpo della richiesta; `current` quando si cambia la propria password). Le password errate contano nello stesso limite dell'accesso, e la password non viene mai salvata né registrata. Viene richiesta anche per esportare le impostazioni (il file contiene i segreti; `POST /api/v1/config/export`), eliminare un utente, cambiare il token di accesso (`link.token`) e cambiare un'impostazione di rete (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). L'arresto della macchina non la richiede mai. Le altre impostazioni si salvano come prima, così come togliere un diritto.
 
 ## Interfacce
 
@@ -94,6 +94,8 @@ Si modificano nel pannello e restano in flash. Le chiavi sono sotto `machine.`.
 
 | Chiave | Predefinito | Significato |
 |---|---|---|
+| `stop.drop_tx_fifo` | `off` | Un arresto svuota la FIFO di trasmissione prima di `0xC0` (non provato su scheda; richiede la password; applicato al riavvio). |
+| `stop.safe_state_on_restart` | `off` | `0xC0` all'avvio del nodo e prima del riavvio (non provato su scheda; richiede la password; applicato al riavvio). |
 | `link.port` | `5800` | Porta TCP del collegamento. |
 | `link.token` | — | Token di accesso, sola scrittura. |
 | `link.allow_open` | `off` | Accettare il controllo senza token (solo banco). |
@@ -119,7 +121,7 @@ Si modificano nel pannello e restano in flash. Le chiavi sono sotto `machine.`.
 
 - Nulla è accettato prima di un accesso valido, e byte solo da armato.
 - Una sessione armata muta o caduta (3 s) svuota la coda, invia `0xC0` (driver spenti) e porta il mandrino a 0, salvo `finish_on_loss`.
-- Fino a 128 byte già nella FIFO di trasmissione (circa 33 ms) escono ancora dopo un arresto.
+- Fino a 128 byte già nella FIFO di trasmissione (circa 33 ms) escono ancora dopo un arresto. Con `stop.drop_tx_fifo` (o l'opzione di compilazione `EH3D_STOP_DROPS_TX_FIFO`) attivo, vengono scartati.
 - Con `estop.enabled`, una pressione o un filo rotto ferma mandrino, coda e driver e impedisce di armare fino al rilascio. Disattivato di fabbrica.
 - Il mandrino parte solo da armato, è limitato a `max_rpm` e non inverte mai in rotazione. Nessun freno.
 - Il latch del mandrino proprio dell'unità di controllo viene rilasciato a ogni arresto dopo l'uso; un nodo riavviato non ne conosce lo stato (non confermato su una macchina).

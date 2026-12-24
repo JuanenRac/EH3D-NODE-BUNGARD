@@ -61,7 +61,7 @@ HTTP en el puerto 80 y HTTPS en el 443 con un certificado que el propio nodo gen
 | System | Reinicio, borrado de fábrica, reinicio periódico, zona horaria y NTP, exportar e importar ajustes (la exportación contiene secretos: guárdela en privado). |
 | Help | Un tema de ayuda por cada página. |
 
-**Algunas cosas piden la contraseña otra vez.** La sesión abierta no basta para: crear un usuario, cambiar cualquier contraseña (también la propia), hacer administrador a alguien, restablecer el nodo de fábrica ni cambiar la entrada de parada (`estop.*`), los pines y su cableado (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` salvo `poll_ms`), los límites de silencio, vaciado y freno de tokens del enlace (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), o activar `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` o `update.allow_unsigned_upload`. El nodo pide la contraseña de quien ha iniciado sesión y la comprueba él mismo (`password_again` en el cuerpo de la petición; `current` al cambiar la contraseña propia). Las contraseñas erróneas cuentan para el mismo límite que el inicio de sesión, y la contraseña nunca se guarda ni se registra. También la piden exportar la configuración (el archivo lleva los secretos; `POST /api/v1/config/export`), borrar un usuario, cambiar el token de acceso (`link.token`) y cambiar un ajuste de red (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). La parada de la máquina nunca la pide. Los demás ajustes se guardan como antes, igual que quitar un permiso.
+**Algunas cosas piden la contraseña otra vez.** La sesión abierta no basta para: crear un usuario, cambiar cualquier contraseña (también la propia), hacer administrador a alguien, restablecer el nodo de fábrica ni cambiar la entrada de parada (`estop.*`), lo que envían una parada y un reinicio (`stop.*`), los pines y su cableado (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` salvo `poll_ms`), los límites de silencio, vaciado y freno de tokens del enlace (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), o activar `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` o `update.allow_unsigned_upload`. El nodo pide la contraseña de quien ha iniciado sesión y la comprueba él mismo (`password_again` en el cuerpo de la petición; `current` al cambiar la contraseña propia). Las contraseñas erróneas cuentan para el mismo límite que el inicio de sesión, y la contraseña nunca se guarda ni se registra. También la piden exportar la configuración (el archivo lleva los secretos; `POST /api/v1/config/export`), borrar un usuario, cambiar el token de acceso (`link.token`) y cambiar un ajuste de red (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). La parada de la máquina nunca la pide. Los demás ajustes se guardan como antes, igual que quitar un permiso.
 
 ## Interfaces
 
@@ -94,6 +94,8 @@ Se editan en el panel y se guardan en flash. Las claves cuelgan de `machine.`.
 
 | Clave | Por defecto | Significado |
 |---|---|---|
+| `stop.drop_tx_fifo` | `off` | Una parada vacía la FIFO de transmisión antes de `0xC0` (no probado en placa; pide la contraseña; se aplica al reiniciar). |
+| `stop.safe_state_on_restart` | `off` | `0xC0` al arrancar el nodo y antes de reiniciarlo (no probado en placa; pide la contraseña; se aplica al reiniciar). |
 | `link.port` | `5800` | Puerto TCP del enlace de control. |
 | `link.token` | — | Token de acceso, solo escritura. |
 | `link.allow_open` | `off` | Aceptar control sin token (solo banco). |
@@ -119,7 +121,7 @@ Se editan en el panel y se guardan en flash. Las claves cuelgan de `machine.`.
 
 - No se acepta nada antes de un inicio de sesión válido, ni bytes si no está armado.
 - Una sesión armada silenciosa o caída (3 s) vacía la cola, envía `0xC0` (drivers apagados) y pone el husillo a 0, salvo que `finish_on_loss` esté activo.
-- Hasta 128 bytes que ya estaban en la FIFO de transmisión (unos 33 ms) aún salen tras una parada.
+- Hasta 128 bytes que ya estaban en la FIFO de transmisión (unos 33 ms) aún salen tras una parada. Con `stop.drop_tx_fifo` (o la opción de compilación `EH3D_STOP_DROPS_TX_FIFO`) activada, se descartan.
 - Con `estop.enabled`, una pulsación o un cable roto detiene husillo, cola y drivers e impide armar hasta soltarlo. Viene desactivado.
 - El husillo solo arranca armado, se limita a `max_rpm` y nunca invierte girando. No se aplica freno.
 - El enclavamiento del husillo propio de la unidad de control se libera en cada parada tras haberlo arrancado; un nodo reiniciado no conoce su estado (sin confirmar en una máquina).

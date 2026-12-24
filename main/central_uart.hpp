@@ -15,7 +15,7 @@ namespace eh3d {
 
 // Starts the UART (38400 8N1), the DTR output, the input pins and the task that sends the queue out. The pins and the polarity of the RS-232 lines are the settings' (machine.uart), and so is the
 // size of the queue (machine.link.queue_bytes).
-bool uart_start(const config::UartSetting& pins, std::size_t queue_bytes);
+bool uart_start(const config::UartSetting& pins, const config::StopSetting& stop, std::size_t queue_bytes);
 
 std::size_t queue_free();
 std::size_t queue_size();

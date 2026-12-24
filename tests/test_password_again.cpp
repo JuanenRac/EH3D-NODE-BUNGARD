@@ -28,6 +28,9 @@ void what_asks_for_the_password() {
   s = base; s.machine.estop.pin = 4; CHECK(password_again::needed(base, s));
   s = base; s.machine.estop.active_low = !s.machine.estop.active_low; CHECK(password_again::needed(base, s));
   s = base; s.machine.estop.release_ms += 1; CHECK(password_again::needed(base, s));
+  // what a stop and a restart send: either way asks, on and off
+  s = base; s.machine.stop.drop_tx_fifo = true; CHECK(password_again::needed(base, s) && password_again::needed(s, base));
+  s = base; s.machine.stop.safe_state_on_restart = true; CHECK(password_again::needed(base, s) && password_again::needed(s, base));
   s = base; s.machine.update.allow_unsigned_upload = true;
   CHECK(password_again::needed(base, s));
   CHECK(!password_again::needed(s, s));
