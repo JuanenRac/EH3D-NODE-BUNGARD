@@ -116,7 +116,7 @@ Cómo encajan las partes de este repositorio: quién lo usa, qué contiene y de 
   <img src="images/screenshots/panel-update.png" alt="panel-update" width="100%">
 </p>
 
-<p align="center"><em>La página Firmware: la actualización desde GitHub, la subida de un fichero y los dos slots, con la copia de uno sobre otro.</em></p>
+<p align="center"><em>La página Firmware: la actualización desde GitHub, la subida de un archivo y los dos slots, con la copia de uno sobre otro.</em></p>
 
 <p align="center">
   <img src="images/screenshots/panel-help.png" alt="panel-help" width="100%">
@@ -135,7 +135,7 @@ Cómo encajan las partes de este repositorio: quién lo usa, qué contiene y de 
 * **Se cuida solo:** un vigilante observa las tareas y la memoria, y un nodo que no tiene dirección tras noventa segundos abre de nuevo la red de puesta en marcha para no quedar inalcanzable.
 * **El panel del nodo como lo tienen los nodos de A.R.M.O.R.:** un menú en grupos (nodo, red, sistema) con el idioma y el cierre de sesión al pie; un Resumen (el nodo, su hardware, su reloj, su flash y su red), una página Wi-Fi con hasta tres redes de respaldo que el nodo prueba cuando se pierde la principal, una Ayuda completa y una página Acerca de y, en Firmware, la actualización desde GitHub (busca la última versión del proyecto, comprueba su SHA-256 y la instala en la otra ranura), el cambio entre las dos ranuras y la copia de la que corre en la otra.
 * **Ocho idiomas:** el panel web del nodo habla inglés, español, italiano, alemán, francés, portugués (de Portugal), chino y japonés. Los códigos `pt-br` y `fr-ca` se leen como portugués y francés; el código de cualquier otro idioma no se conoce y el panel muestra inglés.
-* **Una barra de guardar siempre presente y una copia de seguridad de la configuración:** Guardar y Guardar y reiniciar están siempre en las páginas con ajustes (apagados, con un aviso, hasta que algo cambia), Reiniciar está siempre a mano para un administrador, y la página Sistema exporta todos los ajustes a un fichero (con las contraseñas Wi-Fi y el token: guárdalo en privado) y los importa de vuelta a los formularios sin enviar nada, de modo que cada página se guarda con su propio Guardar; el id, el nombre y el nombre de host del nodo nunca cambian con una importación. La página Red edita además el nombre, el servidor de hora, la zona horaria y el reinicio periódico, y las redes Wi-Fi de respaldo ahora cuentan como un cambio y se envían al guardar. Escrito para el navegador; no probado en placa.
+* **Una barra de guardar siempre presente y una copia de seguridad de la configuración:** Guardar y Guardar y reiniciar están siempre en las páginas con ajustes (apagados, con un aviso, hasta que algo cambia), Reiniciar está siempre a mano para un administrador, y la página Sistema exporta todos los ajustes a un archivo (con las contraseñas Wi-Fi y el token: guárdalo en privado) y los importa de vuelta a los formularios sin enviar nada, de modo que cada página se guarda con su propio Guardar; el id, el nombre y el nombre de host del nodo nunca cambian con una importación. La página Red edita además el nombre, el servidor de hora, la zona horaria y el reinicio periódico, y las redes Wi-Fi de respaldo ahora cuentan como un cambio y se envían al guardar. Escrito para el navegador; no probado en placa.
 
 ## 🔒 Seguridad y protección
 
@@ -242,7 +242,7 @@ EH3D-NODE-BUNGARD/
 │   ├── self_check.hpp                           el juicio del nodo sobre sí mismo, con códigos
 │   ├── node_settings.hpp auth.hpp               ajustes y usuarios (base común)
 │   ├── netplan.hpp json.hpp                     plan de red y JSON (base común)
-│   └── release_assets.hpp semver.hpp            qué fichero de una versión es la imagen de esta placa
+│   └── release_assets.hpp semver.hpp            qué archivo de una versión es la imagen de esta placa
 ├── main/
 │   ├── app_main.cpp link_server.cpp             arranque y enlace de control
 │   ├── central_uart.cpp lamps.cpp               línea serie y LED
@@ -296,7 +296,7 @@ El README y los textos existen en inglés, español, francés, italiano, alemán
 ## 🔗 Proyectos relacionados
 
 * [EH3D-DRILLPRO](https://github.com/JuanenRac/EH3D-DRILLPRO): el programa de taladrado; maneja la máquina a través de este nodo con `connection = node`
-* [EH3D-ROUTEPRO](https://github.com/JuanenRac/EH3D-ROUTEPRO): el programa de fresado; comparte la biblioteca del protocolo y el fichero de máquina
+* [EH3D-ROUTEPRO](https://github.com/JuanenRac/EH3D-ROUTEPRO): el programa de fresado; comparte la biblioteca del protocolo y el archivo de máquina
 * [EH3D-COMMON](https://github.com/JuanenRac/EH3D-COMMON): las partes comunes de la familia EH3D; allí vive la base del firmware del nodo
 * [EH3D-SERVER](https://github.com/JuanenRac/EH3D-SERVER): el centro de la familia EH3D: ejecuta los trabajos de los programas y de los demás clientes en la máquina a través de este nodo
 

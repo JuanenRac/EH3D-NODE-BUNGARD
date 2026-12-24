@@ -8,7 +8,7 @@
   ],
   "tagline": {
     "en": "Two levels: the folders, and the files that carry the logic.",
-    "es": "Dos niveles: las carpetas y los ficheros que llevan la lógica.",
+    "es": "Dos niveles: las carpetas y los archivos que llevan la lógica.",
     "de": "Zwei Ebenen: die Ordner und die Dateien, die die Logik tragen.",
     "fr": "Deux niveaux : les dossiers et les fichiers qui portent la logique.",
     "it": "Due livelli: le cartelle e i file che portano la logica.",
@@ -58,7 +58,7 @@
             "fr": "réglages machine et broches",
             "it": "impostazioni macchina e pin",
             "ja": "機械の設定とピン規則",
-            "zh": "机床设置和引脚规则",
+            "zh": "机器设置和引脚规则",
             "pt": "definições da máquina e pinos"
           },
           "name": "node_config.hpp"
@@ -108,7 +108,7 @@
         {
           "desc": {
             "en": "which file of a release is this board's image",
-            "es": "qué fichero de una versión es la imagen de esta placa",
+            "es": "qué archivo de una versión es la imagen de esta placa",
             "it": "quale file di una versione è l'immagine di questa scheda",
             "de": "welche Datei eines Releases das Image dieser Platine ist",
             "fr": "quel fichier d'une version est l'image de cette carte",
@@ -290,7 +290,7 @@
             "fr": "le lien et les règles de la machine",
             "it": "il collegamento e le regole della macchina",
             "ja": "リンクと機械の規則",
-            "zh": "链路和机床规则",
+            "zh": "链路和机器规则",
             "pt": "a ligação e as regras da máquina"
           },
           "name": "core_tests.cpp  test_machine.cpp",
