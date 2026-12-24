@@ -8,7 +8,7 @@
 
 *本译文未经母语者审校，以英文页面为准。*
 
-本节点在 Bungard CCD 机床控制单元的 RS-232 口上替代电脑。完整接线说明见 [WIRING.md](WIRING.md)。
+本节点在 Bungard CCD 机器控制单元的 RS-232 口上替代电脑。完整接线说明见 [WIRING.md](WIRING.md)。
 
 ## 1. 所需物品
 

@@ -4,7 +4,7 @@
 
 [Manual de usuario](USER_MANUAL_spa.md)
 
-> **Nada de lo que se describe aquí se ha probado en una placa, un módulo ni una máquina.** Todo sale del código fuente, de sus ajustes y de los ficheros publicados. Compruebe cada pin con el esquema de su placa y con un polímetro, quite la herramienta y tenga una mano en el interruptor general. Nada de esto es un sistema de seguridad.
+> **Nada de lo que se describe aquí se ha probado en una placa, un módulo ni una máquina.** Todo sale del código fuente, de sus ajustes y de los archivos publicados. Compruebe cada pin con el esquema de su placa y con un polímetro, quite la herramienta y tenga una mano en el interruptor general. Nada de esto es un sistema de seguridad.
 
 *Traducción sin revisión de un hablante nativo; la referencia es la página en inglés.*
 
@@ -62,11 +62,11 @@ El nodo es el extremo DTE del cable. **Un pin del ESP32 es de 3,3 V y el RS-232 
 
 ## 5. Grabación del firmware
 
-Las órdenes siguientes usan el fichero `s3-eth`. Para la placa Wi-Fi cambie `s3-eth` por `s3-wifi`.
+Las órdenes siguientes usan el archivo `s3-eth`. Para la placa Wi-Fi cambie `s3-eth` por `s3-wifi`.
 
 Descargue `eh3d-node-bungard-0.1.6-s3-eth-complete.bin` y `eh3d-node-bungard-0.1.6-s3-eth-complete.bin.sha256` en una misma carpeta desde la [última release](https://github.com/JuanenRac/EH3D-NODE-BUNGARD/releases/latest) (0.1.6 al escribir esto; use los nombres más recientes).
 
-Compruebe la descarga en PowerShell. Los dos valores deben ser iguales; si no, no use el fichero.
+Compruebe la descarga en PowerShell. Los dos valores deben ser iguales; si no, no use el archivo.
 
 ```powershell
 (Get-FileHash .\eh3d-node-bungard-0.1.6-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
@@ -81,9 +81,9 @@ py -m esptool --chip esp32s3 -p COM5 flash_id
 py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 eh3d-node-bungard-0.1.6-s3-eth-complete.bin
 ```
 
-El fichero `-complete.bin` se graba en la dirección `0x0` y **borra los ajustes y usuarios guardados**. El `-app.bin` es solo para la página Firmware del panel, con el nodo ya funcionando.
+El archivo `-complete.bin` se graba en la dirección `0x0` y **borra los ajustes y usuarios guardados**. El `-app.bin` es solo para la página Firmware del panel, con el nodo ya funcionando.
 
-Los ficheros `.sig` son las firmas que el firmware comprueba en sus propias actualizaciones; la grabación por cable no las comprueba, así que compruebe el SHA-256.
+Los archivos `.sig` son las firmas que el firmware comprueba en sus propias actualizaciones; la grabación por cable no las comprueba, así que compruebe el SHA-256.
 
 ## 6. Primer arranque
 
