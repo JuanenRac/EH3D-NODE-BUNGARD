@@ -2,7 +2,7 @@
 
 ## Current state
 
-EH3D-NODE-BUNGARD has its rules written and tested on a computer: the frames of the link, the session and the arming, the stop on every way out, the spindle rules, the queue and the pace of the line, the settings and their ranges, the shared base (users, sessions, the network plan, JSON, the node guard), the update and the panel texts in eight languages. The firmware builds without warnings for both boards. It has not been flashed or run on a board, nothing has been connected to a machine, and the carrier board that brings the RS-232 converter, the lamp inputs and the drive of the spindle together is a design on paper.
+EH3D-NODE-BUNGARD has its rules written and tested on a computer: the frames of the link, the session and the arming, the stop on every way out, the spindle rules, the queue and the pace of the line, the settings and their ranges, the shared base (users, sessions, the network plan, JSON, the node guard), the update and the panel texts in eight languages. The firmware builds without warnings for both ESP32-S3 boards. It has not been flashed or run on a board, nothing has been connected to a machine, and the carrier board that brings the RS-232 converter, the lamp inputs and the drive of the spindle together is a design on paper.
 
 ## Capabilities
 

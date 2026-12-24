@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **The documentation matches the code:** refusing an older uploaded version is no longer listed as missing (the firmware does it), and the status names the two ESP32-S3 boards.
+
 ## [0.1.9] - The password is asked again to export, change the token or the network and delete a user (not tried on a board)
 
 ### Security
