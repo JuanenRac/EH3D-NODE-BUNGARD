@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - Stop options as a setting of the node, off by default
+
 ### Added
 
 - **The two stop options are also settings of the panel, both off (not tried on a board):** `machine.stop.drop_tx_fifo` and `machine.stop.safe_state_on_restart`, on the machine page in the eight languages. Changing either, on or off, asks for the password again, and the node takes it when it restarts. A firmware built with the option of the same name does it whatever the setting says. The factory value changes nothing.
