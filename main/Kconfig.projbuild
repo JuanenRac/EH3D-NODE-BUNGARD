@@ -49,6 +49,20 @@ config EH3D_FACTORY_RESET_GPIO
         The pin read for the erase button (low when pressed, internal pull-up). GPIO 0, the BOOT button, on the ESP32-S3 boards. The BOOT button of the ESP32-P4 board is a pin of the Ethernet
         bus, so there is none (-1) until a free pin is chosen for a button of the carrier board. A pin the machine uses is never taken for the button.
 
+config EH3D_STOP_DROPS_TX_FIFO
+    bool "A stop empties the transmit FIFO of the control unit line (not tried on a board)"
+    default n
+    help
+        Off: the bytes already in the FIFO of the chip (up to 128, about 33 ms at 38400 baud) still go out before the 0xC0 of a stop. On: the FIFO is reset first, so the 0xC0 follows the byte
+        being shifted out. The count of bytes sent then includes bytes that never left. Try it with a logic analyser on the line before a machine is connected (docs/HARDWARE_CHECKLIST.md).
+
+config EH3D_SAFE_STATE_ON_RESTART
+    bool "Drivers off when the node starts and before it restarts (not tried on a board)"
+    default n
+    help
+        On: the node sends 0xC0 as soon as the control unit line is up, and before a restart made by the firmware it empties the queue, sends 0xC0, releases the control unit's spindle and
+        stops the node's own spindle output. A crash or a watchdog reset runs only the part at the start. Off: nothing is sent at those two moments.
+
 config EH3D_NTP_SERVER
     string "NTP server (the clock of the log and of the panel)"
     default "pool.ntp.org"
