@@ -906,7 +906,7 @@ struct LineHardware : FakeHardware, StopLine {
   void send_drivers_off() override {
     FakeHardware::send_drivers_off();
     queue.clear();
-    drivers_off(*this, latch, drops);
+    eh3d::bungard::drivers_off(*this, latch, drops);   // FakeHardware has a counter of the same name
   }
   void release_unit_spindle() override { release_spindle(*this, latch); }
 };
