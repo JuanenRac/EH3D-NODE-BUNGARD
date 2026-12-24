@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **The workflows are checked by zizmor, as advice:** `.github/workflows/zizmor.yml` calls the shared reusable workflow, pinned by its full commit; only a finding of high severity fails the run, and everything from low severity up is listed in the summary of the run.
+
 ### Fixed
 
 - **The documentation matches the code:** the list of what is missing no longer says that an older uploaded version is accepted (the firmware refuses it), and the status names the two ESP32-S3 boards.
