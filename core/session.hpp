@@ -29,25 +29,65 @@ namespace eh3d::bungard {
 // machine and is NOT CONFIRMED on a machine: a byte with bit 7 set and bit 6 clear writes the first latch, whose bit 4 is the run bit of the spindle and
 // bits 0-3 its speed level; 0xC0 (drivers off) goes to the other latch and does not reach them. This keeps the first latch as the bytes that went out on
 // the line leave it, so a stop can release a run bit that the bytes set, and sends nothing when they never set it.
+//
+// A stop that empties the transmit FIFO of the chip (drivers_off() with `drop_unsent`) does not know how many of the last bytes reached the unit. The latch
+// is then built with that depth as `window`: the run bit and the output that holds the chuck count as set when any of the last `window` bytes may have left
+// them set, so a release is never withheld because the byte that would have released them was dropped.
+constexpr std::size_t kTxFifoBytes = 128;   // the transmit FIFO of the UART of the ESP32-S3 and the ESP32-P4
+
 class SpindleLatch {
  public:
+  explicit SpindleLatch(std::size_t window = 0) : window_(window), since_run_(window + 1), since_aux_(window + 1) {}
   // The bytes handed to the line, in order (bytes dropped from the queue never count).
   void sent(const std::uint8_t* data, std::size_t n) {
-    for (std::size_t i = 0; i < n; ++i)
+    for (std::size_t i = 0; i < n; ++i) {
       if ((data[i] & 0xC0) == 0x80) latch_ = data[i];
+      since_run_ = age(since_run_, kRun);
+      since_aux_ = age(since_aux_, kAux);
+    }
   }
-  // True, with the byte to put on the line in `out`, when the run bit is set: the run bit and the speed level go, the other outputs stay as they are
-  // (one of them holds the chuck). The byte counts as sent.
+  // True, with the byte to put on the line in `out`, when the run bit may be set: the run bit and the speed level go, the other outputs stay as they are
+  // (one of them holds the chuck, and it is left on when it may be on). The byte counts as sent.
   bool release(std::uint8_t& out) {
-    if ((latch_ & 0x10) == 0) return false;
-    latch_ = static_cast<std::uint8_t>(latch_ & ~0x1F);
-    out = latch_;
+    if (since_run_ > window_) return false;
+    out = static_cast<std::uint8_t>(0x80 | (since_aux_ <= window_ ? kAux : 0));
+    sent(&out, 1);
     return true;
   }
 
  private:
+  static constexpr std::uint8_t kRun = 0x10, kAux = 0x20;
+  // How many bytes ago the bit was last set in the latch (0: it is set now); no more than window_ + 1.
+  std::size_t age(std::size_t since, std::uint8_t bit) const {
+    if ((latch_ & bit) != 0) return 0;
+    return since <= window_ ? since + 1 : since;
+  }
+  std::size_t window_, since_run_, since_aux_;
   std::uint8_t latch_ = 0x80;
 };
+
+// The line to the control unit as a stop writes it (the UART in the firmware, a stand-in in the tests).
+class StopLine {
+ public:
+  virtual ~StopLine() = default;
+  // Throws away the bytes that were handed to the line and have not left it.
+  virtual void drop_unsent() = 0;
+  virtual void write(std::uint8_t byte) = 0;
+};
+
+// The release of the control unit's own spindle, when the bytes sent may have set its run bit.
+inline void release_spindle(StopLine& line, SpindleLatch& latch) {
+  std::uint8_t byte = 0;
+  if (latch.release(byte)) line.write(byte);
+}
+
+// Drivers off: 0xC0, then the release above. With `drop_unsent` the bytes still waiting on the line go first (`latch` must then have been built with the
+// depth of that buffer as its window).
+inline void drivers_off(StopLine& line, SpindleLatch& latch, bool drop_unsent) {
+  if (drop_unsent) line.drop_unsent();
+  line.write(0xC0);
+  release_spindle(line, latch);
+}
 
 // What the spindle output of the node has done since the node started, whoever ordered it (a session, a queued command, a finished job, the panel): a connection that
 // is new knows nothing of it, and the direction rules must not be passed by connecting again. Not thread safe: the firmware guards it with a mutex.

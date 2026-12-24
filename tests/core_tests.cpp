@@ -889,9 +889,14 @@ static void link_cut_tests() {
 
 // The line to the control unit as the writer of the firmware drives it: the bytes of the queue go out in order and a stop writes its own bytes after
 // them. It keeps every byte that reached the line.
-struct LineHardware : FakeHardware {
+struct LineHardware : FakeHardware, StopLine {
+  bool drops = false;       // the build option that empties the FIFO at a stop
   SpindleLatch latch;
   std::vector<std::uint8_t> line;
+  std::size_t gone = 0;     // how many bytes of `line` have left the chip; the rest wait in its FIFO
+  explicit LineHardware(bool drop = false) : drops(drop), latch(drop ? kTxFifoBytes : 0) {}
+  void drop_unsent() override { line.resize(gone); }
+  void write(std::uint8_t byte) override { line.push_back(byte); }
   void send(std::size_t n) {
     std::uint8_t buf[64];
     const std::size_t got = queue.pop(buf, n < sizeof buf ? n : sizeof buf);
@@ -901,14 +906,63 @@ struct LineHardware : FakeHardware {
   void send_drivers_off() override {
     FakeHardware::send_drivers_off();
     queue.clear();
-    line.push_back(0xC0);
-    release_unit_spindle();
+    eh3d::bungard::drivers_off(*this, latch, drops);   // FakeHardware has a counter of the same name
   }
-  void release_unit_spindle() override {
-    std::uint8_t byte = 0;
-    if (latch.release(byte)) line.push_back(byte);
-  }
+  void release_unit_spindle() override { release_spindle(*this, latch); }
 };
+
+// The first latch of the control unit after the bytes that reached it.
+static std::uint8_t unit_latch(const std::vector<std::uint8_t>& line) {
+  std::uint8_t latch = 0x80;
+  for (const std::uint8_t b : line)
+    if ((b & 0xC0) == 0x80) latch = b;
+  return latch;
+}
+
+// A stop that empties the FIFO: whatever part of it had left the chip, the unit ends with the drivers off and its spindle released.
+static void stop_with_fifo_tests() {
+  using Bytes = std::vector<std::uint8_t>;
+  Info info;
+  info.queue_capacity = 64;
+  // start with the chuck held, a step, the program's own release, another step
+  const Bytes stream{0xE8, 0xB0, 0xB5, 0x03, 0xA0, 0x03};
+  for (std::size_t gone = 0; gone <= stream.size(); ++gone) {
+    LineHardware hw(true);
+    Session s({"t", false, 3000}, info, hw);
+    s.on_frame(frame_of(Type::Hello, text("t")), 0);
+    s.on_frame(frame_of(Type::Arm), 1);
+    s.on_frame(frame_of(Type::Write, stream), 2);
+    hw.send(64);
+    hw.gone = gone;
+    s.on_frame(frame_of(Type::Abort), 3);
+    Bytes want(stream.begin(), stream.begin() + static_cast<std::ptrdiff_t>(gone));
+    want.push_back(0xC0);
+    want.push_back(0xA0);   // the release goes even when the program's own was in the FIFO, and the chuck stays held
+    CHECK(hw.line == want);
+    CHECK((unit_latch(hw.line) & 0x10) == 0);
+    // a second stop may drop the first one before it left: it says all of it again
+    s.emergency_stop();
+    CHECK((unit_latch(hw.line) & 0x10) == 0);
+    CHECK(hw.line == want);
+  }
+  {  // a run byte the program released longer ago than the FIFO holds: only the drivers-off byte
+    SpindleLatch latch(kTxFifoBytes);
+    const Bytes run{0x90, 0x80};
+    latch.sent(run.data(), run.size());
+    const Bytes steps(kTxFifoBytes, 0x03);
+    latch.sent(steps.data(), steps.size() - 1);
+    std::uint8_t byte = 0;
+    SpindleLatch still = latch;
+    CHECK(still.release(byte) && byte == 0x80);
+    latch.sent(steps.data(), 1);
+    CHECK(!latch.release(byte));
+  }
+  {  // the stop a node sends when it starts: it knows nothing of the unit, so the drivers-off byte alone
+    LineHardware hw;
+    drivers_off(hw, hw.latch, false);
+    CHECK((hw.line == Bytes{0xC0}));
+  }
+}
 
 static void unit_spindle_tests() {
   using Bytes = std::vector<std::uint8_t>;
@@ -1346,6 +1400,7 @@ int main() {
   safety_invariants();
   link_cut_tests();
   unit_spindle_tests();
+  stop_with_fifo_tests();
   link_auth_tests();
   estop_input_tests();
   short_press_tests();

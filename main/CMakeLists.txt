@@ -3,7 +3,7 @@
 set(EH3D_SOURCES "api_shared.cpp" "app_main.cpp" "central_uart.cpp" "clock_sync.cpp" "entropy.cpp" "github_update.cpp" "improv_serial.cpp" "lamps.cpp" "link_server.cpp" "log_buffer.cpp" "machine_api.cpp"
                  "network.cpp" "node_guard.cpp" "node_store.cpp" "psram_mem.cpp" "spindle.cpp" "task_health.cpp" "tls_cert.cpp" "web_server.cpp" "estop.cpp" "vfd_modbus.cpp")
 set(EH3D_REQUIRES driver esp_driver_gpio esp_driver_uart esp_driver_ledc esp_event esp_netif esp_timer esp_http_server esp_https_server esp_http_client esp-tls app_update espcoredump
-                  esp_partition esp_app_format mbedtls bootloader_support nvs_flash lwip esp_hw_support esp_system heap log freertos esp_eth esp_driver_spi spi_flash)
+                  esp_partition esp_app_format mbedtls bootloader_support nvs_flash lwip esp_hw_support esp_system heap log freertos esp_eth esp_driver_spi spi_flash hal soc)
 if(CONFIG_EH3D_BOARD_S3_ETH)
   list(APPEND EH3D_SOURCES "board_ethernet.cpp")
 endif()

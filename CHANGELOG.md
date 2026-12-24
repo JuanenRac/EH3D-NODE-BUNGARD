@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Two options of the build for the stop, both off (not tried on a board):** `EH3D_STOP_DROPS_TX_FIFO` empties the transmit FIFO of the control unit line before the `0xC0`, so that up to 128 bytes already there no longer go out after a stop; the release of the control unit's spindle is then sent whenever one of the dropped bytes could have mattered. `EH3D_SAFE_STATE_ON_RESTART` sends `0xC0` when the node starts, and before a restart made by the firmware empties the queue, sends `0xC0`, releases the control unit's spindle and stops the node's own spindle output. Tests with a stand-in of the line state the bytes; the steps to try them on a machine are in the hardware checklist.
+
 ### Changed
 
 - **One word for one thing in the translations:** Spanish says "archivo" (it said "fichero" in places); Japanese says "スピンドル" for the spindle and "機械" for the machine; Chinese says "机器" for the machine. The term the suite already used most was taken; no native speaker reviewed it.
