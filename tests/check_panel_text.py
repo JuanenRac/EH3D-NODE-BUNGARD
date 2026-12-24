@@ -210,7 +210,7 @@ def check_bodies(app, problems):
         keys = set(re.findall(r"(\w+):", link.group(1))) if link else set()
         brake = re.search(r'\[("brake[^\]]*)\]\.forEach', app)
         keys |= set(re.findall(r'"(\w+)"', brake.group(1))) if brake else set()
-        sections = {"pinout", "uart", "lamps", "spindle", "rs485", "vfd", "estop", "update"}   # these go as they are read
+        sections = {"pinout", "stop", "uart", "lamps", "spindle", "rs485", "vfd", "estop", "update"}   # these go as they are read
         paths = [m.group(1) for m in re.finditer(r'\bfield\("[A-Za-z0-9_]+", "machine", "([^"]+)"', app)]
         paths += [m.group(1) for m in re.finditer(r'\bpinField\("[A-Za-z0-9_]+", "([^"]+)"', app)]
         for path in paths:

@@ -37,7 +37,7 @@ inline bool network_changed(const config::NodeSettings& b, const config::NodeSet
 
 // True when saving `after` over `before` needs the password. The values are compared: the panel sends whole sections, so a member that is merely present means nothing.
 //
-// What asks is whatever can undo a protection: the stop input, the master switch and the wiring of the pins, the spindle and its drive, and what stops the machine when the program is
+// What asks is whatever can undo a protection: the stop input, what a stop and a restart send, the master switch and the wiring of the pins, the spindle and its drive, and what stops the machine when the program is
 // gone or keeps strangers from the link. A value or a wire asks on any change. A switch that only loosens (open control, the token in the clear, finishing alone, unsigned firmware)
 // asks to be switched on: switching it off only makes the node safer.
 inline bool needed(const config::Settings& before, const config::Settings& after) {
@@ -47,6 +47,7 @@ inline bool needed(const config::Settings& before, const config::Settings& after
   if (a.link.port != b.link.port || a.link.token != b.link.token) return true;
   if (a.estop.enabled != b.estop.enabled || a.estop.pin != b.estop.pin || a.estop.active_low != b.estop.active_low || a.estop.release_ms != b.estop.release_ms) return true;
   if (a.pinout.enabled != b.pinout.enabled) return true;
+  if (a.stop.drop_tx_fifo != b.stop.drop_tx_fifo || a.stop.safe_state_on_restart != b.stop.safe_state_on_restart) return true;
   if (a.uart.tx != b.uart.tx || a.uart.rx != b.uart.rx || a.uart.dtr != b.uart.dtr || a.uart.dcd != b.uart.dcd || a.uart.ri != b.uart.ri || a.uart.cts != b.uart.cts ||
       a.uart.dsr != b.uart.dsr || a.uart.rs232_inverted != b.uart.rs232_inverted) return true;
   if (a.lamps.home_x != b.lamps.home_x || a.lamps.home_y != b.lamps.home_y || a.lamps.home_z != b.lamps.home_z || a.lamps.enable != b.lamps.enable || a.lamps.tool != b.lamps.tool ||

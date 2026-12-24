@@ -4,6 +4,7 @@
 
 ### Added
 
+- **The two stop options are also settings of the panel, both off (not tried on a board):** `machine.stop.drop_tx_fifo` and `machine.stop.safe_state_on_restart`, on the machine page in the eight languages. Changing either, on or off, asks for the password again, and the node takes it when it restarts. A firmware built with the option of the same name does it whatever the setting says. The factory value changes nothing.
 - **Two options of the build for the stop, both off (not tried on a board):** `EH3D_STOP_DROPS_TX_FIFO` empties the transmit FIFO of the control unit line before the `0xC0`, so that up to 128 bytes already there no longer go out after a stop; the release of the control unit's spindle is then sent whenever one of the dropped bytes could have mattered. `EH3D_SAFE_STATE_ON_RESTART` sends `0xC0` when the node starts, and before a restart made by the firmware empties the queue, sends `0xC0`, releases the control unit's spindle and stops the node's own spindle output. Tests with a stand-in of the line state the bytes; the steps to try them on a machine are in the hardware checklist.
 
 ### Changed

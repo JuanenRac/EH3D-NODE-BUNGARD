@@ -15,6 +15,7 @@
 #include "../core/estop_input.hpp"
 #include "../core/token_brake.hpp"
 #include "../core/frame.hpp"
+#include "../core/node_config.hpp"
 #include "../core/node_wiring.hpp"
 #include "../core/send_loop.hpp"
 #include "../core/session.hpp"
@@ -964,6 +965,36 @@ static void stop_with_fifo_tests() {
   }
 }
 
+// The settings of a stop: off unless the build or the panel says so, and a setting never takes away what the build turned on.
+static void stop_setting_tests() {
+  using eh3d::config::StopSetting;
+  for (const bool set : {false, true})
+    for (const bool built : {false, true}) {
+      const StopSetting e = eh3d::config::effective_stop({set, !set}, {built, false});
+      CHECK(e.drop_tx_fifo == (set || built));
+      CHECK(e.safe_state_on_restart == !set);
+    }
+  const StopSetting none = eh3d::config::effective_stop(StopSetting{}, {false, false});
+  CHECK(!none.drop_tx_fifo && !none.safe_state_on_restart);
+  // on the line: the factory setting leaves the FIFO as before, the setting of the panel empties it
+  Info info;
+  info.queue_capacity = 64;
+  const std::vector<std::uint8_t> stream{0x03, 0x03, 0x03};
+  for (const bool drop : {false, true}) {
+    LineHardware hw(eh3d::config::effective_stop({drop, false}, {false, false}).drop_tx_fifo);
+    Session s({"t", false, 3000}, info, hw);
+    s.on_frame(frame_of(Type::Hello, text("t")), 0);
+    s.on_frame(frame_of(Type::Arm), 1);
+    s.on_frame(frame_of(Type::Write, stream), 2);
+    hw.send(64);
+    hw.gone = 1;
+    s.on_frame(frame_of(Type::Abort), 3);
+    std::vector<std::uint8_t> want = drop ? std::vector<std::uint8_t>{0x03} : stream;
+    want.push_back(0xC0);
+    CHECK(hw.line == want);
+  }
+}
+
 static void unit_spindle_tests() {
   using Bytes = std::vector<std::uint8_t>;
   Info info;
@@ -1401,6 +1432,7 @@ int main() {
   link_cut_tests();
   unit_spindle_tests();
   stop_with_fifo_tests();
+  stop_setting_tests();
   link_auth_tests();
   estop_input_tests();
   short_press_tests();

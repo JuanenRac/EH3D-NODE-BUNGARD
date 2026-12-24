@@ -54,14 +54,15 @@ config EH3D_STOP_DROPS_TX_FIFO
     default n
     help
         Off: the bytes already in the FIFO of the chip (up to 128, about 33 ms at 38400 baud) still go out before the 0xC0 of a stop. On: the FIFO is reset first, so the 0xC0 follows the byte
-        being shifted out. The count of bytes sent then includes bytes that never left. Try it with a logic analyser on the line before a machine is connected (docs/HARDWARE_CHECKLIST.md).
+        being shifted out. The count of bytes sent then includes bytes that never left. The setting machine.stop.drop_tx_fifo of the panel does the same; this option does it whatever the setting says. Try it with a logic analyser on the line before a machine is connected (docs/HARDWARE_CHECKLIST.md).
 
 config EH3D_SAFE_STATE_ON_RESTART
     bool "Drivers off when the node starts and before it restarts (not tried on a board)"
     default n
     help
         On: the node sends 0xC0 as soon as the control unit line is up, and before a restart made by the firmware it empties the queue, sends 0xC0, releases the control unit's spindle and
-        stops the node's own spindle output. A crash or a watchdog reset runs only the part at the start. Off: nothing is sent at those two moments.
+        stops the node's own spindle output. A crash or a watchdog reset runs only the part at the start. Off: nothing is sent at those two moments unless the setting
+        machine.stop.safe_state_on_restart of the panel is on; this option does it whatever the setting says.
 
 config EH3D_NTP_SERVER
     string "NTP server (the clock of the log and of the panel)"

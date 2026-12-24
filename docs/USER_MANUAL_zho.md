@@ -61,7 +61,7 @@
 | System | 重启、恢复出厂、定时重启、时区与 NTP、导出和导入设置（导出文件含密钥类信息，请妥善保管）。 |
 | Help | 每个页面一个帮助主题。 |
 
-**部分操作需要再次输入密码。** 仅凭已打开的会话不能：创建用户、修改任何密码（包括自己的）、将某人设为管理员、恢复节点出厂设置，也不能进行以下更改：停止输入（`estop.*`）、引脚及其接线（`pinout.enabled`、`uart.*`、`lamps.*`、`spindle.*`、`rs485.*`、除 `poll_ms` 外的 `vfd.*`）、链路的静默、收尾和令牌限制（`idle_ms`、`max_drain_s`、`max_bad_hellos`、`brake_*`）的更改，或开启 `link.allow_open`、`link.allow_plain_token`、`link.finish_on_loss`、`update.allow_unsigned_upload`。节点会要求当前登录者的密码，并由节点自己校验（请求正文中的 `password_again`；修改自己的密码时为 `current`）。错误密码与登录共用同一次数限制，密码从不保存或记录。导出设置（文件包含机密信息；`POST /api/v1/config/export`）、删除用户、修改访问令牌（`link.token`）以及修改网络设置（`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`）时同样需要密码。停止机器从不需要密码。其他设置和收回权限仍照常进行。
+**部分操作需要再次输入密码。** 仅凭已打开的会话不能：创建用户、修改任何密码（包括自己的）、将某人设为管理员、恢复节点出厂设置，也不能进行以下更改：停止输入（`estop.*`）、停止和重启时发送的内容（`stop.*`）、引脚及其接线（`pinout.enabled`、`uart.*`、`lamps.*`、`spindle.*`、`rs485.*`、除 `poll_ms` 外的 `vfd.*`）、链路的静默、收尾和令牌限制（`idle_ms`、`max_drain_s`、`max_bad_hellos`、`brake_*`）的更改，或开启 `link.allow_open`、`link.allow_plain_token`、`link.finish_on_loss`、`update.allow_unsigned_upload`。节点会要求当前登录者的密码，并由节点自己校验（请求正文中的 `password_again`；修改自己的密码时为 `current`）。错误密码与登录共用同一次数限制，密码从不保存或记录。导出设置（文件包含机密信息；`POST /api/v1/config/export`）、删除用户、修改访问令牌（`link.token`）以及修改网络设置（`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`）时同样需要密码。停止机器从不需要密码。其他设置和收回权限仍照常进行。
 
 ## 接口
 
@@ -94,6 +94,8 @@ DELETE /api/v1/users/{name}
 
 | 键 | 默认值 | 含义 |
 |---|---|---|
+| `stop.drop_tx_fifo` | `off` | 停止时在发送 `0xC0` 之前清空发送 FIFO（未在电路板上试验；需要密码；重启后生效）。 |
+| `stop.safe_state_on_restart` | `off` | 节点启动时和重启前发送 `0xC0`（未在电路板上试验；需要密码；重启后生效）。 |
 | `link.port` | `5800` | 控制链路 TCP 端口。 |
 | `link.token` | — | 访问令牌，只写。 |
 | `link.allow_open` | `off` | 允许无令牌控制（仅台架）。 |
@@ -119,7 +121,7 @@ DELETE /api/v1/users/{name}
 
 - 有效登录前不接受任何内容，仅就绪时接受字节。
 - 就绪会话静默或断开（3 秒）会清空队列、发送 `0xC0`（驱动关闭）并将主轴置 0，除非开启 `finish_on_loss`。
-- 停止后，发送 FIFO 中已有的最多 128 字节（约 33 ms）仍会发出。
+- 停止后，发送 FIFO 中已有的最多 128 字节（约 33 ms）仍会发出。开启 `stop.drop_tx_fifo`（或编译选项 `EH3D_STOP_DROPS_TX_FIFO`）时，这些字节会被丢弃。
 - 启用 `estop.enabled` 后，按下或断线会停主轴、队列和驱动，松开前无法就绪。出厂关闭。
 - 主轴仅在就绪时启动，受 `max_rpm` 限制，转动中绝不换向。不施加制动。
 - 控制单元自带的主轴锁存在使用后每次停止时都会释放；重启后的节点不知道其状态（未在机器上确认）。

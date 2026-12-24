@@ -165,7 +165,7 @@ extern "C" void app_main() {
   if (!eh3d::estop_start(machine.estop)) ESP_LOGE(kTag, "the emergency-stop input did not start");
   for (const eh3d::config::Problem& warning : eh3d::config::machine_warnings(machine)) ESP_LOGW(kTag, "pin warning: %s (%s)", warning.path.c_str(), warning.code.c_str());
   if (pins_on) {
-    if (!eh3d::uart_start(machine.uart, static_cast<std::size_t>(machine.link.queue_bytes))) ESP_LOGE(kTag, "the control unit line did not start");
+    if (!eh3d::uart_start(machine.uart, machine.stop, static_cast<std::size_t>(machine.link.queue_bytes))) ESP_LOGE(kTag, "the control unit line did not start");
     else eh3d::nodeguard::subsystem_up(eh3d::nodeguard::kSubUart);
   }
 

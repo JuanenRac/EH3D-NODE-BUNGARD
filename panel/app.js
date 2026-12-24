@@ -170,7 +170,7 @@ function machineBody() {
   if (S.token.state === "set") link.token = S.token.value;
   if (S.token.state === "clear") link.clear_token = true;
   ["brake_free_tries", "brake_first_wait_ms", "brake_max_wait_ms"].forEach(k => { link[k] = m.link[k]; });
-  return { pinout: Object.assign({}, m.pinout), link, uart: Object.assign({}, m.uart), lamps: Object.assign({}, m.lamps), spindle: Object.assign({}, m.spindle), rs485: Object.assign({}, m.rs485),
+  return { pinout: Object.assign({}, m.pinout), stop: Object.assign({ drop_tx_fifo: false, safe_state_on_restart: false }, m.stop), link, uart: Object.assign({}, m.uart), lamps: Object.assign({}, m.lamps), spindle: Object.assign({}, m.spindle), rs485: Object.assign({}, m.rs485),
     vfd: Object.assign({}, m.vfd), estop: Object.assign({}, m.estop), update: Object.assign({ allow_unsigned_upload: false }, m.update) };
 }
 // The fields of the network pages that go to the node, one by one: what a page paints must be in this list (tests/check_panel_text.py compares them), or the page would show
@@ -377,7 +377,7 @@ const DEVICE_LOAD = loadMachine;
 function importDevice(doc) {
   const m = doc.machine;
   if (!m || typeof m !== "object" || !S.machine) return;
-  ["pinout", "link", "uart", "lamps", "spindle", "rs485", "vfd", "estop"].forEach(k => mergeKnown(S.machine[k], m[k]));
+  ["pinout", "stop", "link", "uart", "lamps", "spindle", "rs485", "vfd", "estop"].forEach(k => mergeKnown(S.machine[k], m[k]));
   if (m.link && typeof m.link.token === "string" && m.link.token) S.token = { state: "set", value: m.link.token };   // the token is write-only here: a new one is sent with Save
 }
 
@@ -627,6 +627,10 @@ function machinePage() {
         el("div", { class: "row" }, pinField("fEstopPin", "estop.pin", "-1", true, t("fNoneHint")),
           field("fEstopRelease", "machine", "estop.release_ms", { type: "number", min: 0, max: 5000, placeholder: "50" })),
         field("fEstopLow", "machine", "estop.active_low", { type: "checkbox", hint: t("fEstopLowHint") })),
+      card(t("mStop"), el("p", { class: "muted" }, t("mStopIntro")),
+        field("fStopFifo", "machine", "stop.drop_tx_fifo", { type: "checkbox", rerender: true, hint: t("fStopFifoHint") }),
+        field("fStopRestart", "machine", "stop.safe_state_on_restart", { type: "checkbox", rerender: true, hint: t("fStopRestartHint") }),
+        m.stop && (m.stop.drop_tx_fifo || m.stop.safe_state_on_restart) ? note(t("stopUntriedWarn"), "bad") : null),
       card(t("mLink"), el("p", { class: "muted" }, t("mLinkIntro")),
         el("div", { class: "row" }, field("fPort", "machine", "link.port", { type: "number", min: 1, max: 65535, placeholder: "5800", hint: t("fPortHint") }),
           field("fIdle", "machine", "link.idle_ms", { type: "number", min: 0.5, max: 60, step: "any", factor: 1000, placeholder: "3", hint: t("fIdleHint") }),

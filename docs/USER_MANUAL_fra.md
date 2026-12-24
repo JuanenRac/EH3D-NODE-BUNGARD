@@ -61,7 +61,7 @@ HTTP sur le port 80 et HTTPS sur le 443 avec un certificat que le nœud fabrique
 | System | Redémarrage, remise d'usine, redémarrage périodique, fuseau et NTP, export et import des réglages (l'export contient des secrets : à garder privé). |
 | Help | Une rubrique d'aide par page. |
 
-**Certaines actions redemandent le mot de passe.** Une session ouverte ne suffit pas pour : créer un utilisateur, changer un mot de passe (le sien aussi), nommer un administrateur, réinitialiser le nœud aux réglages d'usine ou modifier l'entrée d'arrêt (`estop.*`), les broches et leur câblage (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` sauf `poll_ms`), les limites de silence, de vidage et de frein des jetons de la liaison (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), ou l'activation de `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` ou `update.allow_unsigned_upload`. Le nœud demande le mot de passe de la personne connectée et le vérifie lui-même (`password_again` dans le corps de la requête ; `current` pour changer son propre mot de passe). Les mots de passe erronés comptent dans la même limite que la connexion, et le mot de passe n'est jamais enregistré ni journalisé. Il est aussi demandé pour exporter les réglages (le fichier contient les secrets ; `POST /api/v1/config/export`), supprimer un utilisateur, changer le jeton d'accès (`link.token`) et changer un réglage réseau (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). L'arrêt de la machine ne le demande jamais. Les autres réglages sont enregistrés comme avant, de même que le retrait d'un droit.
+**Certaines actions redemandent le mot de passe.** Une session ouverte ne suffit pas pour : créer un utilisateur, changer un mot de passe (le sien aussi), nommer un administrateur, réinitialiser le nœud aux réglages d'usine ou modifier l'entrée d'arrêt (`estop.*`), ce qu'envoient un arrêt et un redémarrage (`stop.*`), les broches et leur câblage (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` sauf `poll_ms`), les limites de silence, de vidage et de frein des jetons de la liaison (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), ou l'activation de `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` ou `update.allow_unsigned_upload`. Le nœud demande le mot de passe de la personne connectée et le vérifie lui-même (`password_again` dans le corps de la requête ; `current` pour changer son propre mot de passe). Les mots de passe erronés comptent dans la même limite que la connexion, et le mot de passe n'est jamais enregistré ni journalisé. Il est aussi demandé pour exporter les réglages (le fichier contient les secrets ; `POST /api/v1/config/export`), supprimer un utilisateur, changer le jeton d'accès (`link.token`) et changer un réglage réseau (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). L'arrêt de la machine ne le demande jamais. Les autres réglages sont enregistrés comme avant, de même que le retrait d'un droit.
 
 ## Interfaces
 
@@ -94,6 +94,8 @@ Modifiés dans le panneau et gardés en flash. Les clés sont sous `machine.`.
 
 | Clé | Défaut | Signification |
 |---|---|---|
+| `stop.drop_tx_fifo` | `off` | Un arrêt vide la FIFO d'émission avant `0xC0` (non essayé sur carte ; demande le mot de passe ; pris au redémarrage). |
+| `stop.safe_state_on_restart` | `off` | `0xC0` au démarrage du nœud et avant son redémarrage (non essayé sur carte ; demande le mot de passe ; pris au redémarrage). |
 | `link.port` | `5800` | Port TCP de la liaison. |
 | `link.token` | — | Jeton d'accès, en écriture seule. |
 | `link.allow_open` | `off` | Accepter la commande sans jeton (établi seulement). |
@@ -119,7 +121,7 @@ Modifiés dans le panneau et gardés en flash. Les clés sont sous `machine.`.
 
 - Rien n'est accepté avant une connexion valide, et des octets seulement armé.
 - Une session armée muette ou coupée (3 s) vide la file, envoie `0xC0` (drivers coupés) et met la broche à 0, sauf si `finish_on_loss` est actif.
-- Jusqu'à 128 octets déjà dans la FIFO d'émission (environ 33 ms) partent encore après un arrêt.
+- Jusqu'à 128 octets déjà dans la FIFO d'émission (environ 33 ms) partent encore après un arrêt. Avec `stop.drop_tx_fifo` (ou l'option de compilation `EH3D_STOP_DROPS_TX_FIFO`) activé, ils sont abandonnés.
 - Avec `estop.enabled`, un appui ou un fil coupé arrête broche, file et drivers et interdit d'armer jusqu'au relâchement. Désactivé par défaut.
 - La broche ne démarre qu'armée, est limitée à `max_rpm` et ne s'inverse jamais en tournant. Aucun frein.
 - Le verrou de broche propre à l'unité de commande est relâché à chaque arrêt après usage ; un nœud redémarré ignore son état (non confirmé sur une machine).
