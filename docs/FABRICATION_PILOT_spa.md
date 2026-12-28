@@ -40,6 +40,6 @@ Es la prueba en una placa real. **No** se ha hecho. Use solo lo que trae el paqu
 
 ## 3. Límites
 
-**Bloqueo conocido:** con las imágenes de la versión 0.2.0 el guion se detiene en la rama `firmware`. `eh3d-project` responde `the file holds a private key`, porque la biblioteca TLS que va dentro de las imágenes contiene los textos de cabecera PEM (no llevan ninguna clave). Hasta que EH3D-COMMON los distinga, no se puede crear un paquete con las imágenes reales. El resto del recorrido se ejecutó con imágenes inventadas.
+Con las imágenes de la versión 0.2.0 el recorrido entero se ha ejecutado en un ordenador (el lote es simulado). `eh3d-project` tiene que ser una compilación reciente de EH3D-COMMON: una anterior toma los textos de cabecera PEM de la biblioteca TLS que va dentro de las imágenes por una clave privada y se detiene en la rama `firmware`.
 
 Las imágenes son las de la versión indicada, así que los cambios de `main` posteriores no van en el paquete. El paso `verify` solo demuestra que la flash contiene el archivo. Las firmas de las imágenes van incluidas, pero grabar por cable no las comprueba. El cableado está en [WIRING_AND_FLASHING_spa.md](WIRING_AND_FLASHING_spa.md).

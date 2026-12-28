@@ -83,6 +83,12 @@ The `-complete.bin` file goes to address `0x0` and **overwrites the stored setti
 
 The `.sig` files are the signatures that the firmware checks in its own updates; flashing by cable does not check them, so check the SHA-256.
 
+### Images with no board mark, and recovery by cable
+
+From the release after 0.2.0 on, the node refuses every firmware image that does not name its board (`wrong_firmware`): a file sent from the panel, a release from GitHub, an image sent by EH3D-SERVER and the start of the other slot. **The images already published (up to 0.2.0) carry no mark and are refused**, so a node with the new firmware cannot go back to them from the panel. A node that still runs an older firmware is updated to the new one as usual.
+
+To put an older image back, or to recover a node that cannot be updated over the network, use the cable: write the `-complete.bin` of your board with the commands above (`write_flash 0x0`). The cable does not check the mark. It overwrites the stored settings and users, so export the settings first if the node still answers. Not tried on a board.
+
 ## 6. First start
 
 The log and the set-up code come out on the **native USB port** of the chip (GPIO 19/20), 115200 baud, in any serial monitor. On a board with two USB sockets use the native one, not the USB-to-serial bridge.

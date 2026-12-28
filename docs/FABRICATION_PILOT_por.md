@@ -40,6 +40,6 @@ As chaves são de teste, para deitar fora. Nunca use as chaves das versões e el
 
 ## 3. Limites
 
-**Bloqueio conhecido:** com as imagens da versão 0.2.0 o guião para no ramo `firmware`. O `eh3d-project` responde `the file holds a private key`, porque a biblioteca TLS incluída nas imagens contém os textos de cabeçalho PEM (não há nelas nenhuma chave). Enquanto o EH3D-COMMON não os distinguir, não é possível criar um pacote com as imagens reais. O resto do percurso foi executado com imagens inventadas.
+Com as imagens da versão 0.2.0 o percurso completo foi executado num computador (o lote é simulado). O `eh3d-project` tem de ser uma compilação recente do EH3D-COMMON: uma anterior toma os textos de cabeçalho PEM da biblioteca TLS incluída nas imagens por uma chave privada e para no ramo `firmware`.
 
 As imagens são as da versão indicada, pelo que as alterações posteriores em `main` não vão no pacote. O passo `verify` só demonstra que a flash contém o ficheiro. As assinaturas das imagens vão incluídas, mas programar por cabo não as verifica. A cablagem está em [WIRING_AND_FLASHING_por.md](WIRING_AND_FLASHING_por.md).

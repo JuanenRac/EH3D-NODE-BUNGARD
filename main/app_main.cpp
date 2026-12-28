@@ -32,7 +32,6 @@ extern "C" {
 }
 #include "central_uart.hpp"
 #include "clock_sync.hpp"
-#include "core/board_mark.hpp"
 #include "core/board.hpp"
 #include "core/factory_button.hpp"
 #include "estop.hpp"
@@ -141,9 +140,6 @@ extern "C" void app_main() {
   const eh3d::config::Settings settings = eh3d::store::settings();
   const bool setup = eh3d::store::users_empty();
   ESP_LOGI(kTag, "EH3D-NODE-BUNGARD %s, firmware %s, MAC tail %s%s", settings.node_id.c_str(), esp_app_get_description()->version, eh3d::store::mac_tail().c_str(), setup ? ", NOT SET UP YET" : "");
-  // The mark of the board has to be IN the image: an update reads it back from a new image and refuses the one of another board (core/board_mark.hpp). The copy that
-  // main/node_guard.cpp declares is referenced by nothing, so the linker leaves it out; this line of the log keeps the text.
-  ESP_LOGI(kTag, "%s", EH3D_BOARD_MARK_TEXT);
   if (eh3d::store::settings_are_stored()) {
     const eh3d::config::Problems problems = eh3d::config::validate(settings);
     for (const eh3d::config::Problem& problem : problems) ESP_LOGE(kTag, "settings problem: %s (%s)", problem.path.c_str(), problem.code.c_str());

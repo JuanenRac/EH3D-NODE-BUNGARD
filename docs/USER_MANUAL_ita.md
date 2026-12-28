@@ -187,7 +187,7 @@ Rifiuti del pannello web:
 | `invalid` | Un'impostazione è errata; `problems` indica ogni campo. |
 | `422 would_lock_out` | Il nuovo elenco di reti consentite vi escluderebbe. |
 | `409 not_newer` | L'immagine non è più recente di quella in esecuzione. |
-| `wrong_firmware` | L'immagine è per un'altra scheda. |
+| `wrong_firmware` | L'immagine è per un'altra scheda, o non indica la scheda (immagine vecchia). |
 | `409 machine_armed` | Un programma tiene armata la macchina: le impostazioni non si salvano e il riavvio attende. |
 
 ## Risoluzione dei problemi

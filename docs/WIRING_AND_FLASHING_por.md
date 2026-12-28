@@ -85,6 +85,12 @@ O ficheiro `-complete.bin` é gravado no endereço `0x0` e **apaga as definiçõ
 
 Os ficheiros `.sig` são as assinaturas que o firmware verifica nas suas próprias atualizações; a gravação por cabo não as verifica, por isso confirme o SHA-256.
 
+### Imagens sem marca de placa e recuperação por cabo
+
+A partir da versão a seguir à 0.2.0, o nó recusa qualquer imagem de firmware que não indique a sua placa (`wrong_firmware`): um ficheiro enviado a partir do painel, uma versão do GitHub, uma imagem enviada pelo EH3D-SERVER e o arranque da outra partição. **As imagens já publicadas (até à 0.2.0) não têm marca e são recusadas**, pelo que um nó com o firmware novo não pode voltar a elas a partir do painel. Um nó com um firmware anterior atualiza-se para o novo como habitualmente.
+
+Para repor uma imagem antiga, ou recuperar um nó que não pode ser atualizado pela rede, use o cabo: grave o `-complete.bin` da sua placa com os comandos acima (`write_flash 0x0`). O cabo não verifica a marca. Substitui as definições e os utilizadores guardados, por isso exporte antes as definições se o nó ainda responder. Não experimentado numa placa.
+
 ## 6. Primeiro arranque
 
 O registo e o código de instalação saem pela **porta USB nativa** do chip (GPIO 19/20), a 115200 baud, em qualquer monitor série. Numa placa com duas tomas USB use a nativa, não a da ponte USB-série.

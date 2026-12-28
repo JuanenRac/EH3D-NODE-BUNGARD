@@ -40,6 +40,6 @@ This is the test on a real board. It has **not** been done. Use only what the pa
 
 ## 3. Limits
 
-**Known blocker:** with the images of release 0.2.0 the script stops at the `firmware` branch. `eh3d-project` answers `the file holds a private key`, because the TLS library inside the images holds the PEM header texts (no key is in them). Until EH3D-COMMON tells those apart, no package with the real images can be made. The rest of the flow was run with invented images.
+With the images of release 0.2.0 the whole flow has run on a computer (the lot is simulated). `eh3d-project` must be a recent build of EH3D-COMMON: an older one takes the PEM header texts of the TLS library inside the images for a private key and stops at the `firmware` branch.
 
 The images are those of the release given, so changes on `main` after it are not in the package. The `verify` step only proves that the flash holds the file. Signatures of the images are included but flashing by cable does not check them. The wiring is described in [WIRING_AND_FLASHING.md](WIRING_AND_FLASHING.md).

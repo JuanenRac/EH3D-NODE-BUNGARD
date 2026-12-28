@@ -85,6 +85,12 @@ Le fichier `-complete.bin` s'écrit à l'adresse `0x0` et **écrase les réglage
 
 Les fichiers `.sig` sont les signatures que le firmware vérifie dans ses propres mises à jour ; le flashage par câble ne les vérifie pas, contrôlez donc le SHA-256.
 
+### Images sans marque de carte et récupération par câble
+
+À partir de la version qui suit la 0.2.0, le nœud refuse toute image de firmware qui n'indique pas sa carte (`wrong_firmware`) : un fichier envoyé depuis le panneau, une version de GitHub, une image envoyée par EH3D-SERVER et le démarrage de l'autre emplacement. **Les images déjà publiées (jusqu'à la 0.2.0) n'ont pas de marque et sont refusées** : un nœud avec le nouveau firmware ne peut donc pas y revenir depuis le panneau. Un nœud avec un firmware plus ancien se met à jour vers le nouveau comme d'habitude.
+
+Pour remettre une ancienne image, ou récupérer un nœud qui ne peut pas être mis à jour par le réseau, utilisez le câble : écrivez le `-complete.bin` de votre carte avec les commandes ci-dessus (`write_flash 0x0`). Le câble ne vérifie pas la marque. Les réglages et utilisateurs enregistrés sont écrasés : exportez d'abord les réglages si le nœud répond encore. Non essayé sur une carte.
+
 ## 6. Premier démarrage
 
 Le journal et le code de configuration sortent sur le **port USB natif** de la puce (GPIO 19/20), à 115200 bauds, dans tout moniteur série. Sur une carte à deux prises USB, prenez la native, pas celle du pont USB-série.

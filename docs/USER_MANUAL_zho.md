@@ -187,7 +187,7 @@ DELETE /api/v1/users/{name}
 | `invalid` | 某项设置有误；`problems` 列出各字段。 |
 | `422 would_lock_out` | 新的允许网络列表会把你自己挡在外面。 |
 | `409 not_newer` | 镜像版本不比当前运行的新。 |
-| `wrong_firmware` | 镜像属于其他电路板。 |
+| `wrong_firmware` | 镜像属于其他电路板，或未标明电路板（旧镜像）。 |
 | `409 machine_armed` | 有程序正使机器处于就绪状态：不保存设置，重启推迟。 |
 
 ## 故障排除

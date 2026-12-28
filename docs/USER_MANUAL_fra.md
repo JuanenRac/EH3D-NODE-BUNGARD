@@ -187,7 +187,7 @@ Refus du panneau web :
 | `invalid` | Un réglage est faux ; `problems` nomme chaque champ. |
 | `422 would_lock_out` | La nouvelle liste de réseaux autorisés vous exclurait. |
 | `409 not_newer` | L'image n'est pas plus récente que celle en cours. |
-| `wrong_firmware` | L'image est pour une autre carte. |
+| `wrong_firmware` | L'image est pour une autre carte, ou n'indique pas sa carte (ancienne image). |
 | `409 machine_armed` | Un programme tient la machine armée : les réglages ne sont pas enregistrés et le redémarrage attend. |
 
 ## Dépannage

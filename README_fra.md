@@ -153,7 +153,7 @@ Comment les parties de ce dépôt s'articulent : qui l'utilise, ce qu'il contien
 | Un nœud qui manque de mémoire ou se bloque | un gardien surveille les tâches et la mémoire interne et redémarre sans former de boucle ; une porte à l'entrée du panneau quand la mémoire manque |
 | Quelqu'un qui a le nœud entre les mains | maintenir BOOT huit secondes dans les trente premières après la mise sous tension efface les réglages et les utilisateurs (l'accès physique est une réinitialisation par conception) |
 
-**Ce qui n'est pas défendu :** le nœud n'a pas encore d'entrée d'arrêt d'urgence et ne voit les fins de course que par les voyants ; le téléversement d'un fichier de firmware dans le panneau n'est pas vérifié contre la signature des versions (la mise à jour depuis GitHub l'est : empreinte et signature de la clé des versions EH3D) ; la liaison de commande n'est pas chiffrée (le jeton est prouvé, jamais envoyé, et chaque ordre est scellé avec un compteur) ; le certificat fait maison du panneau HTTPS fait avertir un navigateur ; rien n'a tourné sur une carte et il n'y a pas eu de revue indépendante. Signale une vulnérabilité en privé (voir [SECURITY.md](SECURITY.md)).
+**Ce qui n'est pas défendu :** le nœud n'a pas encore d'entrée d'arrêt d'urgence et ne voit les fins de course que par les voyants ; le firmware n'est installé qu'avec la signature de la clé des versions EH3D (téléversement dans le panneau, GitHub et EH3D-SERVER), sauf si le réglage d'atelier `update.allow_unsigned_upload`, désactivé en sortie d'usine, laisse entrer un fichier téléversé sans signature ; la liaison de commande n'est pas chiffrée (le jeton est prouvé, jamais envoyé, et chaque ordre est scellé avec un compteur) ; le certificat fait maison du panneau HTTPS fait avertir un navigateur ; rien n'a tourné sur une carte et il n'y a pas eu de revue indépendante. Signale une vulnérabilité en privé (voir [SECURITY.md](SECURITY.md)).
 
 ## 🔌 Interfaces
 
@@ -209,7 +209,7 @@ Autotest pour le jour où le nœud rencontre le matériel : `python tools/selfte
 
 ## 🏗️ Compilation et publication
 
-La version se trouve dans `eh3d.project.json` et dans la compilation, et chaque version a son entrée dans [CHANGELOG.md](CHANGELOG.md). `build.sh` / `build.bat` compilent et exécutent les tests sur ordinateur et `test.sh` / `test.bat` n'exécutent que les tests, chacun dans un panneau en direct ; aucun ne change la version. Les images de firmware viennent de `tools/build_node.sh` (ou d'ESP-IDF 5.5.5 sous Windows) et s'appellent `eh3d-node-bungard-<version>-<carte>-{app,complete}.bin`. Aucune version n'a encore été publiée et aucune image n'a été flashée. La mise à jour depuis GitHub est construite et n'a jamais tourné contre le vrai GitHub sur une carte ; les versions ne sont pas signées, donc elle se fie à l'empreinte qu'elles publient.
+La version se trouve dans `eh3d.project.json` et dans la compilation, et chaque version a son entrée dans [CHANGELOG.md](CHANGELOG.md). `build.sh` / `build.bat` compilent et exécutent les tests sur ordinateur et `test.sh` / `test.bat` n'exécutent que les tests, chacun dans un panneau en direct ; aucun ne change la version. Les images de firmware viennent de `tools/build_node.sh` (ou d'ESP-IDF 5.5.5 sous Windows) et s'appellent `eh3d-node-bungard-<version>-<carte>-{app,complete}.bin`. Les versions publient ces images avec leurs signatures ; aucune image n'a encore été flashée. La mise à jour depuis GitHub est construite et n'a jamais tourné contre le vrai GitHub sur une carte ; elle n'installe qu'une image portant la signature de la clé des versions EH3D.
 
 ## 🩺 Dépannage
 
@@ -279,7 +279,7 @@ EH3D-NODE-BUNGARD/
 * Rien n'a tourné sur une carte : aucune image n'a été flashée, aucune mise en service faite sur un vrai nœud, aucun programme ne lui a parlé et rien n'a été branché à une machine.
 * La carte porteuse avec le convertisseur RS-232, les entrées de voyants et le variateur de la broche est un projet sur papier (`docs/BOARD.md`).
 * Le nœud n'a pas d'entrée d'arrêt d'urgence (la carte porteuse a une place pour un bouton-poussoir) et ne voit les fins de course que par les voyants.
-* La mise à jour depuis GitHub est construite et n'a jamais tourné contre le vrai GitHub sur une carte ; les versions ne sont pas signées, donc elle se fie à l'empreinte qu'elles publient. Le panneau a été vu dans un navigateur contre un nœud de substitution, pas servi depuis une carte.
+* La mise à jour depuis GitHub est construite et n'a jamais tourné contre le vrai GitHub sur une carte ; elle n'installe qu'une image portant la signature de la clé des versions EH3D. Le panneau a été vu dans un navigateur contre un nœud de substitution, pas servi depuis une carte.
 * La fin du travail retenu n'a pas tourné sur une carte ; ses règles sont testées sur un ordinateur.
 * Seules les machines Bungard CCD MTC et CCD/2 MTC sont visées ; les modèles ATC ne sont pas couverts.
 

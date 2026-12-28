@@ -153,7 +153,7 @@ Wie die Teile dieses Repositorys zusammenpassen: wer es nutzt, was es enthält u
 | Ein Knoten, dem der Speicher ausgeht oder der hängt | Ein Wächter beobachtet Tasks und internen Speicher und startet neu, ohne eine Schleife zu bilden; ein Tor an der Tür des Panels bei Speichermangel |
 | Jemand hat den Knoten in der Hand | Wer BOOT acht Sekunden in den ersten dreißig nach dem Einschalten hält, löscht Einstellungen und Benutzer (physischer Zugriff ist absichtlich ein Reset) |
 
-**Was nicht abgewehrt wird:** Der Knoten hat noch keinen Not-Aus-Eingang und sieht die Endschalter nur über die Lampen; das Hochladen einer Firmware-Datei im Panel wird nicht gegen die Signatur der Releases geprüft (das Update von GitHub schon: Hash und Signatur des Schlüssels der EH3D-Releases); die Steuerverbindung ist nicht verschlüsselt (das Token wird nachgewiesen, nie gesendet, und jeder Befehl wird mit einem Zähler versiegelt); das selbst erzeugte Zertifikat des HTTPS-Panels lässt einen Browser warnen; nichts lief auf einer Platine, und es gab keine unabhängige Prüfung. Melde eine Schwachstelle privat (siehe [SECURITY.md](SECURITY.md)).
+**Was nicht abgewehrt wird:** Der Knoten hat noch keinen Not-Aus-Eingang und sieht die Endschalter nur über die Lampen; Firmware wird nur mit der Signatur des Schlüssels der EH3D-Releases installiert (Hochladen im Panel, GitHub und EH3D-SERVER), außer die Werkbank-Einstellung `update.allow_unsigned_upload`, ab Werk aus, lässt eine hochgeladene Datei ohne Signatur zu; die Steuerverbindung ist nicht verschlüsselt (das Token wird nachgewiesen, nie gesendet, und jeder Befehl wird mit einem Zähler versiegelt); das selbst erzeugte Zertifikat des HTTPS-Panels lässt einen Browser warnen; nichts lief auf einer Platine, und es gab keine unabhängige Prüfung. Melde eine Schwachstelle privat (siehe [SECURITY.md](SECURITY.md)).
 
 ## 🔌 Schnittstellen
 
@@ -209,7 +209,7 @@ Selbsttest für den Tag, an dem der Knoten auf die Hardware trifft: `python tool
 
 ## 🏗️ Build und Veröffentlichung
 
-Die Version steht in `eh3d.project.json` und im Build, und jede Version hat ihren Eintrag in [CHANGELOG.md](CHANGELOG.md). `build.sh` / `build.bat` bauen und führen die Host-Tests aus, `test.sh` / `test.bat` führen nur die Tests aus, jeweils in einem Live-Panel; keines ändert die Version. Die Firmware-Abbilder entstehen mit `tools/build_node.sh` (oder ESP-IDF 5.5.5 unter Windows) und heißen `eh3d-node-bungard-<Version>-<Platine>-{app,complete}.bin`. Es wurde noch kein Release veröffentlicht und kein Abbild geflasht. Das Update von GitHub ist gebaut und lief nie auf einer Platine gegen das echte GitHub; die Releases sind nicht signiert, es vertraut also dem Hash, den sie veröffentlichen.
+Die Version steht in `eh3d.project.json` und im Build, und jede Version hat ihren Eintrag in [CHANGELOG.md](CHANGELOG.md). `build.sh` / `build.bat` bauen und führen die Host-Tests aus, `test.sh` / `test.bat` führen nur die Tests aus, jeweils in einem Live-Panel; keines ändert die Version. Die Firmware-Abbilder entstehen mit `tools/build_node.sh` (oder ESP-IDF 5.5.5 unter Windows) und heißen `eh3d-node-bungard-<Version>-<Platine>-{app,complete}.bin`. Die Releases veröffentlichen diese Abbilder mit ihren Signaturen; noch kein Abbild wurde geflasht. Das Update von GitHub ist gebaut und lief nie auf einer Platine gegen das echte GitHub; es installiert nur ein Abbild mit der Signatur des Schlüssels der EH3D-Releases.
 
 ## 🩺 Fehlerbehebung
 
@@ -279,7 +279,7 @@ EH3D-NODE-BUNGARD/
 * Nichts lief auf einer Platine: Kein Abbild wurde geflasht, keine Einrichtung an einem echten Knoten gemacht, kein Programm hat mit einem gesprochen, und nichts wurde an eine Maschine angeschlossen.
 * Die Trägerplatine mit RS-232-Wandler, Lampeneingängen und Spindelantrieb ist ein Entwurf auf Papier (`docs/BOARD.md`).
 * Der Knoten hat keinen Not-Aus-Eingang (die Trägerplatine hat einen Platz für einen Taster) und sieht die Endschalter nur über die Lampen.
-* Das Update von GitHub ist gebaut und lief nie auf einer Platine gegen das echte GitHub; die Releases sind nicht signiert, es vertraut also dem Hash, den sie veröffentlichen. Das Panel wurde in einem Browser gegen einen Ersatzknoten angesehen, nicht von einer Platine ausgeliefert.
+* Das Update von GitHub ist gebaut und lief nie auf einer Platine gegen das echte GitHub; es installiert nur ein Abbild mit der Signatur des Schlüssels der EH3D-Releases. Das Panel wurde in einem Browser gegen einen Ersatzknoten angesehen, nicht von einer Platine ausgeliefert.
 * Das Beenden des gehaltenen Auftrags lief nie auf einer Platine; seine Regeln sind auf einem Computer getestet.
 * Vorgesehen sind nur die Maschinen Bungard CCD MTC und CCD/2 MTC; die ATC-Modelle sind nicht abgedeckt.
 

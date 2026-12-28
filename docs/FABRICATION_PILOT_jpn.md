@@ -40,6 +40,6 @@ py -3 -I tools\fabrication_pilot.py --project-tool C:\path\eh3d-project.exe --di
 
 ## 3. 制限
 
-**既知の障害:** リリース 0.2.0 のイメージでは、スクリプトは `firmware` ブランチで停止します。イメージ内の TLS ライブラリに PEM ヘッダーの文字列があるため (鍵は含まれていません)、`eh3d-project` が `the file holds a private key` と返します。EH3D-COMMON がこれを区別できるようになるまで、実際のイメージを含むパッケージは作れません。それ以外の流れは架空のイメージで実行しました。
+リリース 0.2.0 のイメージで、流れ全体をコンピューター上で実行しました（ロットは模擬です）。`eh3d-project` は EH3D-COMMON の新しいビルドである必要があります。古いものはイメージ内の TLS ライブラリの PEM ヘッダー文字列を秘密鍵とみなし、`firmware` ブランチで停止します。
 
 イメージは指定したリリースのものなので、その後の `main` の変更はパッケージに含まれません。`verify` の手順はフラッシュにファイルが入っていることを示すだけです。イメージの署名は同梱されますが、ケーブルでの書き込みでは検証されません。配線は [WIRING_AND_FLASHING_jpn.md](WIRING_AND_FLASHING_jpn.md) にあります。
