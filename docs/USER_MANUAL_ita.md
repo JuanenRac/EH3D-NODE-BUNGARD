@@ -61,7 +61,7 @@ HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo
 | System | Riavvio, ripristino di fabbrica, riavvio periodico, fuso orario e NTP, esportazione e importazione delle impostazioni (l'esportazione contiene segreti: tenerla privata). |
 | Help | Un argomento di aiuto per ogni pagina. |
 
-**Alcune azioni richiedono di nuovo la password.** La sola sessione aperta non basta per: creare un utente, cambiare qualsiasi password (anche la propria), rendere qualcuno amministratore, ripristinare il nodo alle impostazioni di fabbrica o modificare l'ingresso di arresto (`estop.*`), ciò che inviano un arresto e un riavvio (`stop.*`), i pin e il loro cablaggio (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` tranne `poll_ms`), i limiti del collegamento per silenzio, svuotamento e freno dei token (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), o l'attivazione di `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` o `update.allow_unsigned_upload`. Il nodo chiede la password della persona che ha effettuato l'accesso e la verifica da sé (`password_again` nel corpo della richiesta; `current` quando si cambia la propria password). Le password errate contano nello stesso limite dell'accesso, e la password non viene mai salvata né registrata. Viene richiesta anche per esportare le impostazioni (il file contiene i segreti; `POST /api/v1/config/export`), eliminare un utente, cambiare il token di accesso (`link.token`) e cambiare un'impostazione di rete (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). L'arresto della macchina non la richiede mai. Le altre impostazioni si salvano come prima, così come togliere un diritto.
+**Alcune azioni richiedono di nuovo la password.** La sola sessione aperta non basta per: creare un utente, cambiare qualsiasi password (anche la propria), rendere qualcuno amministratore, ripristinare il nodo alle impostazioni di fabbrica o modificare l'ingresso di arresto (`estop.*`), ciò che inviano un arresto e un riavvio (`stop.*`), i pin e il loro cablaggio (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` tranne `poll_ms`), i limiti del collegamento per silenzio, svuotamento e freno dei token (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), o l'attivazione di `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` o `update.allow_unsigned_upload`. Il nodo chiede la password della persona che ha effettuato l'accesso e la verifica da sé (`password_again` nel corpo della richiesta; `current` quando si cambia la propria password). Le password errate contano nello stesso limite dell'accesso, e la password non viene mai salvata né registrata. Viene richiesta anche per esportare le impostazioni (il file contiene i segreti; `POST /api/v1/config/export`), eliminare un utente, cambiare il token di accesso (`link.token`) e cambiare un'impostazione di rete (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). L'arresto della macchina non la richiede mai. Le altre impostazioni si salvano come prima, così come togliere un diritto. È richiesta anche per attivare `update.server_enabled` e per cambiare `update.server_key`.
 
 ## Interfacce
 
@@ -87,6 +87,8 @@ POST /api/v1/setup login logout users config/export reboot factory-reset time ma
 PUT  /api/v1/config machine account users/{name}
 DELETE /api/v1/users/{name}
 ```
+
+**Aggiornamento inviato da EH3D-SERVER** (disattivato di fabbrica): `GET /api/v1/server-update` e `POST /api/v1/server-update/image`, senza accesso. Ogni richiesta porta una prova fatta con la chiave di questo nodo e un nonce monouso. L'immagine viene installata solo con la firma delle release, per questa scheda e più nuova, e viene rifiutata con la macchina armata. In modalità HTTPS queste due rotte rispondono anche in HTTP finché l'impostazione è attiva. Provato solo su un computer.
 
 ## Impostazioni
 
@@ -116,6 +118,8 @@ Si modificano nel pannello e restano in flash. Le chiavi sono sotto `machine.`.
 | `pinout.enabled` | `on (s3) / off (p4)` | Interruttore generale dei pin macchina. |
 | `selfcheck.enabled` | `on` | Autodiagnosi del nodo. |
 | `update.allow_unsigned_upload` | `off` | Accettare un'immagine caricata senza firma (solo banco). |
+| `update.server_enabled` | `off` | Accettare un aggiornamento inviato da EH3D-SERVER (chiede la password per attivarlo). |
+| `update.server_key` | - | Chiave che EH3D-SERVER ha creato per questo nodo, 64 caratteri esadecimali; sola scrittura. |
 
 ## Sicurezza e comportamento all'arresto
 

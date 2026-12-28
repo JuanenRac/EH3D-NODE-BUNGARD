@@ -61,7 +61,7 @@ HTTP on port 80 and HTTPS on 443 with a certificate the node makes for itself (m
 | System | Restart, factory reset, periodic restart, time zone and NTP, export and import of settings (the export holds secrets: keep it private). |
 | Help | A help topic for each page. |
 
-**Some things ask for the password again.** An open session alone is not enough for: creating a user, changing any password (your own too), making somebody an administrator, resetting the node to factory settings, or changing the stop input (`estop.*`), what a stop and a restart send (`stop.*`), the pins and their wiring (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` except `poll_ms`), the silence, draining and token-brake limits of the link (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), or switching on `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` or `update.allow_unsigned_upload`. The node asks for the password of the person signed in and checks it itself (`password_again` in the body of the request; `current` when you change your own password). Wrong passwords count against the same limit as the sign-in, and the password is never stored or logged. It also asks to export the settings (the file holds the secrets; `POST /api/v1/config/export`), to delete a user, to change the access token (`link.token`) and to change a network setting (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). Stopping the machine never asks. Every other setting is saved as before, and so is taking a right away.
+**Some things ask for the password again.** An open session alone is not enough for: creating a user, changing any password (your own too), making somebody an administrator, resetting the node to factory settings, or changing the stop input (`estop.*`), what a stop and a restart send (`stop.*`), the pins and their wiring (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` except `poll_ms`), the silence, draining and token-brake limits of the link (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), or switching on `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` or `update.allow_unsigned_upload`. The node asks for the password of the person signed in and checks it itself (`password_again` in the body of the request; `current` when you change your own password). Wrong passwords count against the same limit as the sign-in, and the password is never stored or logged. It also asks to export the settings (the file holds the secrets; `POST /api/v1/config/export`), to delete a user, to change the access token (`link.token`) and to change a network setting (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). Stopping the machine never asks. Every other setting is saved as before, and so is taking a right away. It is also asked to switch on `update.server_enabled` and to change `update.server_key`.
 
 ## Interfaces
 
@@ -87,6 +87,8 @@ POST /api/v1/setup login logout users config/export reboot factory-reset time ma
 PUT  /api/v1/config machine account users/{name}
 DELETE /api/v1/users/{name}
 ```
+
+**Update sent by EH3D-SERVER** (off from the factory): `GET /api/v1/server-update` and `POST /api/v1/server-update/image`, with no sign-in. Each request carries a proof made with the key of this node and a single-use nonce. The image is installed only with the signature of the releases, for this board and newer, and it is refused while the machine is armed. In HTTPS mode these two routes also answer on plain HTTP while the setting is on. Tested on a computer only.
 
 ## Settings
 
@@ -116,6 +118,8 @@ Edited on the panel and kept in flash. The keys are under `machine.`.
 | `pinout.enabled` | `on (s3) / off (p4)` | Master switch of the machine pins. |
 | `selfcheck.enabled` | `on` | Self-check of the node. |
 | `update.allow_unsigned_upload` | `off` | Accept an unsigned uploaded image (bench only). |
+| `update.server_enabled` | `off` | Accept an update sent by EH3D-SERVER (asks for the password to switch on). |
+| `update.server_key` | - | Key EH3D-SERVER made for this node, 64 hex characters; write-only. |
 
 ## Safety and stop behaviour
 

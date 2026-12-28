@@ -6,7 +6,7 @@ EH3D-NODE-BUNGARD has its rules written and tested on a computer: the frames of 
 
 ## Capabilities
 
-The official state of each capability is in `REQUIREMENTS.md`. The register has 45 requirements: 23 implemented, 17 prototype, 5 planned and 0 validated. By progress: 23 done, 17 partial, 0 pending and 5 blocked. This page never states a state that `REQUIREMENTS.md` does not.
+The official state of each capability is in `REQUIREMENTS.md`. The register has 46 requirements: 23 implemented, 18 prototype, 5 planned and 0 validated. By progress: 23 done, 18 partial, 0 pending and 5 blocked. This page never states a state that `REQUIREMENTS.md` does not.
 
 ## Open questions
 

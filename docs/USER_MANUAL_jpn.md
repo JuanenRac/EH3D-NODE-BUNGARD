@@ -61,7 +61,7 @@ Bungard CCD ドリル・フライス機の制御ユニットの RS-232 ポート
 | System | 再起動、工場出荷状態への初期化、定期再起動、タイムゾーンと NTP、設定のエクスポートとインポート（エクスポートには秘密情報が含まれるため非公開にしてください）。 |
 | Help | 各ページのヘルプ項目。 |
 
-**一部の操作ではパスワードの再入力が必要です。** ログイン中のセッションだけでは、次のことはできません：ユーザーの作成、パスワードの変更（自分のものも含む）、管理者権限の付与、工場出荷状態への初期化、そして停止入力（`estop.*`）、停止時と再起動時の送信内容（`stop.*`）、ピンとその配線（`pinout.enabled`、`uart.*`、`lamps.*`、`spindle.*`、`rs485.*`、`poll_ms` を除く `vfd.*`）、接続の無通信・残り処理・トークン制限（`idle_ms`、`max_drain_s`、`max_bad_hellos`、`brake_*`）の変更、または `link.allow_open`、`link.allow_plain_token`、`link.finish_on_loss`、`update.allow_unsigned_upload` の有効化。ノードがログインしているユーザーのパスワードを求め、ノード自身が確認します（リクエスト本文の `password_again`。自分のパスワードを変える場合は `current`）。誤ったパスワードはログインと同じ回数制限に数えられ、パスワードは保存も記録もされません。設定のエクスポート（ファイルには秘密情報が含まれます。`POST /api/v1/config/export`）、ユーザーの削除、アクセストークン（`link.token`）の変更、ネットワーク設定（`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`）の変更でも再入力が必要です。機械の停止では求められません。ほかの設定と権限の取り下げはこれまでどおりです。
+**一部の操作ではパスワードの再入力が必要です。** ログイン中のセッションだけでは、次のことはできません：ユーザーの作成、パスワードの変更（自分のものも含む）、管理者権限の付与、工場出荷状態への初期化、そして停止入力（`estop.*`）、停止時と再起動時の送信内容（`stop.*`）、ピンとその配線（`pinout.enabled`、`uart.*`、`lamps.*`、`spindle.*`、`rs485.*`、`poll_ms` を除く `vfd.*`）、接続の無通信・残り処理・トークン制限（`idle_ms`、`max_drain_s`、`max_bad_hellos`、`brake_*`）の変更、または `link.allow_open`、`link.allow_plain_token`、`link.finish_on_loss`、`update.allow_unsigned_upload` の有効化。ノードがログインしているユーザーのパスワードを求め、ノード自身が確認します（リクエスト本文の `password_again`。自分のパスワードを変える場合は `current`）。誤ったパスワードはログインと同じ回数制限に数えられ、パスワードは保存も記録もされません。設定のエクスポート（ファイルには秘密情報が含まれます。`POST /api/v1/config/export`）、ユーザーの削除、アクセストークン（`link.token`）の変更、ネットワーク設定（`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`）の変更でも再入力が必要です。機械の停止では求められません。ほかの設定と権限の取り下げはこれまでどおりです。`update.server_enabled` の有効化と `update.server_key` の変更でも求められます。
 
 ## インターフェース
 
@@ -87,6 +87,8 @@ POST /api/v1/setup login logout users config/export reboot factory-reset time ma
 PUT  /api/v1/config machine account users/{name}
 DELETE /api/v1/users/{name}
 ```
+
+**EH3D-SERVER から送られる更新**（出荷時はオフ）：`GET /api/v1/server-update` と `POST /api/v1/server-update/image`。ログインは不要です。各リクエストには、このノードのキーと一度限りのノンスで作った証明が必要です。イメージはリリースの署名があり、このボード用で、より新しい場合だけインストールされ、機械がアーム中は拒否されます。HTTPS モードでも、設定がオンの間はこの 2 つの経路は HTTP でも応答します。コンピューター上でのみテスト済みです。
 
 ## 設定
 
@@ -116,6 +118,8 @@ DELETE /api/v1/users/{name}
 | `pinout.enabled` | `on (s3) / off (p4)` | 機械ピンの主スイッチ。 |
 | `selfcheck.enabled` | `on` | ノードの自己診断。 |
 | `update.allow_unsigned_upload` | `off` | 署名のないアップロードイメージを受け付ける（作業台のみ）。 |
+| `update.server_enabled` | `off` | EH3D-SERVER から送られる更新を受け付けます（有効化にはパスワードが必要）。 |
+| `update.server_key` | - | EH3D-SERVER がこのノード用に作成したキー（16 進 64 文字）。書き込み専用。 |
 
 ## 安全と停止時の動作
 

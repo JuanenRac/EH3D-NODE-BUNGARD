@@ -61,7 +61,7 @@ HTTP auf Port 80 und HTTPS auf 443 mit einem selbst erzeugten Zertifikat (Modus 
 | System | Neustart, Werksreset, periodischer Neustart, Zeitzone und NTP, Einstellungen exportieren und importieren (der Export enthält Geheimnisse: privat halten). |
 | Help | Ein Hilfethema je Seite. |
 
-**Manches verlangt das Passwort erneut.** Eine offene Sitzung allein genügt nicht, um: einen Benutzer anzulegen, irgendein Passwort zu ändern (auch das eigene), jemanden zum Administrator zu machen, den Knoten auf Werkseinstellungen zurückzusetzen oder Folgendes zu ändern: den Stopp-Eingang (`estop.*`), das, was ein Halt und ein Neustart senden (`stop.*`), die Pins und ihre Verdrahtung (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` außer `poll_ms`), die Grenzen der Verbindung für Stille, Abarbeiten und Token-Bremse (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`) oder das Einschalten von `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` oder `update.allow_unsigned_upload`. Der Knoten verlangt das Passwort der angemeldeten Person und prüft es selbst (`password_again` im Inhalt der Anfrage; `current` beim Ändern des eigenen Passworts). Falsche Passwörter zählen für dieselbe Grenze wie bei der Anmeldung, und das Passwort wird nie gespeichert oder protokolliert. Es wird auch verlangt, um die Einstellungen zu exportieren (die Datei enthält die Geheimnisse; `POST /api/v1/config/export`), einen Benutzer zu löschen, das Zugriffstoken (`link.token`) oder eine Netzwerkeinstellung (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`) zu ändern. Das Anhalten der Maschine verlangt es nie. Alle anderen Einstellungen werden wie bisher gespeichert, ebenso das Entziehen eines Rechts.
+**Manches verlangt das Passwort erneut.** Eine offene Sitzung allein genügt nicht, um: einen Benutzer anzulegen, irgendein Passwort zu ändern (auch das eigene), jemanden zum Administrator zu machen, den Knoten auf Werkseinstellungen zurückzusetzen oder Folgendes zu ändern: den Stopp-Eingang (`estop.*`), das, was ein Halt und ein Neustart senden (`stop.*`), die Pins und ihre Verdrahtung (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` außer `poll_ms`), die Grenzen der Verbindung für Stille, Abarbeiten und Token-Bremse (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`) oder das Einschalten von `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` oder `update.allow_unsigned_upload`. Der Knoten verlangt das Passwort der angemeldeten Person und prüft es selbst (`password_again` im Inhalt der Anfrage; `current` beim Ändern des eigenen Passworts). Falsche Passwörter zählen für dieselbe Grenze wie bei der Anmeldung, und das Passwort wird nie gespeichert oder protokolliert. Es wird auch verlangt, um die Einstellungen zu exportieren (die Datei enthält die Geheimnisse; `POST /api/v1/config/export`), einen Benutzer zu löschen, das Zugriffstoken (`link.token`) oder eine Netzwerkeinstellung (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`) zu ändern. Das Anhalten der Maschine verlangt es nie. Alle anderen Einstellungen werden wie bisher gespeichert, ebenso das Entziehen eines Rechts. Es wird auch zum Einschalten von `update.server_enabled` und zum Ändern von `update.server_key` verlangt.
 
 ## Schnittstellen
 
@@ -87,6 +87,8 @@ POST /api/v1/setup login logout users config/export reboot factory-reset time ma
 PUT  /api/v1/config machine account users/{name}
 DELETE /api/v1/users/{name}
 ```
+
+**Von EH3D-SERVER gesendetes Update** (ab Werk aus): `GET /api/v1/server-update` und `POST /api/v1/server-update/image`, ohne Anmeldung. Jede Anfrage trägt einen Nachweis mit dem Schlüssel dieses Knotens und einer einmal gültigen Nonce. Das Abbild wird nur mit der Signatur der Releases, für diese Platine und wenn neuer installiert, und bei scharfer Maschine abgelehnt. Im HTTPS-Modus antworten diese zwei Routen auch über HTTP, solange die Einstellung an ist. Nur auf einem Rechner getestet.
 
 ## Einstellungen
 
@@ -116,6 +118,8 @@ In der Oberfläche bearbeitet, im Flash gespeichert. Die Schlüssel liegen unter
 | `pinout.enabled` | `on (s3) / off (p4)` | Hauptschalter der Maschinenpins. |
 | `selfcheck.enabled` | `on` | Selbstprüfung des Knotens. |
 | `update.allow_unsigned_upload` | `off` | Unsigniertes hochgeladenes Abbild annehmen (nur Werkbank). |
+| `update.server_enabled` | `off` | Ein von EH3D-SERVER gesendetes Update annehmen (Einschalten verlangt das Passwort). |
+| `update.server_key` | - | Schlüssel, den EH3D-SERVER für diesen Knoten erzeugt hat, 64 Hex-Zeichen; nur schreibbar. |
 
 ## Sicherheit und Stoppverhalten
 

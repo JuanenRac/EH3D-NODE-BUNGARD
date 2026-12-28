@@ -22,6 +22,7 @@
 #include "config_common.hpp"
 #include "json.hpp"
 #include "node_settings.hpp"
+#include "server_update.hpp"
 #include "stored_load.hpp"
 
 namespace eh3d::config {
@@ -134,8 +135,11 @@ struct SelfCheckSetting {
 };
 
 // The firmware uploaded from the panel: it is set to boot only with the signature of the key of the releases (core/upload_sig.hpp).
+// The firmware sent by EH3D-SERVER (core/server_update.hpp): off from the factory, and it takes the key the server made for this node.
 struct UpdateSetting {
   bool allow_unsigned_upload = false;   // a bench setting: an uploaded image without a signature is also installed (a signature that is sent is always checked)
+  bool server_enabled = false;          // the node takes an update sent by the server; off: every request of it is refused
+  std::string server_key;               // 64 lowercase hex characters, write-only like a password; empty: every request is refused
 };
 
 // The master switch of the pins of the machine (the serial line to the control unit, the lamps, the spindle and the drive on the RS-485 line). Off: the node touches none of them and
@@ -289,6 +293,8 @@ inline void machine_read(const json::Value& machine, MachineSettings& m, Problem
   } else if (machine.get("selfcheck") != nullptr) bad(problems, prefix + "selfcheck", "invalid");
   if (const json::Value* update = machine.get("update"); update != nullptr && update->is_object()) {
     read_bool(*update, "allow_unsigned_upload", m.update.allow_unsigned_upload, prefix + "update.allow_unsigned_upload", problems);
+    read_bool(*update, "server_enabled", m.update.server_enabled, prefix + "update.server_enabled", problems);
+    read_secret(*update, "server_key", m.update.server_key, prefix + "update.server_key", problems);
   } else if (machine.get("update") != nullptr) bad(problems, prefix + "update", "invalid");
 }
 
@@ -311,6 +317,7 @@ inline bool token_is_valid(std::string_view token) {
 
 inline void machine_validate(const MachineSettings& m, Problems& problems, const std::string& prefix = "machine.") {
   using detail::bad;
+  if (!m.update.server_key.empty() && !server_update::valid_key(m.update.server_key)) bad(problems, prefix + "update.server_key", "invalid");
   // the link
   if (m.link.port < 1024 || m.link.port > 65535) bad(problems, prefix + "link.port", "range");
   if (!m.link.token.empty() && !token_is_valid(m.link.token)) bad(problems, prefix + "link.token", m.link.token.size() < 8 ? "too_short" : "invalid");
@@ -426,7 +433,9 @@ inline void machine_write(json::Writer& w, const MachineSettings& m, bool secret
   w.key("estop").begin_object().field("enabled", m.estop.enabled).field("pin", m.estop.pin).field("active_low", m.estop.active_low).field("release_ms", m.estop.release_ms).end_object();
   w.key("selfcheck").begin_object().field("enabled", m.selfcheck.enabled).field("queue_percent", m.selfcheck.queue_percent).field("idle_ms_max", m.selfcheck.idle_ms_max)
       .field("grace_s", m.selfcheck.grace_s).end_object();
-  w.key("update").begin_object().field("allow_unsigned_upload", m.update.allow_unsigned_upload).end_object();
+  w.key("update").begin_object().field("allow_unsigned_upload", m.update.allow_unsigned_upload).field("server_enabled", m.update.server_enabled);
+  if (secrets) w.field("server_key", m.update.server_key); else w.field("server_key_set", !m.update.server_key.empty());
+  w.end_object();
 }
 
 // The `machine` object on its own, as GET /api/v1/machine answers it (never with the token) or as flash keeps it (with it).

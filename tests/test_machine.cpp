@@ -93,6 +93,8 @@ static void test_round_trip() {
   s.machine.update.allow_unsigned_upload = true;
   s.machine.stop.drop_tx_fifo = true;
   s.machine.stop.safe_state_on_restart = true;
+  s.machine.update.server_enabled = true;
+  s.machine.update.server_key = std::string(64, 'c');
   CHECK(config::validate(s).empty());
   // flash keeps the token; reading it back gives the same settings
   config::Settings back;
@@ -105,6 +107,7 @@ static void test_round_trip() {
   CHECK(back.machine.spindle.max_rpm == 18000 && back.machine.spindle.pwm_hz == 5000 && back.machine.spindle.dir_single);
   CHECK(back.machine.spindle.outputs_active_low && back.machine.spindle.pwm_inverted && back.machine.update.allow_unsigned_upload);
   CHECK(back.machine.stop.drop_tx_fifo && back.machine.stop.safe_state_on_restart);
+  CHECK(back.machine.update.server_enabled && back.machine.update.server_key == std::string(64, 'c'));
   CHECK(config::to_json(back, true) == config::to_json(s, true));
 }
 
@@ -117,6 +120,13 @@ static void test_token_never_leaves() {
   CHECK(!contains(machine, "very-secret-token") && contains(machine, "\"token_set\":true"));
   s.machine.link.token.clear();
   CHECK(contains(config::machine_to_json(s.machine, false), "\"token_set\":false"));
+  // the key of the server is write-only too, and it is 64 lowercase hex characters or nothing
+  CHECK(!s.machine.update.server_enabled && s.machine.update.server_key.empty());
+  s.machine.update.server_key = std::string(64, 'd');
+  CHECK(!contains(config::to_json(s, false), "dddddddd") && contains(config::to_json(s, false), "\"server_key_set\":true"));
+  s.machine.update.server_key = std::string(64, 'D');
+  CHECK(!config::validate(s).empty());
+  s.machine.update.server_key.clear();
   // flash does keep it
   s.machine.link.token = "very-secret-token";
   CHECK(contains(config::to_json(s, true), "very-secret-token"));

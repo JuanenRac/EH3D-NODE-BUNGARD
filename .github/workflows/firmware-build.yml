@@ -174,6 +174,13 @@ jobs:
           (cd "$build" && python -m esptool --chip "$chip" merge_bin -o "$GITHUB_WORKSPACE/out/eh3d-node-bungard-$VERSION-$BOARD-complete.bin" @flash_args)
 
 
+      - name: The image names its own board and no other
+        shell: bash
+        run: |
+          marks="$(grep -a -o 'EH3D-BOARD-MARK:[a-z0-9-][a-z0-9-]*' "build/$BOARD/eh3d_node_bungard.bin" | sort -u || echo none)"
+          echo "marks in the image: $marks"
+          test "$marks" = "EH3D-BOARD-MARK:$BOARD"
+
       - name: Report the stack use of the functions
         shell: bash
         run: |

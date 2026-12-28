@@ -61,8 +61,9 @@ inline bool needed(const config::Settings& before, const config::Settings& after
       v.fn_read != w.fn_read || v.fn_frequency != w.fn_frequency || v.run_forward != w.run_forward || v.run_reverse != w.run_reverse || v.stop != w.stop || v.read_frequency != w.read_frequency) return true;
   if (a.link.idle_ms != b.link.idle_ms || a.link.max_drain_s != b.link.max_drain_s || a.link.max_bad_hellos != b.link.max_bad_hellos || a.link.brake_free_tries != b.link.brake_free_tries ||
       a.link.brake_first_wait_ms != b.link.brake_first_wait_ms || a.link.brake_max_wait_ms != b.link.brake_max_wait_ms) return true;
+  if (a.update.server_key != b.update.server_key) return true;   // whoever holds the key can send firmware
   return on(b.link.allow_open, a.link.allow_open) || on(b.link.allow_plain_token, a.link.allow_plain_token) || on(b.link.finish_on_loss, a.link.finish_on_loss) ||
-         on(before.machine.update.allow_unsigned_upload, after.machine.update.allow_unsigned_upload);
+         on(b.update.allow_unsigned_upload, a.update.allow_unsigned_upload) || on(b.update.server_enabled, a.update.server_enabled);
 }
 
 // The users: a new one (an empty `role` here when the request names none), a new password for anybody and making somebody an administrator ask; taking a right away does not.

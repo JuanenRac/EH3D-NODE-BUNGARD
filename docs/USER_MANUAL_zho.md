@@ -61,7 +61,7 @@
 | System | 重启、恢复出厂、定时重启、时区与 NTP、导出和导入设置（导出文件含密钥类信息，请妥善保管）。 |
 | Help | 每个页面一个帮助主题。 |
 
-**部分操作需要再次输入密码。** 仅凭已打开的会话不能：创建用户、修改任何密码（包括自己的）、将某人设为管理员、恢复节点出厂设置，也不能进行以下更改：停止输入（`estop.*`）、停止和重启时发送的内容（`stop.*`）、引脚及其接线（`pinout.enabled`、`uart.*`、`lamps.*`、`spindle.*`、`rs485.*`、除 `poll_ms` 外的 `vfd.*`）、链路的静默、收尾和令牌限制（`idle_ms`、`max_drain_s`、`max_bad_hellos`、`brake_*`）的更改，或开启 `link.allow_open`、`link.allow_plain_token`、`link.finish_on_loss`、`update.allow_unsigned_upload`。节点会要求当前登录者的密码，并由节点自己校验（请求正文中的 `password_again`；修改自己的密码时为 `current`）。错误密码与登录共用同一次数限制，密码从不保存或记录。导出设置（文件包含机密信息；`POST /api/v1/config/export`）、删除用户、修改访问令牌（`link.token`）以及修改网络设置（`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`）时同样需要密码。停止机器从不需要密码。其他设置和收回权限仍照常进行。
+**部分操作需要再次输入密码。** 仅凭已打开的会话不能：创建用户、修改任何密码（包括自己的）、将某人设为管理员、恢复节点出厂设置，也不能进行以下更改：停止输入（`estop.*`）、停止和重启时发送的内容（`stop.*`）、引脚及其接线（`pinout.enabled`、`uart.*`、`lamps.*`、`spindle.*`、`rs485.*`、除 `poll_ms` 外的 `vfd.*`）、链路的静默、收尾和令牌限制（`idle_ms`、`max_drain_s`、`max_bad_hellos`、`brake_*`）的更改，或开启 `link.allow_open`、`link.allow_plain_token`、`link.finish_on_loss`、`update.allow_unsigned_upload`。节点会要求当前登录者的密码，并由节点自己校验（请求正文中的 `password_again`；修改自己的密码时为 `current`）。错误密码与登录共用同一次数限制，密码从不保存或记录。导出设置（文件包含机密信息；`POST /api/v1/config/export`）、删除用户、修改访问令牌（`link.token`）以及修改网络设置（`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`）时同样需要密码。停止机器从不需要密码。其他设置和收回权限仍照常进行。开启 `update.server_enabled` 和修改 `update.server_key` 时也需要输入密码。
 
 ## 接口
 
@@ -87,6 +87,8 @@ POST /api/v1/setup login logout users config/export reboot factory-reset time ma
 PUT  /api/v1/config machine account users/{name}
 DELETE /api/v1/users/{name}
 ```
+
+**EH3D-SERVER 发送的更新**（出厂时关闭）：`GET /api/v1/server-update` 和 `POST /api/v1/server-update/image`，无需登录。每个请求都带有用本节点密钥和一次性随机数生成的证明。镜像只有带发布版本签名、适用于本板且版本更新时才会安装，机器处于上电待命状态时会拒绝。在 HTTPS 模式下，只要该设置开启，这两个接口也通过 HTTP 应答。仅在计算机上测试过。
 
 ## 设置
 
@@ -116,6 +118,8 @@ DELETE /api/v1/users/{name}
 | `pinout.enabled` | `on (s3) / off (p4)` | 机器引脚总开关。 |
 | `selfcheck.enabled` | `on` | 节点自检。 |
 | `update.allow_unsigned_upload` | `off` | 接受未签名的上传镜像（仅台架）。 |
+| `update.server_enabled` | `off` | 接受 EH3D-SERVER 发送的更新（开启时需要密码）。 |
+| `update.server_key` | - | EH3D-SERVER 为本节点生成的密钥，64 个十六进制字符；只写。 |
 
 ## 安全与停机行为
 

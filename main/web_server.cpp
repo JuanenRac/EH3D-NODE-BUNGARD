@@ -21,6 +21,7 @@
 #include <memory>
 #include <mutex>
 #include <new>
+#include <optional>
 #include <string>
 extern "C" {
 #include "esp_app_desc.h"
@@ -44,6 +45,7 @@ extern "C" {
 #include "core/ota_slot.hpp"
 #include "core/password_again.hpp"
 #include "core/release_sig.hpp"
+#include "core/server_update.hpp"
 #include "core/upload_sig.hpp"
 #include "core/json.hpp"
 #include "core/known_sources.hpp"
@@ -85,6 +87,8 @@ auth::SessionTable g_sessions;
 auth::LoginThrottle g_throttle;
 auth::LoginThrottle g_user_throttle;   // the wrong passwords of one person, from any address
 auth::KnownSources g_known_sources;    // where each person signed in from lately: a block of the person does not keep them out (a stranger could otherwise lock the owner out)
+server_update::Nonces g_nonces;        // the nonces given to the server (core/server_update.hpp), under g_lock
+auth::LoginThrottle g_update_throttle;   // wrong proofs of an update from the server: the rules of wrong passwords, a count of their own, under g_lock
 config::Settings g_started_with;
 httpd_handle_t g_server = nullptr;       // plain HTTP, port 80
 httpd_handle_t g_tls_server = nullptr;   // HTTPS, port 443, when the settings ask for it
@@ -766,6 +770,81 @@ esp_err_t post_ota_signature(httpd_req_t* r) {
   return send_ok(r);
 }
 
+// The other slot while an image is written into it, for the upload of the panel and the update sent by the server. The slot cannot be started until the image is accepted
+// (core/ota_slot.hpp), and whatever is not accepted is given up.
+class SlotUpload {
+ public:
+  SlotUpload() {
+    mbedtls_sha256_init(&sha_);
+    mbedtls_sha256_starts(&sha_, 0);
+    mbedtls_sha512_init(&sha512_);   // what the signature of the release covers (ssh-keygen hashes with SHA-512)
+    mbedtls_sha512_starts(&sha512_, 0);
+  }
+  ~SlotUpload() {
+    abort();
+    mbedtls_sha256_free(&sha_);
+    mbedtls_sha512_free(&sha512_);
+  }
+  SlotUpload(const SlotUpload&) = delete;
+  SlotUpload& operator=(const SlotUpload&) = delete;
+
+  server_update::Answer begin(std::size_t total) {
+    target_ = esp_ota_get_next_update_partition(nullptr);
+    if (target_ == nullptr) return {500, "no_partition"};
+    esp_ota_handle_t handle = 0;
+    if (esp_ota_begin(target_, total, &handle) != ESP_OK) return {500, "ota_begin"};
+    flash_.emplace(SlotFlash{handle, target_});
+    image_.emplace(*flash_);
+    total_ = total;
+    open_ = true;
+    return {};
+  }
+  bool write(const std::uint8_t* data, std::size_t n) {
+    if (!image_->write(data, n)) return false;
+    mbedtls_sha256_update(&sha_, data, n);
+    mbedtls_sha512_update(&sha512_, data, n);
+    return true;
+  }
+  void abort() {
+    if (open_) esp_ota_abort(flash_->handle);
+    open_ = false;
+  }
+  // The checks of an image that has arrived whole, then it is set to boot. `declared` is the version the server said, or nullptr.
+  server_update::Answer accept(const std::string& signature, bool allow_unsigned, const char* declared) {
+    mbedtls_sha256_finish(&sha_, digest_);
+    std::uint8_t digest512[64];
+    mbedtls_sha512_finish(&sha512_, digest512);
+    // the signature of the key of the releases over the image: without it the slot is left as it was and nothing is set to boot
+    if (const char* refused = upload_sig::judge(allow_unsigned, signature, digest512, digest_); *refused != '\0') return {422, refused};
+    if (!image_->commit()) return {500, "ota_write"};
+    open_ = false;   // esp_ota_end takes the handle whatever it answers
+    if (esp_ota_end(flash_->handle) != ESP_OK) return {422, "image_invalid"};
+    if (esp_ota_get_partition_description(target_, &description_) != ESP_OK || std::strcmp(description_.project_name, esp_app_get_description()->project_name) != 0) return {422, "wrong_firmware"};
+    if (!nodeguard::image_board_ok(target_, total_)) return {422, "wrong_firmware"};   // the image is for the other board of this project
+    if (declared != nullptr && std::strcmp(description_.version, declared) != 0) return {422, "version_mismatch"};
+    if (const char* refused = upload_sig::judge_version(allow_unsigned, description_.version, esp_app_get_description()->version); *refused != '\0') return {409, refused};   // older or the same: only on the bench
+    if (esp_ota_set_boot_partition(target_) != ESP_OK) return {500, "ota_boot"};
+    image_->keep();
+    return {};
+  }
+  const char* version() const { return description_.version; }
+  const char* label() const { return target_->label; }
+  std::string sha256_text() const { return auth::to_hex(digest_, sizeof digest_); }
+
+ private:
+  const esp_partition_t* target_ = nullptr;
+  std::optional<SlotFlash> flash_;
+  std::optional<ota::SlotImage<SlotFlash>> image_;   // declared after the flash it writes: it goes first
+  mbedtls_sha256_context sha_;
+  mbedtls_sha512_context sha512_;
+  std::uint8_t digest_[32] = {};
+  esp_app_desc_t description_{};
+  std::size_t total_ = 0;
+  bool open_ = false;
+};
+
+std::uint8_t g_ota_chunk[2048];   // used by the one writer of the slot (github_update::begin_manual_write)
+
 esp_err_t post_ota(httpd_req_t* r) {
   Who who;
   if (!require(r, who, true, true)) return ESP_OK;
@@ -779,60 +858,143 @@ esp_err_t post_ota(httpd_req_t* r) {
   struct Release { ~Release() { github_update::end_manual_write(); } } release;
   const std::size_t total = r->content_len;
   if (total < 100 * 1024 || total > kMaxFirmware) return send_error(r, 413, "bad_size");
-  const esp_partition_t* target = esp_ota_get_next_update_partition(nullptr);
-  if (target == nullptr) return send_error(r, 500, "no_partition");
-  esp_ota_handle_t handle = 0;
-  if (esp_ota_begin(target, total, &handle) != ESP_OK) return send_error(r, 500, "ota_begin");
-  SlotFlash flash{handle, target};
-  ota::SlotImage<SlotFlash> image(flash);   // the slot cannot be started until the image is accepted (core/ota_slot.hpp)
-  mbedtls_sha256_context sha;
-  mbedtls_sha256_init(&sha);
-  mbedtls_sha256_starts(&sha, 0);
-  mbedtls_sha512_context sha512;   // what the signature of the release covers (ssh-keygen hashes with SHA-512)
-  mbedtls_sha512_init(&sha512);
-  mbedtls_sha512_starts(&sha512, 0);
-  struct Free512 { mbedtls_sha512_context& c; ~Free512() { mbedtls_sha512_free(&c); } } free512{sha512};
-  static std::uint8_t chunk[2048];
+  SlotUpload slot;
+  if (const server_update::Answer a = slot.begin(total); !a.ok()) return send_error(r, a.code, a.error);
   std::size_t got = 0;
   bool first = true;
   std::int64_t last_chunk_us = esp_timer_get_time();
   while (got < total) {
-    const int n = receive_body(r, reinterpret_cast<char*>(chunk), sizeof chunk < total - got ? sizeof chunk : total - got);
-    if (n == 0) { if (esp_timer_get_time() - last_chunk_us > 15000000) { esp_ota_abort(handle); mbedtls_sha256_free(&sha); abandon_body(r); return send_error(r, 408, "upload_stalled"); } continue; }
+    const int n = receive_body(r, reinterpret_cast<char*>(g_ota_chunk), sizeof g_ota_chunk < total - got ? sizeof g_ota_chunk : total - got);
+    if (n == 0) { if (esp_timer_get_time() - last_chunk_us > 15000000) { abandon_body(r); return send_error(r, 408, "upload_stalled"); } continue; }
     last_chunk_us = esp_timer_get_time();
-    if (n < 0) { esp_ota_abort(handle); mbedtls_sha256_free(&sha); return send_error(r, 400, "upload_interrupted"); }
+    if (n < 0) return send_error(r, 400, "upload_interrupted");
     if (first) {
       first = false;
-      if (chunk[0] != 0xE9) { esp_ota_abort(handle); mbedtls_sha256_free(&sha); return send_error(r, 422, "not_firmware"); }   // the magic byte of an ESP32 image
+      if (g_ota_chunk[0] != 0xE9) return send_error(r, 422, "not_firmware");   // the magic byte of an ESP32 image
     }
-    if (!image.write(chunk, static_cast<std::size_t>(n))) { esp_ota_abort(handle); mbedtls_sha256_free(&sha); return send_error(r, 500, "ota_write"); }
-    mbedtls_sha256_update(&sha, chunk, static_cast<std::size_t>(n));
-    mbedtls_sha512_update(&sha512, chunk, static_cast<std::size_t>(n));
+    if (!slot.write(g_ota_chunk, static_cast<std::size_t>(n))) return send_error(r, 500, "ota_write");
     got += static_cast<std::size_t>(n);
   }
-  std::uint8_t digest[32];
-  mbedtls_sha256_finish(&sha, digest);
-  mbedtls_sha256_free(&sha);
-  std::uint8_t digest512[64];
-  mbedtls_sha512_finish(&sha512, digest512);
-  // the signature of the key of the releases over the uploaded image: without it the slot is left as it was and nothing is set to boot
-  if (const char* refused = upload_sig::judge(allow_unsigned, signature, digest512, digest); *refused != '\0') {
-    esp_ota_abort(handle);
-    ESP_LOGE(kTag, "an uploaded image by \"%s\" was refused: %s", who.user.c_str(), refused);
-    return send_error(r, 422, refused);
+  if (const server_update::Answer a = slot.accept(signature, allow_unsigned, nullptr); !a.ok()) {
+    ESP_LOGE(kTag, "an uploaded image by \"%s\" was refused: %s", who.user.c_str(), a.error);
+    return send_error(r, a.code, a.error);
   }
   if (signature.empty()) ESP_LOGW(kTag, "an image without a signature is installed: the bench setting machine.update.allow_unsigned_upload is on");
-  if (!image.commit()) { esp_ota_abort(handle); return send_error(r, 500, "ota_write"); }
-  if (esp_ota_end(handle) != ESP_OK) return send_error(r, 422, "image_invalid");
-  esp_app_desc_t description{};
-  if (esp_ota_get_partition_description(target, &description) != ESP_OK || std::strcmp(description.project_name, esp_app_get_description()->project_name) != 0) return send_error(r, 422, "wrong_firmware");
-  if (!nodeguard::image_board_ok(target, total)) return send_error(r, 422, "wrong_firmware");   // the image is for the other board of this project
-  if (const char* refused = upload_sig::judge_version(store::settings().machine.update.allow_unsigned_upload, description.version, esp_app_get_description()->version); *refused != '\0') return send_error(r, 409, refused);   // older or the same: only on the bench
-  if (esp_ota_set_boot_partition(target) != ESP_OK) return send_error(r, 500, "ota_boot");
-  image.keep();
-  ESP_LOGW(kTag, "firmware %s (%u bytes) installed in %s by \"%s\"; restarting", description.version, static_cast<unsigned>(total), target->label, who.user.c_str());
+  ESP_LOGW(kTag, "firmware %s (%u bytes) installed in %s by \"%s\"; restarting", slot.version(), static_cast<unsigned>(total), slot.label(), who.user.c_str());
   json::Writer w;
-  w.begin_object().field("ok", true).field("restart_required", true).field("version", description.version).field("bytes", static_cast<long long>(total)).field("sha256", auth::to_hex(digest, sizeof digest)).end_object();
+  w.begin_object().field("ok", true).field("restart_required", true).field("version", slot.version()).field("bytes", static_cast<long long>(total)).field("sha256", slot.sha256_text()).end_object();
+  restart_after(2000);
+  return send_json(r, 200, w.str());
+}
+
+// ---- the firmware sent by EH3D-SERVER (core/server_update.hpp) ----------------------------------------------------------------------
+// No login and no cookie: the proof of the key is what lets a request in. Off from the factory.
+esp_err_t get_server_update(httpd_req_t* r) {
+  const config::UpdateSetting setting = store::settings().machine.update;
+  const bool enabled = setting.server_enabled && server_update::valid_key(setting.server_key);
+  std::uint8_t bytes[server_update::kNonceBytes];
+  random_bytes(bytes, sizeof bytes);
+  const std::string nonce = auth::to_hex(bytes, sizeof bytes);
+  if (enabled) {
+    std::lock_guard<std::mutex> guard(g_lock);
+    g_nonces.put(nonce, now_ms());
+  }
+  json::Writer w;
+  w.begin_object().field("protocol", server_update::kProtocol).field("product", esp_app_get_description()->project_name).field("board", board::kId)
+      .field("version", esp_app_get_description()->version).field("enabled", enabled).field("nonce", nonce).end_object();
+  return send_json(r, 200, w.str());
+}
+
+// The node as core/server_update.hpp sees it while one request of the server is answered.
+struct ServerNode {
+  httpd_req_t* r;
+  config::UpdateSetting setting = store::settings().machine.update;
+  std::uint32_t source = source_of(r);
+  mbedtls_sha256_context body{};
+  std::optional<SlotUpload> slot{};
+  bool writing = false;
+
+  explicit ServerNode(httpd_req_t* request) : r(request) {
+    mbedtls_sha256_init(&body);
+    mbedtls_sha256_starts(&body, 0);
+  }
+  ~ServerNode() { mbedtls_sha256_free(&body); }
+  ServerNode(const ServerNode&) = delete;
+  ServerNode& operator=(const ServerNode&) = delete;
+
+  bool enabled() const { return setting.server_enabled; }
+  std::string key() const { return setting.server_key; }
+  const char* product() const { return esp_app_get_description()->project_name; }
+  const char* board() const { return board::kId; }
+  std::string running_version() const { return esp_app_get_description()->version; }
+  std::size_t max_image() const { return kMaxFirmware; }
+  bool machine_busy() const { return link_state().armed || link_state().draining; }
+  bool writer_busy() const { return github_update::slot_write_busy(); }
+  bool claim_writer() {
+    if (!github_update::begin_manual_write()) return false;
+    nodeguard::note_firmware_write(true);
+    writing = true;
+    return true;
+  }
+  void release_writer() {
+    slot.reset();
+    if (!writing) return;
+    writing = false;
+    nodeguard::note_firmware_write(false);
+    github_update::end_manual_write();
+  }
+  bool take_nonce(const std::string& nonce) {
+    std::lock_guard<std::mutex> guard(g_lock);
+    return g_nonces.take(nonce, ::eh3d::web::now_ms());
+  }
+  bool brake_allows() const {
+    std::lock_guard<std::mutex> guard(g_lock);
+    return g_update_throttle.allowed(source, ::eh3d::web::now_ms()) && g_update_throttle.minute_allowed(::eh3d::web::now_ms());
+  }
+  void wrong_proof() {
+    std::lock_guard<std::mutex> guard(g_lock);
+    g_update_throttle.failure(source, ::eh3d::web::now_ms());
+    g_update_throttle.minute_failure(::eh3d::web::now_ms());
+  }
+  std::uint64_t now_ms() const { return ::eh3d::web::now_ms(); }
+  int read(std::uint8_t* to, std::size_t want) { return receive_body(r, reinterpret_cast<char*>(to), want); }
+  void hash_body(const std::uint8_t* data, std::size_t n) { mbedtls_sha256_update(&body, data, n); }
+  std::string body_hash() {
+    std::uint8_t digest[32];
+    mbedtls_sha256_finish(&body, digest);
+    return auth::to_hex(digest, sizeof digest);
+  }
+  server_update::Answer slot_begin(std::size_t total) {
+    slot.emplace();
+    return slot->begin(total);
+  }
+  bool slot_write(const std::uint8_t* data, std::size_t n) { return slot->write(data, n); }
+  void slot_abort() { slot->abort(); }
+  server_update::Answer slot_accept(const std::string& signature, const std::string& version) { return slot->accept(signature, false, version.c_str()); }   // never the bench setting
+};
+
+esp_err_t post_server_update(httpd_req_t* r) {
+  if (r->content_len > kMaxFirmware + release_sig::kMaxSignatureText) {
+    abandon_body(r);   // no image is this big: nothing of it is read
+    return send_error(r, 413, "bad_size");
+  }
+  server_update::Request request;
+  request.content_length = r->content_len;
+  request.nonce = header(r, "X-EH3D-Nonce");
+  request.version = header(r, "X-EH3D-Version");
+  request.signature_bytes = header(r, "X-EH3D-Signature-Bytes");
+  request.sha256 = header(r, "X-EH3D-Sha256");
+  request.mac = header(r, "X-EH3D-Mac");
+  const std::unique_ptr<ServerNode> node(new (std::nothrow) ServerNode(r));
+  if (!node) return send_error(r, 503, "no_memory");
+  const server_update::Answer answer = server_update::install(*node, request, g_ota_chunk, sizeof g_ota_chunk);
+  if (!answer.ok()) {
+    ESP_LOGE(kTag, "an update sent by the server was refused: %s", answer.error);
+    return send_error(r, answer.code, answer.error);
+  }
+  ESP_LOGW(kTag, "firmware %s installed by the server; restarting", request.version.c_str());
+  json::Writer w;
+  w.begin_object().field("ok", true).end_object();
   restart_after(2000);
   return send_json(r, 200, w.str());
 }
@@ -946,6 +1108,7 @@ esp_err_t api_handler(httpd_req_t* r) {
   if (!(method == HTTP_GET && route == "session") && !adminsrc::allowed(source_of(r), store::settings().admin_sources)) return send_error(r, 403, "outside_network");
   if (method == HTTP_GET) {
     if (route == "session") return get_session(r);
+    if (route == "server-update") return get_server_update(r);
     if (route == "status") return get_status(r);
     if (route == "wifi/scan") return get_wifi_scan(r);
     if (route == "config") return get_config(r);
@@ -958,6 +1121,7 @@ esp_err_t api_handler(httpd_req_t* r) {
     if (route == "ota/check") return get_ota_check(r);
     if (route == "log") return get_log(r);
   } else if (method == HTTP_POST) {
+    if (route == "server-update/image") return post_server_update(r);
     if (route == "setup") return post_setup(r);
     if (route == "login") return post_login(r);
     if (route == "logout") return post_logout(r);
@@ -993,6 +1157,8 @@ esp_err_t page_handler(httpd_req_t* r) {
 
 // In https mode the plain-HTTP port only sends the browser to the same address over HTTPS.
 esp_err_t redirect_handler(httpd_req_t* r) {
+  // EH3D-SERVER talks plain HTTP only: with its setting on, its two routes are answered here too. They carry their own proof, never a password or a cookie.
+  if (std::strncmp(r->uri, "/api/v1/server-update", 21) == 0 && store::settings().machine.update.server_enabled) return api_handler(r);
   const std::string location = webpolicy::redirect_location(header(r, "Host"), r->uri);
   if (location.empty()) return send_error(r, 400, "bad_host");
   httpd_resp_set_status(r, "308 Permanent Redirect");

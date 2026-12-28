@@ -61,7 +61,7 @@ HTTP sur le port 80 et HTTPS sur le 443 avec un certificat que le nœud fabrique
 | System | Redémarrage, remise d'usine, redémarrage périodique, fuseau et NTP, export et import des réglages (l'export contient des secrets : à garder privé). |
 | Help | Une rubrique d'aide par page. |
 
-**Certaines actions redemandent le mot de passe.** Une session ouverte ne suffit pas pour : créer un utilisateur, changer un mot de passe (le sien aussi), nommer un administrateur, réinitialiser le nœud aux réglages d'usine ou modifier l'entrée d'arrêt (`estop.*`), ce qu'envoient un arrêt et un redémarrage (`stop.*`), les broches et leur câblage (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` sauf `poll_ms`), les limites de silence, de vidage et de frein des jetons de la liaison (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), ou l'activation de `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` ou `update.allow_unsigned_upload`. Le nœud demande le mot de passe de la personne connectée et le vérifie lui-même (`password_again` dans le corps de la requête ; `current` pour changer son propre mot de passe). Les mots de passe erronés comptent dans la même limite que la connexion, et le mot de passe n'est jamais enregistré ni journalisé. Il est aussi demandé pour exporter les réglages (le fichier contient les secrets ; `POST /api/v1/config/export`), supprimer un utilisateur, changer le jeton d'accès (`link.token`) et changer un réglage réseau (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). L'arrêt de la machine ne le demande jamais. Les autres réglages sont enregistrés comme avant, de même que le retrait d'un droit.
+**Certaines actions redemandent le mot de passe.** Une session ouverte ne suffit pas pour : créer un utilisateur, changer un mot de passe (le sien aussi), nommer un administrateur, réinitialiser le nœud aux réglages d'usine ou modifier l'entrée d'arrêt (`estop.*`), ce qu'envoient un arrêt et un redémarrage (`stop.*`), les broches et leur câblage (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` sauf `poll_ms`), les limites de silence, de vidage et de frein des jetons de la liaison (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), ou l'activation de `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` ou `update.allow_unsigned_upload`. Le nœud demande le mot de passe de la personne connectée et le vérifie lui-même (`password_again` dans le corps de la requête ; `current` pour changer son propre mot de passe). Les mots de passe erronés comptent dans la même limite que la connexion, et le mot de passe n'est jamais enregistré ni journalisé. Il est aussi demandé pour exporter les réglages (le fichier contient les secrets ; `POST /api/v1/config/export`), supprimer un utilisateur, changer le jeton d'accès (`link.token`) et changer un réglage réseau (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). L'arrêt de la machine ne le demande jamais. Les autres réglages sont enregistrés comme avant, de même que le retrait d'un droit. Il est aussi demandé pour activer `update.server_enabled` et pour changer `update.server_key`.
 
 ## Interfaces
 
@@ -87,6 +87,8 @@ POST /api/v1/setup login logout users config/export reboot factory-reset time ma
 PUT  /api/v1/config machine account users/{name}
 DELETE /api/v1/users/{name}
 ```
+
+**Mise à jour envoyée par EH3D-SERVER** (désactivée d'usine) : `GET /api/v1/server-update` et `POST /api/v1/server-update/image`, sans connexion. Chaque requête porte une preuve faite avec la clé de ce nœud et un nonce à usage unique. L'image n'est installée qu'avec la signature des versions publiées, pour cette carte et plus récente, et elle est refusée tant que la machine est armée. En mode HTTPS, ces deux routes répondent aussi en HTTP tant que le réglage est activé. Testé sur ordinateur uniquement.
 
 ## Réglages
 
@@ -116,6 +118,8 @@ Modifiés dans le panneau et gardés en flash. Les clés sont sous `machine.`.
 | `pinout.enabled` | `on (s3) / off (p4)` | Interrupteur général des broches machine. |
 | `selfcheck.enabled` | `on` | Auto-contrôle du nœud. |
 | `update.allow_unsigned_upload` | `off` | Accepter une image envoyée non signée (établi seulement). |
+| `update.server_enabled` | `off` | Accepter une mise à jour envoyée par EH3D-SERVER (le mot de passe est demandé pour l'activer). |
+| `update.server_key` | - | Clé qu'EH3D-SERVER a créée pour ce nœud, 64 caractères hexadécimaux ; écriture seule. |
 
 ## Sécurité et comportement à l'arrêt
 

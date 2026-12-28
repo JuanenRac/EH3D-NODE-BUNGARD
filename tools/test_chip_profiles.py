@@ -123,5 +123,13 @@ class ChipProfiles(unittest.TestCase):
             self.assertIn(source, header)
 
 
+class BoardMarkTests(unittest.TestCase):
+    def test_the_code_keeps_the_board_mark_in_the_image_and_the_build_looks_for_it(self) -> None:
+        main = (ROOT / "main" / "app_main.cpp").read_text(encoding="utf-8")
+        self.assertIn('ESP_LOGI(kTag, "%s", EH3D_BOARD_MARK_TEXT);', main)
+        workflow = (ROOT / ".github" / "workflows" / "firmware-build.yml").read_text(encoding="utf-8")
+        self.assertIn('test "$marks" = "EH3D-BOARD-MARK:$BOARD"', workflow)
+
+
 if __name__ == "__main__":
     unittest.main()
