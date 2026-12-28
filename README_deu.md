@@ -307,6 +307,7 @@ README und Texte gibt es auf Englisch, Spanisch, Französisch, Italienisch, Deut
 * [Die Firmware](docs/NODE_FIRMWARE.md): Einrichtung, Einstellungen, Panel, Update mit Rückfall, Speicher und Selbstschutz.
 * [Verdrahtung](docs/WIRING.md): der RS-232-Anschluss, die Lampen und der Spindelantrieb.
 * [Die Trägerplatine](docs/BOARD.md): der Entwurf, aus dem der Schaltplan gezeichnet wird.
+* [Fertigungs-Pilot](docs/FABRICATION_PILOT_deu.md): der Knoten in einem `.eh3d`-Projekt, von den Quellen bis zu den Ergebnissen eines Loses (simuliert).
 * [Änderungsprotokoll](CHANGELOG.md)
 * [Umfang](docs/SCOPE.md): wofür das Programm da ist, was es nicht tut und was es nie entscheidet.
 * [Anforderungen](docs/REQUIREMENTS.md): das Register der Fähigkeiten, der Stand jeder einzelnen und der Test, der sie zeigt.

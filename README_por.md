@@ -307,6 +307,7 @@ O README e os textos existem em inglês, espanhol, francês, italiano, alemão, 
 * [O firmware](docs/NODE_FIRMWARE.md): configuração inicial, definições, painel, atualização com reversão, memória e autoproteção.
 * [Cablagem](docs/WIRING.md): a porta RS-232, os LED e o variador do fuso.
 * [A placa de suporte](docs/BOARD.md): o projeto a partir do qual desenhar o esquema.
+* [Piloto de fabrico](docs/FABRICATION_PILOT_por.md): o nó num projeto `.eh3d`, das fontes aos resultados de um lote (simulado).
 * [Registo de alterações](CHANGELOG.md)
 * [Âmbito](docs/SCOPE.md): para que serve o programa, o que não fará e o que nunca decide.
 * [Requisitos](docs/REQUIREMENTS.md): o registo das capacidades, o estado de cada uma e o teste que a mostra.

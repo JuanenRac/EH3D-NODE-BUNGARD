@@ -307,6 +307,7 @@ Le README et les textes existent en anglais, espagnol, français, italien, allem
 * [Le firmware](docs/NODE_FIRMWARE.md) : mise en service, réglages, panneau, mise à jour avec retour arrière, mémoire et autoprotection.
 * [Câblage](docs/WIRING.md) : le port RS-232, les voyants et le variateur de la broche.
 * [La carte porteuse](docs/BOARD.md) : le projet à partir duquel dessiner le schéma.
+* [Pilote de fabrication](docs/FABRICATION_PILOT_fra.md) : le nœud dans un projet `.eh3d`, des sources aux résultats d'un lot (simulé).
 * [Journal des modifications](CHANGELOG.md)
 * [Périmètre](docs/SCOPE.md): à quoi sert le programme, ce qu'il ne fera pas et ce qu'il ne décide jamais.
 * [Exigences](docs/REQUIREMENTS.md): le registre des capacités, l'état de chacune et le test qui la montre.
