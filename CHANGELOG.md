@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- **The node accepts a firmware update sent by EH3D-SERVER (off from the factory; tested on a computer, not on a board):** protocol `eh3d-node-update/1`, `GET /api/v1/server-update` and `POST /api/v1/server-update/image`. New settings `machine.update.server_enabled` and `machine.update.server_key` (write-only, 64 hex characters), on the Firmware page in the eight languages; switching it on or changing the key asks for the password again. A request is let in only with a proof made with the key and a single-use nonce, before a byte of flash is touched; wrong proofs are braked like wrong passwords; it is refused while the machine is armed or another image is being written. The image must carry the signature of the releases, be for this board, be of the version announced and be newer: the bench setting never applies. In HTTPS mode the two routes also answer on plain HTTP while the setting is on, because the server speaks plain HTTP.
+
+### Fixed
+
+- **The image carries the mark of its board:** the linker left out the constant that held it, so an image made for another board of this node was accepted. The node now writes the mark in its log at start, which keeps the text in the image, and the firmware build fails when the image does not name its own board alone (checked in the build; not tried on a board).
+
 ## [0.2.0] - Stop options as a setting of the node, off by default
 
 ### Added

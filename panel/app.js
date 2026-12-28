@@ -171,7 +171,7 @@ function machineBody() {
   if (S.token.state === "clear") link.clear_token = true;
   ["brake_free_tries", "brake_first_wait_ms", "brake_max_wait_ms"].forEach(k => { link[k] = m.link[k]; });
   return { pinout: Object.assign({}, m.pinout), stop: Object.assign({ drop_tx_fifo: false, safe_state_on_restart: false }, m.stop), link, uart: Object.assign({}, m.uart), lamps: Object.assign({}, m.lamps), spindle: Object.assign({}, m.spindle), rs485: Object.assign({}, m.rs485),
-    vfd: Object.assign({}, m.vfd), estop: Object.assign({}, m.estop), update: Object.assign({ allow_unsigned_upload: false }, m.update) };
+    vfd: Object.assign({}, m.vfd), estop: Object.assign({}, m.estop), update: Object.assign({ allow_unsigned_upload: false, server_enabled: false }, m.update) };
 }
 // The fields of the network pages that go to the node, one by one: what a page paints must be in this list (tests/check_panel_text.py compares them), or the page would show
 // a change that is never seen as one and is never sent. `sta.backup` is the list of backup networks: the list sent replaces the stored one, and an entry sent without a
@@ -279,7 +279,7 @@ function field(labelKey, store, path, options = {}) {
       oninput: e => setValue(store, path, e.target.value === "" ? NaN : Math.round(Number(e.target.value) * factor)),
       onblur: () => { if (store === "machine") { S.touched.add(path); revalidateMachine(); paintProblems(); } } }, common));
   } else if (options.type === "password") {
-    const stored = getValue(store, path.replace(/password$/, "password_set"));
+    const stored = getValue(store, path.replace(/(password|server_key)$/, "$1_set"));
     input = el("input", Object.assign({ type: "password", value: "", autocomplete: "new-password", placeholder: stored ? "••••••••" : "", oninput: e => setValue(store, path, e.target.value) }, common));
   } else {
     input = el("input", Object.assign({ type: "text", value: current === undefined ? "" : current, maxLength: options.max, placeholder: options.placeholder || "", autocomplete: "off",
@@ -684,7 +684,10 @@ function machinePage() {
         field("fVfdConfirmed", "machine", "vfd.frames_confirmed", { type: "checkbox", rerender: true })),
       card(t("mUpload"),
         field("fAllowUnsigned", "machine", "update.allow_unsigned_upload", { type: "checkbox", rerender: true, hint: t("fAllowUnsignedHint") }),
-        m.update && m.update.allow_unsigned_upload ? note(t("allowUnsignedWarn"), "bad") : null)));
+        m.update && m.update.allow_unsigned_upload ? note(t("allowUnsignedWarn"), "bad") : null,
+        field("fServerUpdate", "machine", "update.server_enabled", { type: "checkbox", rerender: true, hint: t("fServerUpdateHint") }),
+        field("fServerKey", "machine", "update.server_key", { type: "password", hint: t("fServerKeyHint") }),
+        m.update && m.update.server_key_set ? field("fServerKeyClear", "machine", "update.server_key_clear", { type: "checkbox" }) : null)));
 }
 
 // ---- the network page -----------------------------------------------------------------------------------------------------------------

@@ -61,7 +61,7 @@ HTTP en el puerto 80 y HTTPS en el 443 con un certificado que el propio nodo gen
 | System | Reinicio, borrado de fábrica, reinicio periódico, zona horaria y NTP, exportar e importar ajustes (la exportación contiene secretos: guárdela en privado). |
 | Help | Un tema de ayuda por cada página. |
 
-**Algunas cosas piden la contraseña otra vez.** La sesión abierta no basta para: crear un usuario, cambiar cualquier contraseña (también la propia), hacer administrador a alguien, restablecer el nodo de fábrica ni cambiar la entrada de parada (`estop.*`), lo que envían una parada y un reinicio (`stop.*`), los pines y su cableado (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` salvo `poll_ms`), los límites de silencio, vaciado y freno de tokens del enlace (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), o activar `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` o `update.allow_unsigned_upload`. El nodo pide la contraseña de quien ha iniciado sesión y la comprueba él mismo (`password_again` en el cuerpo de la petición; `current` al cambiar la contraseña propia). Las contraseñas erróneas cuentan para el mismo límite que el inicio de sesión, y la contraseña nunca se guarda ni se registra. También la piden exportar la configuración (el archivo lleva los secretos; `POST /api/v1/config/export`), borrar un usuario, cambiar el token de acceso (`link.token`) y cambiar un ajuste de red (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). La parada de la máquina nunca la pide. Los demás ajustes se guardan como antes, igual que quitar un permiso.
+**Algunas cosas piden la contraseña otra vez.** La sesión abierta no basta para: crear un usuario, cambiar cualquier contraseña (también la propia), hacer administrador a alguien, restablecer el nodo de fábrica ni cambiar la entrada de parada (`estop.*`), lo que envían una parada y un reinicio (`stop.*`), los pines y su cableado (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` salvo `poll_ms`), los límites de silencio, vaciado y freno de tokens del enlace (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), o activar `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` o `update.allow_unsigned_upload`. El nodo pide la contraseña de quien ha iniciado sesión y la comprueba él mismo (`password_again` en el cuerpo de la petición; `current` al cambiar la contraseña propia). Las contraseñas erróneas cuentan para el mismo límite que el inicio de sesión, y la contraseña nunca se guarda ni se registra. También la piden exportar la configuración (el archivo lleva los secretos; `POST /api/v1/config/export`), borrar un usuario, cambiar el token de acceso (`link.token`) y cambiar un ajuste de red (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). La parada de la máquina nunca la pide. Los demás ajustes se guardan como antes, igual que quitar un permiso. También la pide al activar `update.server_enabled` y al cambiar `update.server_key`.
 
 ## Interfaces
 
@@ -87,6 +87,8 @@ POST /api/v1/setup login logout users config/export reboot factory-reset time ma
 PUT  /api/v1/config machine account users/{name}
 DELETE /api/v1/users/{name}
 ```
+
+**Actualización enviada por EH3D-SERVER** (apagada de fábrica): `GET /api/v1/server-update` y `POST /api/v1/server-update/image`, sin inicio de sesión. Cada petición lleva una prueba hecha con la clave de este nodo y un número de un solo uso. La imagen solo se instala con la firma de las releases, para esta placa y más nueva, y se rechaza con la máquina armada. En modo HTTPS estas dos rutas responden también por HTTP mientras el ajuste está activado. Solo probado en un ordenador.
 
 ## Ajustes
 
@@ -116,6 +118,8 @@ Se editan en el panel y se guardan en flash. Las claves cuelgan de `machine.`.
 | `pinout.enabled` | `on (s3) / off (p4)` | Interruptor general de los pines de máquina. |
 | `selfcheck.enabled` | `on` | Autocomprobación del nodo. |
 | `update.allow_unsigned_upload` | `off` | Aceptar una imagen subida sin firma (solo banco). |
+| `update.server_enabled` | `off` | Aceptar una actualización enviada por EH3D-SERVER (pide la contraseña al activarla). |
+| `update.server_key` | - | Clave que EH3D-SERVER creó para este nodo, 64 caracteres hexadecimales; solo escritura. |
 
 ## Seguridad y comportamiento de parada
 

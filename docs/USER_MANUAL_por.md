@@ -61,7 +61,7 @@ HTTP na porta 80 e HTTPS na 443 com um certificado que o próprio nó cria (modo
 | System | Reinício, reposição de fábrica, reinício periódico, fuso horário e NTP, exportar e importar definições (a exportação contém segredos: guarde-a em privado). |
 | Help | Um tópico de ajuda por página. |
 
-**Algumas ações pedem novamente a palavra-passe.** A sessão aberta não basta para: criar um utilizador, alterar qualquer palavra-passe (a própria também), tornar alguém administrador, repor o nó de fábrica ou alterar a entrada de paragem (`estop.*`), o que uma paragem e um reinício enviam (`stop.*`), os pinos e a sua cablagem (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` exceto `poll_ms`), os limites da ligação para silêncio, esvaziamento e travão de tokens (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), ou ativar `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` ou `update.allow_unsigned_upload`. O nó pede a palavra-passe de quem iniciou sessão e verifica-a ele próprio (`password_again` no corpo do pedido; `current` ao alterar a própria palavra-passe). As palavras-passe erradas contam para o mesmo limite do início de sessão, e a palavra-passe nunca é guardada nem registada. Também é pedida para exportar as definições (o ficheiro contém os segredos; `POST /api/v1/config/export`), eliminar um utilizador, alterar o token de acesso (`link.token`) e alterar uma definição de rede (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). A paragem da máquina nunca a pede. As restantes definições são guardadas como antes, tal como retirar um direito.
+**Algumas ações pedem novamente a palavra-passe.** A sessão aberta não basta para: criar um utilizador, alterar qualquer palavra-passe (a própria também), tornar alguém administrador, repor o nó de fábrica ou alterar a entrada de paragem (`estop.*`), o que uma paragem e um reinício enviam (`stop.*`), os pinos e a sua cablagem (`pinout.enabled`, `uart.*`, `lamps.*`, `spindle.*`, `rs485.*`, `vfd.*` exceto `poll_ms`), os limites da ligação para silêncio, esvaziamento e travão de tokens (`idle_ms`, `max_drain_s`, `max_bad_hellos`, `brake_*`), ou ativar `link.allow_open`, `link.allow_plain_token`, `link.finish_on_loss` ou `update.allow_unsigned_upload`. O nó pede a palavra-passe de quem iniciou sessão e verifica-a ele próprio (`password_again` no corpo do pedido; `current` ao alterar a própria palavra-passe). As palavras-passe erradas contam para o mesmo limite do início de sessão, e a palavra-passe nunca é guardada nem registada. Também é pedida para exportar as definições (o ficheiro contém os segredos; `POST /api/v1/config/export`), eliminar um utilizador, alterar o token de acesso (`link.token`) e alterar uma definição de rede (`uplink`, `ip.*`, `ap.*`, `sta.*`, `node.id`, `node.hostname`, `web.*`, `link.port`). A paragem da máquina nunca a pede. As restantes definições são guardadas como antes, tal como retirar um direito. Também é pedida para ativar `update.server_enabled` e para alterar `update.server_key`.
 
 ## Interfaces
 
@@ -87,6 +87,8 @@ POST /api/v1/setup login logout users config/export reboot factory-reset time ma
 PUT  /api/v1/config machine account users/{name}
 DELETE /api/v1/users/{name}
 ```
+
+**Atualização enviada pelo EH3D-SERVER** (desligada de fábrica): `GET /api/v1/server-update` e `POST /api/v1/server-update/image`, sem iniciar sessão. Cada pedido leva uma prova feita com a chave deste nó e um número de utilização única. A imagem só é instalada com a assinatura das versões publicadas, para esta placa e mais recente, e é recusada com a máquina armada. No modo HTTPS estas duas rotas respondem também por HTTP enquanto a definição estiver ligada. Testado apenas num computador.
 
 ## Definições
 
@@ -116,6 +118,8 @@ Editam-se no painel e ficam em flash. As chaves estão sob `machine.`.
 | `pinout.enabled` | `on (s3) / off (p4)` | Interruptor geral dos pinos de máquina. |
 | `selfcheck.enabled` | `on` | Autoverificação do nó. |
 | `update.allow_unsigned_upload` | `off` | Aceitar imagem carregada sem assinatura (só bancada). |
+| `update.server_enabled` | `off` | Aceitar uma atualização enviada pelo EH3D-SERVER (pede a palavra-passe para ativar). |
+| `update.server_key` | - | Chave que o EH3D-SERVER criou para este nó, 64 caracteres hexadecimais; só de escrita. |
 
 ## Segurança e comportamento de paragem
 

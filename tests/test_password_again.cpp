@@ -35,6 +35,12 @@ void what_asks_for_the_password() {
   CHECK(password_again::needed(base, s));
   CHECK(!password_again::needed(s, s));
   CHECK(!password_again::needed(s, base));   // switching it off asks nothing
+  s = base; s.machine.update.server_enabled = true; CHECK(password_again::needed(base, s));   // switching on the update from the server asks
+  s = base; s.machine.update.server_key = std::string(64, 'a'); CHECK(password_again::needed(base, s));
+  {
+    Settings on = base; on.machine.update.server_enabled = true;
+    CHECK(!password_again::needed(on, base));   // switching it off only makes the node safer
+  }
   s = base; s.node_name = "other"; s.machine.link.queue_bytes += 1024; s.machine.link.hello_timeout_ms += 1; s.machine.vfd.poll_ms += 1;
   s.machine.selfcheck.enabled = !s.machine.selfcheck.enabled;
   CHECK(!password_again::needed(base, s));   // every other setting is saved as before
