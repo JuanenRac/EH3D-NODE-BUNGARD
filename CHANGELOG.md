@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.1] - Images without a board mark are refused
+
 ### Security
 
 - **CHANGE OF BEHAVIOUR: the node refuses a firmware image that names no board (`wrong_firmware`; tested on a computer, not on a board):** `kRequireMark` is on. **The images already published (up to 0.2.0) carry no mark and are refused** (upload, GitHub, EH3D-SERVER and the start of the other slot); they can only be put back by cable (`-complete.bin`, see the wiring and flashing guide). `main/node_guard.cpp` now keeps the mark in the image by itself (`start()` reads it through a volatile pointer, so the linker cannot drop it) and refuses to compile when the mark and the board of the build differ.
