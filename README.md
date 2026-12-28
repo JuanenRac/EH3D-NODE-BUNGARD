@@ -307,6 +307,7 @@ README and texts exist in English, Spanish, French, Italian, German, Chinese, Ja
 * [The firmware](docs/NODE_FIRMWARE.md): set-up, settings, panel, update with rollback, memory and self-protection.
 * [Wiring](docs/WIRING.md): the RS-232 port, the lamps and the spindle's drive.
 * [The carrier board](docs/BOARD.md): the design to draw the schematic from.
+* [Manufacturing pilot](docs/FABRICATION_PILOT.md): the node in one `.eh3d` project, from sources to the results of a lot (simulated).
 * [Changelog](CHANGELOG.md)
 * [Scope](docs/SCOPE.md): what the program is for, what it will not do and what it never decides.
 * [Requirements](docs/REQUIREMENTS.md): the register of capabilities, the state of each and the test that shows it.

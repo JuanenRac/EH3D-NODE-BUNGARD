@@ -307,6 +307,7 @@ README 和文本提供英语、西班牙语、法语、意大利语、德语、�
 * [固件](docs/NODE_FIRMWARE.md)：设置、配置、面板、可回滚的更新、内存和自我保护。
 * [接线](docs/WIRING.md)：RS-232 端口、指示灯和主轴驱动器。
 * [载板](docs/BOARD.md)：用来绘制原理图的设计。
+* [制造试点](docs/FABRICATION_PILOT_zho.md)：一个 `.eh3d` 项目中的节点，从源代码到批次结果（模拟）。
 * [变更日志](CHANGELOG.md)
 * [范围](docs/SCOPE.md)： 程序的用途、不做什么，以及永远不由它决定的事。
 * [需求](docs/REQUIREMENTS.md)： 功能登记表、每项的状态以及证明它的测试。
