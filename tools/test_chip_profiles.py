@@ -125,8 +125,11 @@ class ChipProfiles(unittest.TestCase):
 
 class BoardMarkTests(unittest.TestCase):
     def test_the_code_keeps_the_board_mark_in_the_image_and_the_build_looks_for_it(self) -> None:
-        main = (ROOT / "main" / "app_main.cpp").read_text(encoding="utf-8")
-        self.assertIn('ESP_LOGI(kTag, "%s", EH3D_BOARD_MARK_TEXT);', main)
+        guard = (ROOT / "main" / "node_guard.cpp").read_text(encoding="utf-8")
+        # the volatile pointer read in start() is what stops the linker from dropping the mark
+        self.assertIn("const char* volatile g_board_mark = kBoardMark;", guard)
+        self.assertIn("const char* mark = g_board_mark;", guard)
+        self.assertIn("constexpr bool kRequireMark = true;", (ROOT / "core" / "board_mark.hpp").read_text(encoding="utf-8"))
         workflow = (ROOT / ".github" / "workflows" / "firmware-build.yml").read_text(encoding="utf-8")
         self.assertIn('test "$marks" = "EH3D-BOARD-MARK:$BOARD"', workflow)
 
