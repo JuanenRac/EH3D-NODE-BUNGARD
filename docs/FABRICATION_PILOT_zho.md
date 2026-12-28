@@ -40,6 +40,6 @@ py -3 -I tools\fabrication_pilot.py --project-tool C:\path\eh3d-project.exe --di
 
 ## 3. 限制
 
-**已知阻塞：** 使用 0.2.0 版本的镜像时，脚本会在 `firmware` 分支停止。由于镜像内的 TLS 库含有 PEM 头部文本（其中并没有任何密钥），`eh3d-project` 返回 `the file holds a private key`。在 EH3D-COMMON 能够区分之前，无法生成包含真实镜像的软件包。其余流程已用虚构镜像运行过。
+使用 0.2.0 版本的镜像，整个流程已在计算机上运行完毕（批次为模拟）。`eh3d-project` 必须是 EH3D-COMMON 的较新构建：旧版本会把镜像内 TLS 库的 PEM 头部文本当作私钥，并在 `firmware` 分支停止。
 
 镜像来自指定的发布版本，因此之后 `main` 上的改动不在包内。`verify` 步骤只证明闪存中是该文件。镜像签名随包附带，但用线缆烧录不会检查签名。接线见 [WIRING_AND_FLASHING_zho.md](WIRING_AND_FLASHING_zho.md)。

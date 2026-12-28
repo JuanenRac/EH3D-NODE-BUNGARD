@@ -40,6 +40,6 @@ Das ist der Test auf einer echten Platine. Er wurde **nicht** durchgeführt. Nur
 
 ## 3. Grenzen
 
-**Bekannte Sperre:** Mit den Images der Version 0.2.0 bricht das Skript beim Zweig `firmware` ab. `eh3d-project` meldet `the file holds a private key`, weil die TLS-Bibliothek in den Images die PEM-Kopfzeilentexte enthält (ein Schlüssel ist nicht darin). Solange EH3D-COMMON das nicht unterscheidet, lässt sich kein Paket mit den echten Images erstellen. Der übrige Ablauf wurde mit erfundenen Images ausgeführt.
+Mit den Images der Version 0.2.0 ist der ganze Ablauf auf einem Rechner durchgelaufen (das Los ist simuliert). `eh3d-project` muss ein neuer Build von EH3D-COMMON sein: ein älterer hält die PEM-Kopfzeilentexte der TLS-Bibliothek in den Images für einen privaten Schlüssel und bricht beim Zweig `firmware` ab.
 
 Die Images sind die der angegebenen Version; spätere Änderungen auf `main` sind nicht im Paket. Der Schritt `verify` belegt nur, dass der Flash die Datei enthält. Die Signaturen der Images liegen bei, aber das Flashen per Kabel prüft sie nicht. Die Verdrahtung steht in [WIRING_AND_FLASHING_deu.md](WIRING_AND_FLASHING_deu.md).

@@ -40,6 +40,6 @@ C'est l'essai sur une vraie carte. Il n'a **pas** été fait. N'utilisez que ce 
 
 ## 3. Limites
 
-**Blocage connu :** avec les images de la version 0.2.0, le script s'arrête à la branche `firmware`. `eh3d-project` répond `the file holds a private key`, car la bibliothèque TLS incluse dans les images contient les textes d'en-tête PEM (aucune clé ne s'y trouve). Tant qu'EH3D-COMMON ne les distingue pas, aucun paquet avec les vraies images ne peut être créé. Le reste du parcours a été exécuté avec des images inventées.
+Avec les images de la version 0.2.0, le parcours complet a été exécuté sur un ordinateur (le lot est simulé). `eh3d-project` doit être une compilation récente d'EH3D-COMMON : une plus ancienne prend les textes d'en-tête PEM de la bibliothèque TLS incluse dans les images pour une clé privée et s'arrête à la branche `firmware`.
 
 Les images sont celles de la version indiquée : les changements ultérieurs de `main` ne sont pas dans le paquet. L'étape `verify` prouve seulement que la mémoire flash contient le fichier. Les signatures des images sont jointes, mais la programmation par câble ne les vérifie pas. Le câblage est décrit dans [WIRING_AND_FLASHING_fra.md](WIRING_AND_FLASHING_fra.md).

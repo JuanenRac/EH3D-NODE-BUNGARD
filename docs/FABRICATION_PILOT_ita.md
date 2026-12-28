@@ -40,6 +40,6 @@ Sono chiavi di prova usa e getta. Non usare mai le chiavi delle versioni e cance
 
 ## 3. Limiti
 
-**Blocco noto:** con le immagini della versione 0.2.0 lo script si ferma al ramo `firmware`. `eh3d-project` risponde `the file holds a private key`, perché la libreria TLS dentro le immagini contiene i testi di intestazione PEM (non c'è alcuna chiave). Finché EH3D-COMMON non li distingue, non si può creare un pacchetto con le immagini vere. Il resto del percorso è stato eseguito con immagini inventate.
+Con le immagini della versione 0.2.0 l'intero percorso è stato eseguito su un computer (il lotto è simulato). `eh3d-project` deve essere una compilazione recente di EH3D-COMMON: una più vecchia scambia i testi di intestazione PEM della libreria TLS dentro le immagini per una chiave privata e si ferma al ramo `firmware`.
 
 Le immagini sono quelle della versione indicata: le modifiche successive di `main` non sono nel pacchetto. Il passo `verify` dimostra solo che la flash contiene il file. Le firme delle immagini sono incluse, ma la programmazione via cavo non le controlla. Il cablaggio è descritto in [WIRING_AND_FLASHING_ita.md](WIRING_AND_FLASHING_ita.md).
