@@ -187,7 +187,7 @@ Recusas do painel web:
 | `invalid` | Uma definição está errada; `problems` indica cada campo. |
 | `422 would_lock_out` | A nova lista de redes permitidas deixá-lo-ia de fora. |
 | `409 not_newer` | A imagem não é mais recente do que a que está a correr. |
-| `wrong_firmware` | A imagem é para outra placa. |
+| `wrong_firmware` | A imagem é para outra placa, ou não indica a placa (imagem antiga). |
 | `409 machine_armed` | Um programa mantém a máquina armada: as definições não são guardadas e o reinício espera. |
 
 ## Resolução de problemas

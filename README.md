@@ -153,7 +153,7 @@ How the parts of this repository fit together: who uses it, what it holds and wh
 | A node that runs out of memory or hangs | a guard watches the tasks and the internal memory and restarts without making a loop; a gate at the door of the panel when memory is short |
 | Someone with the node in their hands | holding BOOT for eight seconds in the first thirty after power-up erases the settings and the users (physical access is a reset by design) |
 
-**What is not defended:** the node has no emergency-stop input yet and does not see the limit switches except through the lamps; the upload of a firmware file in the panel is not checked against the signature of the releases (the update from GitHub is: hash and signature of the key of the EH3D releases); the control link is not encrypted (the token is proved, never sent, and every order is sealed with a counter); the self-made certificate of the HTTPS panel makes a browser warn; nothing has run on a board, and there has been no independent review. Report a vulnerability privately (see [SECURITY.md](SECURITY.md)).
+**What is not defended:** the node has no emergency-stop input yet and does not see the limit switches except through the lamps; firmware is installed only with the signature of the key of the EH3D releases (panel upload, GitHub and EH3D-SERVER), unless the bench setting `update.allow_unsigned_upload`, off from the factory, lets an unsigned uploaded file in; the control link is not encrypted (the token is proved, never sent, and every order is sealed with a counter); the self-made certificate of the HTTPS panel makes a browser warn; nothing has run on a board, and there has been no independent review. Report a vulnerability privately (see [SECURITY.md](SECURITY.md)).
 
 ## 🔌 Interfaces
 
@@ -209,7 +209,7 @@ Self-test for the day the node meets the hardware: `python tools/selftest.py --h
 
 ## 🏗️ Build & Release
 
-The version lives in `eh3d.project.json` and in the build, and each version has its entry in [CHANGELOG.md](CHANGELOG.md). `build.sh` / `build.bat` build and run the host tests and `test.sh` / `test.bat` run only the tests, each in a live panel; neither changes the version. The firmware images come from `tools/build_node.sh` (or ESP-IDF 5.5.5 on Windows) and are named `eh3d-node-bungard-<version>-<board>-{app,complete}.bin`. No release has been published yet and no image has been flashed. The update from GitHub is built and has never run against the real GitHub on a board; the releases are not signed, so it trusts the hash they publish.
+The version lives in `eh3d.project.json` and in the build, and each version has its entry in [CHANGELOG.md](CHANGELOG.md). `build.sh` / `build.bat` build and run the host tests and `test.sh` / `test.bat` run only the tests, each in a live panel; neither changes the version. The firmware images come from `tools/build_node.sh` (or ESP-IDF 5.5.5 on Windows) and are named `eh3d-node-bungard-<version>-<board>-{app,complete}.bin`. The releases publish these images with their signatures; no image has been flashed. The update from GitHub is built and has never run against the real GitHub on a board; it installs only an image that carries the signature of the key of the EH3D releases.
 
 ## 🩺 Troubleshooting
 
@@ -279,7 +279,7 @@ EH3D-NODE-BUNGARD/
 * Nothing has run on a board: no image has been flashed, no set-up has been done on a real node, no program has talked to one and nothing has been connected to a machine.
 * The carrier board with the RS-232 converter, the lamp inputs and the spindle's drive is a design on paper (`docs/BOARD.md`).
 * The node has no emergency-stop input (the carrier board has a place for a push-button) and sees the limit switches only through the lamps.
-* The update from GitHub is built and has never run against the real GitHub on a board; the releases are not signed, so it trusts the hash they publish. The panel has been looked at in a browser against a stand-in node, not served from a board.
+* The update from GitHub is built and has never run against the real GitHub on a board; it installs only an image that carries the signature of the key of the EH3D releases. The panel has been looked at in a browser against a stand-in node, not served from a board.
 * The finishing of the held job has not run on a board; its rules are tested on a computer.
 * Only the Bungard CCD MTC and CCD/2 MTC machines are meant; the ATC models are not covered.
 

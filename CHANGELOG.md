@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Security
+
+- **CHANGE OF BEHAVIOUR: the node refuses a firmware image that names no board (`wrong_firmware`; tested on a computer, not on a board):** `kRequireMark` is on. **The images already published (up to 0.2.0) carry no mark and are refused** (upload, GitHub, EH3D-SERVER and the start of the other slot); they can only be put back by cable (`-complete.bin`, see the wiring and flashing guide). `main/node_guard.cpp` now keeps the mark in the image by itself (`start()` reads it through a volatile pointer, so the linker cannot drop it) and refuses to compile when the mark and the board of the build differ.
+
 ### Added
 
 - **A pilot of manufacture in one `.eh3d` project (simulation; nothing was tried on a board):** `tools/fabrication_pilot.py` makes the branches `code`, `firmware`, `assembly`, `test` and `product` from a release already built, exports the signed `ems` package, simulates the lot a factory sends back (no unit passes) and imports it, with test keys made in the output folder. The page `docs/FABRICATION_PILOT.md`, in eight languages, has the pending physical test. With the real images of 0.2.0 it stops today: `eh3d-project` takes the PEM header texts of the TLS library for a private key; the whole flow was run with invented images.
@@ -9,6 +13,7 @@
 
 ### Fixed
 
+- **The README no longer says that the releases are unpublished or unsigned, or that the panel upload skips the signature (eight languages).**
 - **The image carries the mark of its board:** the linker left out the constant that held it, so an image made for another board of this node was accepted. The node now writes the mark in its log at start, which keeps the text in the image, and the firmware build fails when the image does not name its own board alone (checked in the build; not tried on a board).
 
 ## [0.2.0] - Stop options as a setting of the node, off by default

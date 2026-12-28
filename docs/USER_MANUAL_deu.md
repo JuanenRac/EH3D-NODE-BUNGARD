@@ -187,7 +187,7 @@ Ablehnungen der Web-Oberfläche:
 | `invalid` | Eine Einstellung ist falsch; `problems` nennt jedes Feld. |
 | `422 would_lock_out` | Die neue Liste erlaubter Netze würde Sie aussperren. |
 | `409 not_newer` | Das Abbild ist nicht neuer als das laufende. |
-| `wrong_firmware` | Das Abbild gehört zu einer anderen Platine. |
+| `wrong_firmware` | Das Abbild gehört zu einer anderen Platine oder nennt keine Platine (altes Abbild). |
 | `409 machine_armed` | Ein Programm hält die Maschine scharf: Einstellungen werden nicht gespeichert, ein Neustart wartet. |
 
 ## Fehlersuche

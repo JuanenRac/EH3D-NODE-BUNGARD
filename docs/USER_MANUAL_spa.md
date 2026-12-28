@@ -187,7 +187,7 @@ Rechazos del panel web:
 | `invalid` | Algún ajuste es erróneo; `problems` nombra cada campo. |
 | `422 would_lock_out` | La nueva lista de redes permitidas le dejaría fuera. |
 | `409 not_newer` | La imagen no es más nueva que la que está en marcha. |
-| `wrong_firmware` | La imagen es de otra placa. |
+| `wrong_firmware` | La imagen es de otra placa, o no dice su placa (imagen antigua). |
 | `409 machine_armed` | Un programa tiene la máquina armada: no se guardan ajustes y el reinicio espera. |
 
 ## Solución de problemas

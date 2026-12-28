@@ -153,7 +153,7 @@ Como as partes deste repositório se encaixam: quem o usa, o que contém e de qu
 | Um nó que fica sem memória ou bloqueia | um guarda vigia as tarefas e a memória interna e reinicia sem formar um ciclo; um portão à porta do painel quando falta memória |
 | Alguém com o nó nas mãos | manter BOOT oito segundos nos primeiros trinta depois de ligar apaga as definições e os utilizadores (o acesso físico é um reinício por desenho) |
 
-**O que não é defendido:** o nó ainda não tem entrada de paragem de emergência e só vê os fins de curso pelos LED; o carregamento de um ficheiro de firmware no painel não é verificado contra a assinatura das versões (a atualização a partir do GitHub é: impressão e assinatura da chave das versões EH3D); a ligação de comando não é cifrada (o token é provado, nunca enviado, e cada ordem é selada com um contador); o certificado próprio do painel HTTPS faz o navegador avisar; nada correu numa placa e não houve revisão independente. Comunique uma vulnerabilidade em privado (ver [SECURITY.md](SECURITY.md)).
+**O que não é defendido:** o nó ainda não tem entrada de paragem de emergência e só vê os fins de curso pelos LED; o firmware só é instalado com a assinatura da chave das versões EH3D (carregamento no painel, GitHub e EH3D-SERVER), a não ser que a definição de bancada `update.allow_unsigned_upload`, desligada de fábrica, deixe entrar um ficheiro carregado sem assinatura; a ligação de comando não é cifrada (o token é provado, nunca enviado, e cada ordem é selada com um contador); o certificado próprio do painel HTTPS faz o navegador avisar; nada correu numa placa e não houve revisão independente. Comunique uma vulnerabilidade em privado (ver [SECURITY.md](SECURITY.md)).
 
 ## 🔌 Interfaces
 
@@ -209,7 +209,7 @@ Autoteste para o dia em que o nó encontra o hardware: `python tools/selftest.py
 
 ## 🏗️ Compilação e publicação
 
-A versão vive em `eh3d.project.json` e na compilação, e cada versão tem a sua entrada em [CHANGELOG.md](CHANGELOG.md). `build.sh` / `build.bat` compilam e executam os testes no computador e `test.sh` / `test.bat` executam só os testes, cada um num painel em direto; nenhum altera a versão. As imagens de firmware saem de `tools/build_node.sh` (ou do ESP-IDF 5.5.5 no Windows) e chamam-se `eh3d-node-bungard-<versão>-<placa>-{app,complete}.bin`. Ainda não foi publicada nenhuma versão nem gravada nenhuma imagem. A atualização a partir do GitHub está construída e nunca correu contra o GitHub real numa placa; as versões não estão assinadas, por isso confia no hash que publicam.
+A versão vive em `eh3d.project.json` e na compilação, e cada versão tem a sua entrada em [CHANGELOG.md](CHANGELOG.md). `build.sh` / `build.bat` compilam e executam os testes no computador e `test.sh` / `test.bat` executam só os testes, cada um num painel em direto; nenhum altera a versão. As imagens de firmware saem de `tools/build_node.sh` (ou do ESP-IDF 5.5.5 no Windows) e chamam-se `eh3d-node-bungard-<versão>-<placa>-{app,complete}.bin`. As versões publicam estas imagens com as suas assinaturas; ainda não foi gravada nenhuma imagem. A atualização a partir do GitHub está construída e nunca correu contra o GitHub real numa placa; só instala uma imagem que traga a assinatura da chave das versões EH3D.
 
 ## 🩺 Resolução de problemas
 
@@ -279,7 +279,7 @@ EH3D-NODE-BUNGARD/
 * Nada correu numa placa: nenhuma imagem foi gravada, nenhuma configuração foi feita num nó real, nenhum programa falou com um e nada foi ligado a uma máquina.
 * A placa de suporte com o conversor RS-232, as entradas dos LED e o variador do fuso é um projeto em papel (`docs/BOARD.md`).
 * O nó não tem entrada de paragem de emergência (a placa de suporte tem lugar para um botão) e só vê os fins de curso pelos LED.
-* A atualização a partir do GitHub está construída e nunca correu contra o GitHub real numa placa; as versões não estão assinadas, por isso confia no hash que publicam. O painel foi visto num navegador contra um nó de substituição, não servido a partir de uma placa.
+* A atualização a partir do GitHub está construída e nunca correu contra o GitHub real numa placa; só instala uma imagem que traga a assinatura da chave das versões EH3D. O painel foi visto num navegador contra um nó de substituição, não servido a partir de uma placa.
 * O fim do trabalho retido não correu numa placa; as suas regras são testadas num computador.
 * Só se pretendem as máquinas Bungard CCD MTC e CCD/2 MTC; os modelos ATC não estão cobertos.
 

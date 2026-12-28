@@ -85,6 +85,12 @@ Die Datei `-complete.bin` kommt an die Adresse `0x0` und **überschreibt gespeic
 
 Die `.sig`-Dateien sind die Signaturen, die die Firmware bei ihren eigenen Updates prüft; beim Flashen per Kabel werden sie nicht geprüft, also SHA-256 kontrollieren.
 
+### Abbilder ohne Platinenmarke und Wiederherstellung per Kabel
+
+Ab der Version nach 0.2.0 weist der Knoten jedes Firmware-Abbild zurück, das seine Platine nicht nennt (`wrong_firmware`): eine aus dem Panel gesendete Datei, eine Version von GitHub, ein von EH3D-SERVER gesendetes Abbild und den Start des anderen Slots. **Die bereits veröffentlichten Abbilder (bis 0.2.0) tragen keine Marke und werden abgelehnt**, ein Knoten mit der neuen Firmware kann also aus dem Panel nicht zu ihnen zurück. Ein Knoten mit älterer Firmware wird wie gewohnt auf die neue aktualisiert.
+
+Um ein altes Abbild zurückzuspielen oder einen Knoten wiederherzustellen, der sich nicht über das Netz aktualisieren lässt, nimm das Kabel: Schreibe die `-complete.bin` deiner Platine mit den Befehlen oben (`write_flash 0x0`). Das Kabel prüft die Marke nicht. Gespeicherte Einstellungen und Benutzer werden überschrieben, exportiere die Einstellungen also vorher, falls der Knoten noch antwortet. Nicht an einer Platine erprobt.
+
 ## 6. Erster Start
 
 Log und Einrichtungscode erscheinen am **nativen USB-Port** des Chips (GPIO 19/20), 115200 Baud, in jedem seriellen Monitor. Bei zwei USB-Buchsen die native verwenden, nicht die der USB-Seriell-Brücke.
