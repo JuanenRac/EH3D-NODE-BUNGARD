@@ -8,10 +8,10 @@ Un seul projet `.eh3d` mène ce nœud de ses sources aux résultats d'un lot : l
 
 ## 1. Créer le paquet
 
-Il faut Python 3.12 ou plus récent, git, ce dépôt avec ses étiquettes de version, le dossier d'une version compilée (`dist/release-0.2.0`) et le programme `eh3d-project` de [EH3D-COMMON](https://github.com/JuanenRac/EH3D-COMMON). Le pilote ne contient que la carte `s3-eth`. Depuis la racine du dépôt :
+Il faut Python 3.12 ou plus récent, git, ce dépôt avec ses étiquettes de version, le dossier d'une version compilée (`dist/release-0.2.1`) et le programme `eh3d-project` de [EH3D-COMMON](https://github.com/JuanenRac/EH3D-COMMON). Le pilote ne contient que la carte `s3-eth`. Depuis la racine du dépôt :
 
 ```powershell
-py -3 -I tools\fabrication_pilot.py --project-tool C:\path\eh3d-project.exe --dist dist\release-0.2.0 --out ..\bungard-pilot
+py -3 -I tools\fabrication_pilot.py --project-tool C:\path\eh3d-project.exe --dist dist\release-0.2.1 --out ..\bungard-pilot
 ```
 
 Le script ne compile, ne programme et n'envoie rien. Le dossier de sortie doit être vide et hors du dépôt. Il s'arrête si une image du paquet n'est pas le fichier de `dist/` d'après son SHA-256.
@@ -40,6 +40,6 @@ C'est l'essai sur une vraie carte. Il n'a **pas** été fait. N'utilisez que ce 
 
 ## 3. Limites
 
-Avec les images de la version 0.2.0, le parcours complet a été exécuté sur un ordinateur (le lot est simulé). `eh3d-project` doit être une compilation récente d'EH3D-COMMON : une plus ancienne prend les textes d'en-tête PEM de la bibliothèque TLS incluse dans les images pour une clé privée et s'arrête à la branche `firmware`.
+Le parcours complet a été exécuté sur un ordinateur avec les images publiées de la version 0.2.1 (le lot est simulé). `eh3d-project` doit être celui d'EH3D-COMMON 0.5.5 ou plus récent : un plus ancien prend les textes d'en-tête PEM de la bibliothèque TLS incluse dans les images pour une clé privée et s'arrête à la branche `firmware`.
 
 Les images sont celles de la version indiquée : les changements ultérieurs de `main` ne sont pas dans le paquet. L'étape `verify` prouve seulement que la mémoire flash contient le fichier. Les signatures des images sont jointes, mais la programmation par câble ne les vérifie pas. Le câblage est décrit dans [WIRING_AND_FLASHING_fra.md](WIRING_AND_FLASHING_fra.md).

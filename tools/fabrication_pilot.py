@@ -11,7 +11,7 @@ of a release that are already built (dist/release-X.Y.Z), exports the signed pac
 lot that a factory sends back and imports it. Nothing is compiled, flashed or sent anywhere, and no board is touched.
 The signature keys are test keys made in the output folder; never give it the keys of the releases.
 
-    python -I tools/fabrication_pilot.py --project-tool PATH/eh3d-project --dist dist/release-0.2.0 --out ../pilot
+    python -I tools/fabrication_pilot.py --project-tool PATH/eh3d-project --dist dist/release-0.2.1 --out ../pilot
 
 See docs/FABRICATION_PILOT.md.
 """

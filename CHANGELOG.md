@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Documentation
+
+- **The manufacturing pilot names the published release 0.2.1:** the whole flow ran again on a computer with its images of the `s3-eth` board (the lot is simulated; no image was run or flashed). The page, in eight languages, asks for the `eh3d-project` of EH3D-COMMON 0.5.5 or later.
+
 ### Added
 
 - **More tests of the update sent by EH3D-SERVER (on a computer, not on a board):** a signed image that names no board is refused; a flash that cannot be opened or written leaves nothing to boot; after a connection cut at the start, after the signature or at the last byte, the next request installs; and which routes plain HTTP still serves in HTTPS-only mode.
