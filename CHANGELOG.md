@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Added
+
+- **More tests of the update sent by EH3D-SERVER (on a computer, not on a board):** a signed image that names no board is refused; a flash that cannot be opened or written leaves nothing to boot; after a connection cut at the start, after the signature or at the last byte, the next request installs; and which routes plain HTTP still serves in HTTPS-only mode.
+
+### Changed
+
+- **In HTTPS-only mode, plain HTTP serves exactly the two routes of the server update:** the test was a prefix of the address, which also let through other addresses that began the same way (they were answered as unknown routes). The rule is now in `core/server_update.hpp`, where it is tested.
+
+### Fixed
+
+- **The README and the security policy described the node as it was:** they said there was no emergency-stop input (there is one, off from the factory and untried on a board) and that updates are not signed (they are checked; only the bench setting lets an unsigned file in). README in eight languages.
+
 ## [0.2.1] - Images without a board mark are refused
 
 ### Security

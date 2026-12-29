@@ -9,7 +9,9 @@ What the firmware does about it, and what is tested on a computer:
 * The panel never moves the machine, and it refuses to save settings while a program holds the machine armed.
 * An update goes into the slot that is not running and is confirmed only when the node can be reached; otherwise the boot loader goes back.
 
-What it does **not** do: it has no emergency-stop input yet, it does not see the machine's limit switches except through the lamps, its updates are not signed, and it has had no independent review. Nothing has run on a board or on a machine yet. It is not a safety system.
+A firmware update is installed only with the signature of the key of the EH3D releases, unless the bench setting `update.allow_unsigned_upload` (off from the factory) lets an unsigned uploaded file in; flashing by cable checks no signature.
+
+What it does **not** do: its emergency-stop input is off until it is switched on and wired and it does not replace a stop that cuts the power, it does not see the machine's limit switches except through the lamps, the control link is not encrypted, and it has had no independent review. Nothing has run on a board or on a machine yet. It is not a safety system.
 
 ## Reporting a problem
 

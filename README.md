@@ -28,7 +28,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-> **Safety and security status:** this is not a safety system. A node that is wired wrongly, or a spindle drive that is wrongly set, can move a machine or spin a tool. The node refuses to be controlled without an access token, takes bytes for the machine only while a program has armed it, and stops (queue emptied, stepper drivers and spindle off) when the session goes quiet or the connection drops (unless the optional setting that lets it finish the job it holds is on). It does not see the machine's limit switches except through the lamps, and it has no emergency stop of its own yet (the carrier board has a place for a push-button input). The spindle's drive is on mains voltage: wire and set it with the maker's manual. The panel never moves the machine, and it refuses to save settings while a program holds the machine armed. The project is independent: it is not made, endorsed or supported by Bungard Elektronik, and product names appear only to say which machines and drives it is meant to work with.
+> **Safety and security status:** this is not a safety system. A node that is wired wrongly, or a spindle drive that is wrongly set, can move a machine or spin a tool. The node refuses to be controlled without an access token, takes bytes for the machine only while a program has armed it, and stops (queue emptied, stepper drivers and spindle off) when the session goes quiet or the connection drops (unless the optional setting that lets it finish the job it holds is on). It does not see the machine's limit switches except through the lamps, and its emergency-stop input is off from the factory: it acts only once it is switched on and wired (the carrier board has a place for a push-button), it has never been tried on a board and it does not replace a stop that cuts the power. The spindle's drive is on mains voltage: wire and set it with the maker's manual. The panel never moves the machine, and it refuses to save settings while a program holds the machine armed. The project is independent: it is not made, endorsed or supported by Bungard Elektronik, and product names appear only to say which machines and drives it is meant to work with.
 
 ## 📋 At a glance
 
@@ -56,7 +56,7 @@ Each line is one part of this repository and the light says how far it is today.
 | Web panel | 🟡 | The web panel (side menu, 8 languages: set-up, machine, network, users, update, log, system) has its texts checked and is exercised against a mock of the node in a browser; it has never been served from a board. |
 | Spindle and lamps | 🟠 | The 0-10 V speed signal, the run and direction lines (no reversing while turning) and the five lamp inputs are tested on the host; no spindle drive or machine has been connected. |
 | Updates | 🟠 | Upload into one of two firmware slots with rollback and confirmation is tested on the host; an update has never run on a board. |
-| Security | 🟡 | Set-up code on the USB console, access token, users and roles, optional HTTPS, and nothing secret compiled in; it stops by itself when the link drops. It has no emergency-stop input yet and no independent review. |
+| Security | 🟡 | Set-up code on the USB console, access token, users and roles, optional HTTPS, and nothing secret compiled in; it stops by itself when the link drops. Its emergency-stop input is off from the factory and untried on a board, and there has been no independent review. |
 | Real hardware | 🔴 | No board has run this firmware, and the carrier board with the RS-232 converter, the lamp inputs and the spindle drive is only a design on paper. |
 | Documentation | 🟡 | README in eight languages, the protocol, the firmware, the wiring and the carrier-board design. |
 
@@ -153,7 +153,7 @@ How the parts of this repository fit together: who uses it, what it holds and wh
 | A node that runs out of memory or hangs | a guard watches the tasks and the internal memory and restarts without making a loop; a gate at the door of the panel when memory is short |
 | Someone with the node in their hands | holding BOOT for eight seconds in the first thirty after power-up erases the settings and the users (physical access is a reset by design) |
 
-**What is not defended:** the node has no emergency-stop input yet and does not see the limit switches except through the lamps; firmware is installed only with the signature of the key of the EH3D releases (panel upload, GitHub and EH3D-SERVER), unless the bench setting `update.allow_unsigned_upload`, off from the factory, lets an unsigned uploaded file in; the control link is not encrypted (the token is proved, never sent, and every order is sealed with a counter); the self-made certificate of the HTTPS panel makes a browser warn; nothing has run on a board, and there has been no independent review. Report a vulnerability privately (see [SECURITY.md](SECURITY.md)).
+**What is not defended:** the emergency-stop input is off until it is switched on and wired, and is untried on a board; the node does not see the limit switches except through the lamps; firmware is installed only with the signature of the key of the EH3D releases (panel upload, GitHub and EH3D-SERVER), unless the bench setting `update.allow_unsigned_upload`, off from the factory, lets an unsigned uploaded file in; the control link is not encrypted (the token is proved, never sent, and every order is sealed with a counter); the self-made certificate of the HTTPS panel makes a browser warn; nothing has run on a board, and there has been no independent review. Report a vulnerability privately (see [SECURITY.md](SECURITY.md)).
 
 ## 🔌 Interfaces
 
@@ -278,7 +278,7 @@ EH3D-NODE-BUNGARD/
 
 * Nothing has run on a board: no image has been flashed, no set-up has been done on a real node, no program has talked to one and nothing has been connected to a machine.
 * The carrier board with the RS-232 converter, the lamp inputs and the spindle's drive is a design on paper (`docs/BOARD.md`).
-* The node has no emergency-stop input (the carrier board has a place for a push-button) and sees the limit switches only through the lamps.
+* The emergency-stop input of the node is off from the factory (the carrier board has a place for a push-button) and has never been tried on a board; the node sees the limit switches only through the lamps.
 * The update from GitHub is built and has never run against the real GitHub on a board; it installs only an image that carries the signature of the key of the EH3D releases. The panel has been looked at in a browser against a stand-in node, not served from a board.
 * The finishing of the held job has not run on a board; its rules are tested on a computer.
 * Only the Bungard CCD MTC and CCD/2 MTC machines are meant; the ATC models are not covered.

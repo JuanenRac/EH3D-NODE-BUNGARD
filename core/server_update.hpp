@@ -25,6 +25,13 @@ constexpr std::size_t kKeyLength = 64;
 constexpr std::size_t kMinImage = 100 * 1024;
 constexpr std::uint64_t kStallMs = 15000;
 
+// HTTPS-only mode sends plain HTTP to HTTPS, except these two routes while the server updates are on: a server that registered the node as `http` cannot follow a redirect with a body.
+inline bool plain_http_serves(std::string_view uri, bool enabled) {
+  if (!enabled) return false;
+  const std::string_view path = uri.substr(0, uri.find('?'));
+  return path == "/api/v1/server-update" || path == "/api/v1/server-update/image";
+}
+
 // The key of a node: exactly 64 lowercase hex characters, as the server makes it.
 inline bool valid_key(std::string_view key) {
   if (key.size() != kKeyLength) return false;
