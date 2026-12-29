@@ -8,10 +8,10 @@ Ein einziges `.eh3d`-Projekt führt diesen Knoten von den Quellen bis zu den Erg
 
 ## 1. Das Paket erstellen
 
-Benötigt werden Python 3.12 oder neuer, git, dieses Repository mit seinen Versions-Tags, der Ordner einer gebauten Version (`dist/release-0.2.0`) und das Programm `eh3d-project` aus [EH3D-COMMON](https://github.com/JuanenRac/EH3D-COMMON). Der Pilot enthält nur die Platine `s3-eth`. Im Wurzelverzeichnis des Repositorys:
+Benötigt werden Python 3.12 oder neuer, git, dieses Repository mit seinen Versions-Tags, der Ordner einer gebauten Version (`dist/release-0.2.1`) und das Programm `eh3d-project` aus [EH3D-COMMON](https://github.com/JuanenRac/EH3D-COMMON). Der Pilot enthält nur die Platine `s3-eth`. Im Wurzelverzeichnis des Repositorys:
 
 ```powershell
-py -3 -I tools\fabrication_pilot.py --project-tool C:\path\eh3d-project.exe --dist dist\release-0.2.0 --out ..\bungard-pilot
+py -3 -I tools\fabrication_pilot.py --project-tool C:\path\eh3d-project.exe --dist dist\release-0.2.1 --out ..\bungard-pilot
 ```
 
 Das Skript baut, flasht und sendet nichts. Der Ausgabeordner muss leer sein und außerhalb des Repositorys liegen. Es bricht ab, wenn ein Image des Pakets nach SHA-256 nicht die Datei aus `dist/` ist.
@@ -40,6 +40,6 @@ Das ist der Test auf einer echten Platine. Er wurde **nicht** durchgeführt. Nur
 
 ## 3. Grenzen
 
-Mit den Images der Version 0.2.0 ist der ganze Ablauf auf einem Rechner durchgelaufen (das Los ist simuliert). `eh3d-project` muss ein neuer Build von EH3D-COMMON sein: ein älterer hält die PEM-Kopfzeilentexte der TLS-Bibliothek in den Images für einen privaten Schlüssel und bricht beim Zweig `firmware` ab.
+Der ganze Ablauf ist mit den veröffentlichten Images der Version 0.2.1 auf einem Rechner durchgelaufen (das Los ist simuliert). `eh3d-project` muss aus EH3D-COMMON 0.5.5 oder neuer stammen: ein älteres hält die PEM-Kopfzeilentexte der TLS-Bibliothek in den Images für einen privaten Schlüssel und bricht beim Zweig `firmware` ab.
 
 Die Images sind die der angegebenen Version; spätere Änderungen auf `main` sind nicht im Paket. Der Schritt `verify` belegt nur, dass der Flash die Datei enthält. Die Signaturen der Images liegen bei, aber das Flashen per Kabel prüft sie nicht. Die Verdrahtung steht in [WIRING_AND_FLASHING_deu.md](WIRING_AND_FLASHING_deu.md).

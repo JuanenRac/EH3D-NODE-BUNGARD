@@ -8,10 +8,10 @@
 
 ## 1. 生成软件包
 
-需要 Python 3.12 或更高版本、git、带发布标签的本仓库、已编译发布版本的文件夹（`dist/release-0.2.0`）以及 [EH3D-COMMON](https://github.com/JuanenRac/EH3D-COMMON) 的 `eh3d-project` 程序。试点只包含 `s3-eth` 电路板。在仓库根目录执行：
+需要 Python 3.12 或更高版本、git、带发布标签的本仓库、已编译发布版本的文件夹（`dist/release-0.2.1`）以及 [EH3D-COMMON](https://github.com/JuanenRac/EH3D-COMMON) 的 `eh3d-project` 程序。试点只包含 `s3-eth` 电路板。在仓库根目录执行：
 
 ```powershell
-py -3 -I tools\fabrication_pilot.py --project-tool C:\path\eh3d-project.exe --dist dist\release-0.2.0 --out ..\bungard-pilot
+py -3 -I tools\fabrication_pilot.py --project-tool C:\path\eh3d-project.exe --dist dist\release-0.2.1 --out ..\bungard-pilot
 ```
 
 脚本不编译、不烧录、不发送任何内容。输出文件夹必须为空且位于仓库之外。如果包内某个镜像的 SHA-256 与 `dist/` 中的文件不一致，脚本会停止。
@@ -40,6 +40,6 @@ py -3 -I tools\fabrication_pilot.py --project-tool C:\path\eh3d-project.exe --di
 
 ## 3. 限制
 
-使用 0.2.0 版本的镜像，整个流程已在计算机上运行完毕（批次为模拟）。`eh3d-project` 必须是 EH3D-COMMON 的较新构建：旧版本会把镜像内 TLS 库的 PEM 头部文本当作私钥，并在 `firmware` 分支停止。
+已用发布版本 0.2.1 的公开镜像在计算机上运行完整个流程（批次为模拟）。`eh3d-project` 必须来自 EH3D-COMMON 0.5.5 或更高版本：旧版本会把镜像内 TLS 库的 PEM 头部文本当作私钥，并在 `firmware` 分支停止。
 
 镜像来自指定的发布版本，因此之后 `main` 上的改动不在包内。`verify` 步骤只证明闪存中是该文件。镜像签名随包附带，但用线缆烧录不会检查签名。接线见 [WIRING_AND_FLASHING_zho.md](WIRING_AND_FLASHING_zho.md)。

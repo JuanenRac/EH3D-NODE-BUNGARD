@@ -8,10 +8,10 @@ Um único projeto `.eh3d` leva este nó das fontes aos resultados de um lote: os
 
 ## 1. Criar o pacote
 
-São precisos Python 3.12 ou posterior, git, este repositório com as etiquetas de versão, a pasta de uma versão compilada (`dist/release-0.2.0`) e o programa `eh3d-project` do [EH3D-COMMON](https://github.com/JuanenRac/EH3D-COMMON). O piloto só inclui a placa `s3-eth`. A partir da raiz do repositório:
+São precisos Python 3.12 ou posterior, git, este repositório com as etiquetas de versão, a pasta de uma versão compilada (`dist/release-0.2.1`) e o programa `eh3d-project` do [EH3D-COMMON](https://github.com/JuanenRac/EH3D-COMMON). O piloto só inclui a placa `s3-eth`. A partir da raiz do repositório:
 
 ```powershell
-py -3 -I tools\fabrication_pilot.py --project-tool C:\path\eh3d-project.exe --dist dist\release-0.2.0 --out ..\bungard-pilot
+py -3 -I tools\fabrication_pilot.py --project-tool C:\path\eh3d-project.exe --dist dist\release-0.2.1 --out ..\bungard-pilot
 ```
 
 O guião não compila, não programa e não envia nada. A pasta de saída tem de estar vazia e fora do repositório. Para se uma imagem do pacote não for o ficheiro de `dist/` segundo o seu SHA-256.
@@ -40,6 +40,6 @@ As chaves são de teste, para deitar fora. Nunca use as chaves das versões e el
 
 ## 3. Limites
 
-Com as imagens da versão 0.2.0 o percurso completo foi executado num computador (o lote é simulado). O `eh3d-project` tem de ser uma compilação recente do EH3D-COMMON: uma anterior toma os textos de cabeçalho PEM da biblioteca TLS incluída nas imagens por uma chave privada e para no ramo `firmware`.
+O percurso completo foi executado num computador com as imagens publicadas da versão 0.2.1 (o lote é simulado). O `eh3d-project` tem de ser o do EH3D-COMMON 0.5.5 ou posterior: um anterior toma os textos de cabeçalho PEM da biblioteca TLS incluída nas imagens por uma chave privada e para no ramo `firmware`.
 
 As imagens são as da versão indicada, pelo que as alterações posteriores em `main` não vão no pacote. O passo `verify` só demonstra que a flash contém o ficheiro. As assinaturas das imagens vão incluídas, mas programar por cabo não as verifica. A cablagem está em [WIRING_AND_FLASHING_por.md](WIRING_AND_FLASHING_por.md).

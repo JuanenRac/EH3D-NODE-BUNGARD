@@ -8,10 +8,10 @@ Un solo progetto `.eh3d` porta questo nodo dai sorgenti ai risultati di un lotto
 
 ## 1. Creare il pacchetto
 
-Servono Python 3.12 o successivo, git, questo repository con le etichette di versione, la cartella di una versione compilata (`dist/release-0.2.0`) e il programma `eh3d-project` di [EH3D-COMMON](https://github.com/JuanenRac/EH3D-COMMON). Il pilota comprende solo la scheda `s3-eth`. Dalla radice del repository:
+Servono Python 3.12 o successivo, git, questo repository con le etichette di versione, la cartella di una versione compilata (`dist/release-0.2.1`) e il programma `eh3d-project` di [EH3D-COMMON](https://github.com/JuanenRac/EH3D-COMMON). Il pilota comprende solo la scheda `s3-eth`. Dalla radice del repository:
 
 ```powershell
-py -3 -I tools\fabrication_pilot.py --project-tool C:\path\eh3d-project.exe --dist dist\release-0.2.0 --out ..\bungard-pilot
+py -3 -I tools\fabrication_pilot.py --project-tool C:\path\eh3d-project.exe --dist dist\release-0.2.1 --out ..\bungard-pilot
 ```
 
 Lo script non compila, non programma e non invia nulla. La cartella di uscita deve essere vuota e fuori dal repository. Si ferma se un'immagine del pacchetto non è il file di `dist/` secondo il suo SHA-256.
@@ -40,6 +40,6 @@ Sono chiavi di prova usa e getta. Non usare mai le chiavi delle versioni e cance
 
 ## 3. Limiti
 
-Con le immagini della versione 0.2.0 l'intero percorso è stato eseguito su un computer (il lotto è simulato). `eh3d-project` deve essere una compilazione recente di EH3D-COMMON: una più vecchia scambia i testi di intestazione PEM della libreria TLS dentro le immagini per una chiave privata e si ferma al ramo `firmware`.
+L'intero percorso è stato eseguito su un computer con le immagini pubblicate della versione 0.2.1 (il lotto è simulato). `eh3d-project` deve essere quello di EH3D-COMMON 0.5.5 o successivo: uno più vecchio scambia i testi di intestazione PEM della libreria TLS dentro le immagini per una chiave privata e si ferma al ramo `firmware`.
 
 Le immagini sono quelle della versione indicata: le modifiche successive di `main` non sono nel pacchetto. Il passo `verify` dimostra solo che la flash contiene il file. Le firme delle immagini sono incluse, ma la programmazione via cavo non le controlla. Il cablaggio è descritto in [WIRING_AND_FLASHING_ita.md](WIRING_AND_FLASHING_ita.md).

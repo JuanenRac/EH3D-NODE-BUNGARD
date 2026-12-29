@@ -8,10 +8,10 @@ One `.eh3d` project carries this node from its sources to the results of a lot: 
 
 ## 1. Make the package
 
-You need Python 3.12 or later, git, this repository with its release tags, the folder of a built release (`dist/release-0.2.0`) and the `eh3d-project` program of [EH3D-COMMON](https://github.com/JuanenRac/EH3D-COMMON). Only the board `s3-eth` is in the pilot. From the root of this repository:
+You need Python 3.12 or later, git, this repository with its release tags, the folder of a built release (`dist/release-0.2.1`) and the `eh3d-project` program of [EH3D-COMMON](https://github.com/JuanenRac/EH3D-COMMON). Only the board `s3-eth` is in the pilot. From the root of this repository:
 
 ```powershell
-py -3 -I tools\fabrication_pilot.py --project-tool C:\path\eh3d-project.exe --dist dist\release-0.2.0 --out ..\bungard-pilot
+py -3 -I tools\fabrication_pilot.py --project-tool C:\path\eh3d-project.exe --dist dist\release-0.2.1 --out ..\bungard-pilot
 ```
 
 The script compiles, flashes and sends nothing. The output folder must be empty and outside the repository. It stops if an image of the package is not the file of `dist/` by SHA-256.
@@ -40,6 +40,6 @@ This is the test on a real board. It has **not** been done. Use only what the pa
 
 ## 3. Limits
 
-With the images of release 0.2.0 the whole flow has run on a computer (the lot is simulated). `eh3d-project` must be a recent build of EH3D-COMMON: an older one takes the PEM header texts of the TLS library inside the images for a private key and stops at the `firmware` branch.
+The whole flow has run on a computer with the published images of release 0.2.1 (the lot is simulated). `eh3d-project` must be that of EH3D-COMMON 0.5.5 or later: an older one takes the PEM header texts of the TLS library inside the images for a private key and stops at the `firmware` branch.
 
 The images are those of the release given, so changes on `main` after it are not in the package. The `verify` step only proves that the flash holds the file. Signatures of the images are included but flashing by cable does not check them. The wiring is described in [WIRING_AND_FLASHING.md](WIRING_AND_FLASHING.md).

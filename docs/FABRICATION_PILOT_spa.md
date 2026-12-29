@@ -8,10 +8,10 @@ Un solo proyecto `.eh3d` lleva este nodo desde sus fuentes hasta los resultados 
 
 ## 1. Crear el paquete
 
-Hace falta Python 3.12 o posterior, git, este repositorio con sus etiquetas de versión, la carpeta de una versión compilada (`dist/release-0.2.0`) y el programa `eh3d-project` de [EH3D-COMMON](https://github.com/JuanenRac/EH3D-COMMON). El piloto solo incluye la placa `s3-eth`. Desde la raíz del repositorio:
+Hace falta Python 3.12 o posterior, git, este repositorio con sus etiquetas de versión, la carpeta de una versión compilada (`dist/release-0.2.1`) y el programa `eh3d-project` de [EH3D-COMMON](https://github.com/JuanenRac/EH3D-COMMON). El piloto solo incluye la placa `s3-eth`. Desde la raíz del repositorio:
 
 ```powershell
-py -3 -I tools\fabrication_pilot.py --project-tool C:\path\eh3d-project.exe --dist dist\release-0.2.0 --out ..\bungard-pilot
+py -3 -I tools\fabrication_pilot.py --project-tool C:\path\eh3d-project.exe --dist dist\release-0.2.1 --out ..\bungard-pilot
 ```
 
 El guion no compila, no graba y no envía nada. La carpeta de salida debe estar vacía y fuera del repositorio. Se detiene si una imagen del paquete no es el archivo de `dist/` según su SHA-256.
@@ -40,6 +40,6 @@ Es la prueba en una placa real. **No** se ha hecho. Use solo lo que trae el paqu
 
 ## 3. Límites
 
-Con las imágenes de la versión 0.2.0 el recorrido entero se ha ejecutado en un ordenador (el lote es simulado). `eh3d-project` tiene que ser una compilación reciente de EH3D-COMMON: una anterior toma los textos de cabecera PEM de la biblioteca TLS que va dentro de las imágenes por una clave privada y se detiene en la rama `firmware`.
+El recorrido entero se ha ejecutado en un ordenador con las imágenes publicadas de la versión 0.2.1 (el lote es simulado). `eh3d-project` tiene que ser el de EH3D-COMMON 0.5.5 o posterior: uno anterior toma los textos de cabecera PEM de la biblioteca TLS que va dentro de las imágenes por una clave privada y se detiene en la rama `firmware`.
 
 Las imágenes son las de la versión indicada, así que los cambios de `main` posteriores no van en el paquete. El paso `verify` solo demuestra que la flash contiene el archivo. Las firmas de las imágenes van incluidas, pero grabar por cable no las comprueba. El cableado está en [WIRING_AND_FLASHING_spa.md](WIRING_AND_FLASHING_spa.md).

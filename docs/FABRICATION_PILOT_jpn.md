@@ -8,10 +8,10 @@
 
 ## 1. パッケージを作る
 
-Python 3.12 以降、git、リリースタグを含むこのリポジトリ、ビルド済みリリースのフォルダー (`dist/release-0.2.0`)、[EH3D-COMMON](https://github.com/JuanenRac/EH3D-COMMON) の `eh3d-project` プログラムが必要です。パイロットの対象は `s3-eth` 基板のみです。リポジトリのルートで実行します:
+Python 3.12 以降、git、リリースタグを含むこのリポジトリ、ビルド済みリリースのフォルダー (`dist/release-0.2.1`)、[EH3D-COMMON](https://github.com/JuanenRac/EH3D-COMMON) の `eh3d-project` プログラムが必要です。パイロットの対象は `s3-eth` 基板のみです。リポジトリのルートで実行します:
 
 ```powershell
-py -3 -I tools\fabrication_pilot.py --project-tool C:\path\eh3d-project.exe --dist dist\release-0.2.0 --out ..\bungard-pilot
+py -3 -I tools\fabrication_pilot.py --project-tool C:\path\eh3d-project.exe --dist dist\release-0.2.1 --out ..\bungard-pilot
 ```
 
 スクリプトはビルドも書き込みも送信もしません。出力フォルダーは空で、リポジトリの外になければなりません。パッケージ内のイメージの SHA-256 が `dist/` のファイルと一致しない場合は停止します。
@@ -40,6 +40,6 @@ py -3 -I tools\fabrication_pilot.py --project-tool C:\path\eh3d-project.exe --di
 
 ## 3. 制限
 
-リリース 0.2.0 のイメージで、流れ全体をコンピューター上で実行しました（ロットは模擬です）。`eh3d-project` は EH3D-COMMON の新しいビルドである必要があります。古いものはイメージ内の TLS ライブラリの PEM ヘッダー文字列を秘密鍵とみなし、`firmware` ブランチで停止します。
+公開されているリリース 0.2.1 のイメージで、流れ全体をコンピューター上で実行しました（ロットは模擬です）。`eh3d-project` は EH3D-COMMON 0.5.5 以降のものが必要です。古いものはイメージ内の TLS ライブラリの PEM ヘッダー文字列を秘密鍵とみなし、`firmware` ブランチで停止します。
 
 イメージは指定したリリースのものなので、その後の `main` の変更はパッケージに含まれません。`verify` の手順はフラッシュにファイルが入っていることを示すだけです。イメージの署名は同梱されますが、ケーブルでの書き込みでは検証されません。配線は [WIRING_AND_FLASHING_jpn.md](WIRING_AND_FLASHING_jpn.md) にあります。
