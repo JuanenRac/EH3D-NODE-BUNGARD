@@ -12,6 +12,7 @@
 
 ### Changed
 
+- **Pictures of the README:** the pages of the panel taken again; the stand-in node answers every section of the machine settings, so the Machine page is no longer blank, and the screenshot scripts start again and ask the browser for English.
 - **In HTTPS-only mode, plain HTTP serves exactly the two routes of the server update:** the test was a prefix of the address, which also let through other addresses that began the same way (they were answered as unknown routes). The rule is now in `core/server_update.hpp`, where it is tested.
 
 ### Fixed
