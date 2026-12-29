@@ -3,7 +3,6 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
-#!/usr/bin/env node
 /**
  * EH3D-NODE-BUNGARD - a stand-in for the node, to work on the web panel without a board.
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
@@ -59,10 +58,14 @@ const config = {
 };
 // the machine settings (GET/PUT machine)
 const machine = {
-  link: { port: 5800, token_set: true, allow_open: false, allow_plain_token: false, idle_ms: 3000, hello_timeout_ms: 5000, max_bad_hellos: 5, queue_bytes: 262144, finish_on_loss: false, max_drain_s: 600 },
+  pinout: { enabled: true },
+  estop: { enabled: false, pin: -1, active_low: false, release_ms: 50 },
+  link: { port: 5800, token_set: true, allow_open: false, allow_plain_token: false, idle_ms: 3000, hello_timeout_ms: 5000, max_bad_hellos: 5, queue_bytes: 262144, finish_on_loss: false, max_drain_s: 600, brake_free_tries: 5, brake_first_wait_ms: 1000, brake_max_wait_ms: 300000 },
   uart: { tx: 17, rx: 18, dtr: 15, dcd: 16, ri: 21, cts: -1, dsr: -1, rs232_inverted: true },
   lamps: { home_x: 1, home_y: 2, home_z: 7, enable: 8, tool: 38, active_low: true },
-  spindle: { max_rpm: 24000, pwm_pin: 4, pwm_hz: 2000, pwm_inverted: false, fwd_pin: 5, rev_pin: 6, dir_single: false, outputs_active_low: false, reverse_delay_ms: 3000 },
+  spindle: { max_rpm: 24000, pwm_pin: 4, pwm_hz: 2000, pwm_inverted: false, fwd_pin: 5, rev_pin: 6, dir_single: false, outputs_active_low: false, reverse_delay_ms: 3000, drive: "analog", boot_settle_ms: 3000 },
+  rs485: { tx: -1, rx: -1, de: -1, baud: 9600 },
+  vfd: { slave: 1, max_hz: 400, reply_timeout_ms: 300, tries: 3, poll_ms: 1000, frames_confirmed: false },
   update: { allow_unsigned_upload: false, server_enabled: false, server_key_set: false },
   stop: { drop_tx_fifo: false, safe_state_on_restart: false },
 };
