@@ -28,22 +28,29 @@ static int g_failures = 0;
     }                                                                   \
   } while (0)
 
-// a throwaway key and the signatures, by ssh-keygen -Y sign -n eh3d-release, of the two images made by make_image()
-static const std::uint8_t kTestKey[32] = {0xed, 0xaa, 0x55, 0x90, 0xb6, 0xd9, 0x0f, 0x70, 0x57, 0x3b, 0x9c, 0x03, 0x14, 0xf1, 0x5d, 0xd3,
-                                          0x0a, 0x94, 0x17, 0x87, 0x0a, 0x97, 0x4c, 0x25, 0xcc, 0x89, 0x60, 0x1a, 0xf5, 0x4e, 0xb1, 0xee};
+// a throwaway key and the signatures, by ssh-keygen -Y sign -n eh3d-release, of the three images made by make_image()
+static const std::uint8_t kTestKey[32] = {0x50, 0x23, 0x59, 0x4f, 0x4f, 0x9d, 0xb0, 0x94, 0x9b, 0x29, 0xd9, 0xc3, 0x1d, 0x4f, 0x9e, 0x52,
+                                          0xa8, 0xf7, 0x69, 0xf4, 0xde, 0x3d, 0xd0, 0x54, 0x44, 0x23, 0x07, 0x90, 0x22, 0xe6, 0x02, 0x40};
 static const char* kSignatureS3Eth =
     "-----BEGIN SSH SIGNATURE-----\n"
-    "U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAg7apVkLbZD3BXO5wDFPFd0wqUF4\n"
-    "cKl0wlzIlgGvVOse4AAAAMZWgzZC1yZWxlYXNlAAAAAAAAAAZzaGE1MTIAAABTAAAAC3Nz\n"
-    "aC1lZDI1NTE5AAAAQK2DN8/4AS1CMXWgyxdXvgdM7RzsaKII/pHxTYEbc2u/Z4NzUqNelB\n"
-    "zqlkUq9ewtpW7V4neInY+yisHrdbJewg4=\n"
+    "U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgUCNZT0+dsJSbKdnDHU+eUqj3af\n"
+    "TePdBURCMHkCLmAkAAAAAMZWgzZC1yZWxlYXNlAAAAAAAAAAZzaGE1MTIAAABTAAAAC3Nz\n"
+    "aC1lZDI1NTE5AAAAQOOb8tkYpxzLVyxYEaCVOiSifwCVngWijlJ2qkwG4oI1DvMFyI9lq3\n"
+    "3IqnwPydiehJ2Q8EgAVgsXEvj0dC/IXwY=\n"
     "-----END SSH SIGNATURE-----\n";
 static const char* kSignatureS3Wifi =
     "-----BEGIN SSH SIGNATURE-----\n"
-    "U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAg7apVkLbZD3BXO5wDFPFd0wqUF4\n"
-    "cKl0wlzIlgGvVOse4AAAAMZWgzZC1yZWxlYXNlAAAAAAAAAAZzaGE1MTIAAABTAAAAC3Nz\n"
-    "aC1lZDI1NTE5AAAAQIS88bfEQ9DUD7ydn4l4CrWdw32zVCHQqHFjpybT9tsMWwhjy0Q3VE\n"
-    "+BkQEC/GiUzo/cIHaRCQh95pzHm1XX7ww=\n"
+    "U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgUCNZT0+dsJSbKdnDHU+eUqj3af\n"
+    "TePdBURCMHkCLmAkAAAAAMZWgzZC1yZWxlYXNlAAAAAAAAAAZzaGE1MTIAAABTAAAAC3Nz\n"
+    "aC1lZDI1NTE5AAAAQGXS9w7F9+boWIhvYMjQ5RmKoFfwklfv2jyALlULxRe/GU2Tl0+x/T\n"
+    "ls4XVCHOnmS+BU6yOu2DxLBK8p3HCx3w8=\n"
+    "-----END SSH SIGNATURE-----\n";
+static const char* kSignatureNoMark =
+    "-----BEGIN SSH SIGNATURE-----\n"
+    "U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgUCNZT0+dsJSbKdnDHU+eUqj3af\n"
+    "TePdBURCMHkCLmAkAAAAAMZWgzZC1yZWxlYXNlAAAAAAAAAAZzaGE1MTIAAABTAAAAC3Nz\n"
+    "aC1lZDI1NTE5AAAAQMLOcFfo/ZUAopmJGRWPOi3hgd7TWjq/UZJzaOY3MXmQAy0ER4wN7H\n"
+    "CvR6Edwo+ajn8PgfzCrle0BDNvXEgVXwc=\n"
     "-----END SSH SIGNATURE-----\n";
 
 static const char* const kProduct = "eh3d_node_bungard";
@@ -60,6 +67,7 @@ static std::vector<std::uint8_t> make_image(const std::string& board) {
   std::vector<std::uint8_t> image(su::kMinImage);
   for (std::size_t i = 0; i < image.size(); ++i) image[i] = static_cast<std::uint8_t>((i * 31 + 7) & 0xFF);
   image[0] = 0xE9;
+  if (board.empty()) return image;   // an image that names no board
   const std::string mark = "EH3D-BOARD-MARK:" + board;
   std::memcpy(&image[200], mark.c_str(), mark.size() + 1);
   return image;
@@ -71,6 +79,8 @@ struct Node {
   bool moving = false, writing = false, claimed = false, braked = false;
   int wrong = 0, erased = 0, aborted = 0;
   bool bootable = false;
+  bool begin_fails = false;
+  std::size_t write_fails_after = std::string::npos;
   std::uint64_t clock = 1000;
   std::string body;
   std::size_t at = 0, cut_at = std::string::npos, silent_at = std::string::npos;
@@ -106,8 +116,17 @@ struct Node {
   }
   void hash_body(const std::uint8_t* data, std::size_t n) { hasher.update(data, n); }
   std::string body_hash() { return hash::to_hex(hasher.finish()); }
-  su::Answer slot_begin(std::size_t) { ++erased; slot.clear(); return {}; }
-  bool slot_write(const std::uint8_t* data, std::size_t n) { slot.insert(slot.end(), data, data + n); return true; }
+  su::Answer slot_begin(std::size_t) {
+    if (begin_fails) return {500, "ota_begin"};
+    ++erased;
+    slot.clear();
+    return {};
+  }
+  bool slot_write(const std::uint8_t* data, std::size_t n) {
+    if (slot.size() >= write_fails_after) return false;
+    slot.insert(slot.end(), data, data + n);
+    return true;
+  }
   void slot_abort() { ++aborted; slot.clear(); }
   su::Answer slot_accept(const std::string& signature, const std::string& version) {
     std::uint8_t sha512[64];
@@ -317,6 +336,61 @@ static void a_cut_or_silent_connection_leaves_the_node_as_it_was() {
   }
 }
 
+static void an_image_that_names_no_board_is_refused_although_it_is_signed() {
+  Node node;
+  node.nonces.put(kNonce, node.clock);
+  CHECK(is(run(node, sent(kNonce, kSignatureNoMark, make_image(""))), 422, "wrong_firmware"));
+  CHECK(!node.bootable && node.slot.empty() && !node.claimed);
+  CHECK(node.erased == 1 && node.aborted == 1);
+}
+
+static void a_flash_that_fails_leaves_nothing_to_boot() {
+  const Sent s = sent(kNonce, kSignatureS3Eth, make_image("s3-eth"));
+  {
+    Node node;
+    node.nonces.put(kNonce, node.clock);
+    node.begin_fails = true;
+    CHECK(is(run(node, s), 500, "ota_begin"));
+    CHECK(!node.bootable && node.slot.empty() && !node.claimed && node.aborted == 0);
+  }
+  for (const std::size_t after : {std::size_t{0}, std::size_t{50 * 1024}}) {
+    Node node;
+    node.nonces.put(kNonce, node.clock);
+    node.write_fails_after = after;
+    CHECK(is(run(node, s), 500, "ota_write"));
+    CHECK(!node.bootable && node.slot.empty() && !node.claimed && node.aborted == 1);
+  }
+}
+
+static void after_a_cut_the_next_request_installs() {
+  const std::vector<std::uint8_t> image = make_image("s3-eth");
+  const Sent first = sent(kNonce, kSignatureS3Eth, image);
+  Node node;
+  for (const std::size_t where : {std::size_t{0}, std::string(kSignatureS3Eth).size(), first.body.size() - 1}) {
+    node.nonces.put(kNonce, node.clock);
+    node.cut_at = where;
+    CHECK(is(run(node, first), 400, "upload_interrupted"));
+    CHECK(!node.bootable && node.slot.empty() && !node.claimed);
+  }
+  CHECK(is(run(node, first), 401, "bad_proof"));   // the nonce of the cut request is used up: the server asks for a new one
+  node.cut_at = std::string::npos;
+  node.nonces.put(kNonce, node.clock);
+  CHECK(run(node, first).ok());
+  CHECK(node.bootable && node.slot == image);
+}
+
+static void in_https_only_mode_plain_http_serves_these_two_routes_and_no_other() {
+  CHECK(su::plain_http_serves("/api/v1/server-update", true));
+  CHECK(su::plain_http_serves("/api/v1/server-update/image", true));
+  CHECK(su::plain_http_serves("/api/v1/server-update?x=1", true));
+  CHECK(!su::plain_http_serves("/api/v1/server-update", false));
+  CHECK(!su::plain_http_serves("/api/v1/server-update/image", false));
+  CHECK(!su::plain_http_serves("/api/v1/server-updates", true));
+  CHECK(!su::plain_http_serves("/api/v1/server-update/", true));
+  CHECK(!su::plain_http_serves("/api/v1/server-update/image/x", true));
+  CHECK(!su::plain_http_serves("/api/v1/session?/api/v1/server-update", true));
+}
+
 int main() {
   the_proof_matches_the_one_of_the_contract();
   a_nonce_is_good_once_and_for_a_minute();
@@ -328,6 +402,10 @@ int main() {
   sizes_and_versions_are_refused_before_the_flash();
   an_image_that_fails_a_check_is_never_set_to_boot();
   a_cut_or_silent_connection_leaves_the_node_as_it_was();
+  an_image_that_names_no_board_is_refused_although_it_is_signed();
+  a_flash_that_fails_leaves_nothing_to_boot();
+  after_a_cut_the_next_request_installs();
+  in_https_only_mode_plain_http_serves_these_two_routes_and_no_other();
   if (g_failures != 0) return 1;
   std::printf("server update: all checks passed\n");
   return 0;

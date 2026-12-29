@@ -28,7 +28,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-> **Estado de segurança (safety) e de segurança informática:** isto não é um sistema de segurança (safety). Um nó mal ligado, ou um variador do fuso mal configurado, pode mover uma máquina ou fazer rodar uma ferramenta. O nó recusa ser controlado sem um token de acesso, só aceita bytes para a máquina enquanto um programa a armou e pára (fila esvaziada, drivers dos motores e fuso desligados) quando a sessão se cala ou a ligação cai (a menos que esteja ativa a definição opcional que o deixa terminar o trabalho que tem). Não vê os fins de curso da máquina a não ser pelos LED e ainda não tem paragem de emergência própria (a placa de suporte tem lugar para uma entrada de botão). O variador do fuso está à tensão da rede: ligue-o e configure-o com o manual do fabricante. O painel nunca move a máquina e recusa guardar definições enquanto um programa tem a máquina armada. O projeto é independente: não é feito, aprovado nem apoiado pela Bungard Elektronik, e os nomes de produtos aparecem só para dizer com que máquinas e variadores se destina a funcionar.
+> **Estado de segurança (safety) e de segurança informática:** isto não é um sistema de segurança (safety). Um nó mal ligado, ou um variador do fuso mal configurado, pode mover uma máquina ou fazer rodar uma ferramenta. O nó recusa ser controlado sem um token de acesso, só aceita bytes para a máquina enquanto um programa a armou e pára (fila esvaziada, drivers dos motores e fuso desligados) quando a sessão se cala ou a ligação cai (a menos que esteja ativa a definição opcional que o deixa terminar o trabalho que tem). Não vê os fins de curso da máquina a não ser pelos LED e a sua entrada de paragem de emergência vem desligada de fábrica: só atua depois de ativada e ligada (a placa de suporte tem lugar para um botão), nunca foi experimentada numa placa e não substitui uma paragem que corte a alimentação. O variador do fuso está à tensão da rede: ligue-o e configure-o com o manual do fabricante. O painel nunca move a máquina e recusa guardar definições enquanto um programa tem a máquina armada. O projeto é independente: não é feito, aprovado nem apoiado pela Bungard Elektronik, e os nomes de produtos aparecem só para dizer com que máquinas e variadores se destina a funcionar.
 
 ## 📋 Num relance
 
@@ -56,7 +56,7 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 | Painel web | 🟡 | O painel web (menu lateral, 8 línguas: configuração inicial, máquina, rede, utilizadores, atualização, registo, sistema) tem os textos verificados e é exercitado contra uma simulação do nó num navegador; nunca foi servido a partir de uma placa. |
 | Fuso e LED | 🟠 | O sinal de velocidade de 0-10 V, as linhas de marcha e sentido (sem inverter enquanto roda) e as cinco entradas de LED são testados no computador; nenhum variador nem máquina foi ligado. |
 | Atualizações | 🟠 | O carregamento para um dos dois espaços de firmware com reversão e confirmação é testado no computador; uma atualização nunca correu numa placa. |
-| Segurança | 🟡 | Código de configuração na consola USB, token de acesso, utilizadores e papéis, HTTPS opcional e nada de secreto compilado; pára sozinho quando a ligação cai. Ainda não tem entrada de paragem de emergência nem revisão independente. |
+| Segurança | 🟡 | Código de configuração na consola USB, token de acesso, utilizadores e papéis, HTTPS opcional e nada de secreto compilado; pára sozinho quando a ligação cai. A sua entrada de paragem de emergência vem desligada de fábrica e por experimentar numa placa, e não houve revisão independente. |
 | Hardware real | 🔴 | Nenhuma placa executou este firmware, e a placa de suporte com o conversor RS-232, as entradas dos LED e o variador do fuso é apenas um projeto em papel. |
 | Documentação | 🟡 | README em oito idiomas, o protocolo, o firmware, a cablagem e o projeto da placa de suporte. |
 
@@ -153,7 +153,7 @@ Como as partes deste repositório se encaixam: quem o usa, o que contém e de qu
 | Um nó que fica sem memória ou bloqueia | um guarda vigia as tarefas e a memória interna e reinicia sem formar um ciclo; um portão à porta do painel quando falta memória |
 | Alguém com o nó nas mãos | manter BOOT oito segundos nos primeiros trinta depois de ligar apaga as definições e os utilizadores (o acesso físico é um reinício por desenho) |
 
-**O que não é defendido:** o nó ainda não tem entrada de paragem de emergência e só vê os fins de curso pelos LED; o firmware só é instalado com a assinatura da chave das versões EH3D (carregamento no painel, GitHub e EH3D-SERVER), a não ser que a definição de bancada `update.allow_unsigned_upload`, desligada de fábrica, deixe entrar um ficheiro carregado sem assinatura; a ligação de comando não é cifrada (o token é provado, nunca enviado, e cada ordem é selada com um contador); o certificado próprio do painel HTTPS faz o navegador avisar; nada correu numa placa e não houve revisão independente. Comunique uma vulnerabilidade em privado (ver [SECURITY.md](SECURITY.md)).
+**O que não é defendido:** a entrada de paragem de emergência está desligada até ser ativada e ligada, e não foi experimentada numa placa; o nó só vê os fins de curso pelos LED; o firmware só é instalado com a assinatura da chave das versões EH3D (carregamento no painel, GitHub e EH3D-SERVER), a não ser que a definição de bancada `update.allow_unsigned_upload`, desligada de fábrica, deixe entrar um ficheiro carregado sem assinatura; a ligação de comando não é cifrada (o token é provado, nunca enviado, e cada ordem é selada com um contador); o certificado próprio do painel HTTPS faz o navegador avisar; nada correu numa placa e não houve revisão independente. Comunique uma vulnerabilidade em privado (ver [SECURITY.md](SECURITY.md)).
 
 ## 🔌 Interfaces
 
@@ -278,7 +278,7 @@ EH3D-NODE-BUNGARD/
 
 * Nada correu numa placa: nenhuma imagem foi gravada, nenhuma configuração foi feita num nó real, nenhum programa falou com um e nada foi ligado a uma máquina.
 * A placa de suporte com o conversor RS-232, as entradas dos LED e o variador do fuso é um projeto em papel (`docs/BOARD.md`).
-* O nó não tem entrada de paragem de emergência (a placa de suporte tem lugar para um botão) e só vê os fins de curso pelos LED.
+* A entrada de paragem de emergência do nó vem desligada de fábrica (a placa de suporte tem lugar para um botão) e nunca foi experimentada numa placa; o nó só vê os fins de curso pelos LED.
 * A atualização a partir do GitHub está construída e nunca correu contra o GitHub real numa placa; só instala uma imagem que traga a assinatura da chave das versões EH3D. O painel foi visto num navegador contra um nó de substituição, não servido a partir de uma placa.
 * O fim do trabalho retido não correu numa placa; as suas regras são testadas num computador.
 * Só se pretendem as máquinas Bungard CCD MTC e CCD/2 MTC; os modelos ATC não estão cobertos.

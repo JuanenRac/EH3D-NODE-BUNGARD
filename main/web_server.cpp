@@ -1158,7 +1158,7 @@ esp_err_t page_handler(httpd_req_t* r) {
 // In https mode the plain-HTTP port only sends the browser to the same address over HTTPS.
 esp_err_t redirect_handler(httpd_req_t* r) {
   // EH3D-SERVER talks plain HTTP only: with its setting on, its two routes are answered here too. They carry their own proof, never a password or a cookie.
-  if (std::strncmp(r->uri, "/api/v1/server-update", 21) == 0 && store::settings().machine.update.server_enabled) return api_handler(r);
+  if (server_update::plain_http_serves(r->uri, store::settings().machine.update.server_enabled)) return api_handler(r);
   const std::string location = webpolicy::redirect_location(header(r, "Host"), r->uri);
   if (location.empty()) return send_error(r, 400, "bad_host");
   httpd_resp_set_status(r, "308 Permanent Redirect");
