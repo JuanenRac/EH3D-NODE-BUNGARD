@@ -49,6 +49,7 @@ class SimulatedDrive final : public vfd::Port {
       reply.push_back(static_cast<std::uint8_t>(crc & 0xFF));
       reply.push_back(static_cast<std::uint8_t>(crc >> 8));
     } else {
+      if (data[1] == vfd::kFunctionControl && data[3] == vfd::kStopCommand) output_centihz = 0;   // a drive told to stop comes down to nothing
       reply.assign(data, data + n);   // the echo, with its own CRC
     }
     pending.insert(pending.end(), reply.begin(), reply.end());
@@ -67,7 +68,114 @@ void run(vfd::Controller& c, std::uint32_t& now, std::uint32_t ms) {
   for (std::uint32_t i = 0; i < ms; i += 5) { now += 5; c.tick(now); }
 }
 
+// A drive that is slow to answer and loses what reaches it while it works on a frame. The reply to the run order arrives after the stop was already sent.
+class SlowDrive final : public vfd::Port {
+ public:
+  std::uint32_t now = 0;
+  std::uint32_t takes_ms = 40;
+  bool running = false;
+  void write(const std::uint8_t* data, std::size_t n) override {
+    if (n < 4 || busy_) return;   // lost: the drive is answering something else
+    busy_ = true;
+    at_ = now + takes_ms;
+    reply_.assign(data, data + n);
+    if (data[1] == vfd::kFunctionControl) running = data[3] != vfd::kStopCommand;
+    if (data[1] == vfd::kFunctionRead) {
+      const std::uint16_t hz = running ? 40000 : 0;
+      reply_ = {data[0], data[1], 0x03, data[3], static_cast<std::uint8_t>(hz >> 8), static_cast<std::uint8_t>(hz & 0xFF)};
+      const std::uint16_t crc = vfd::crc16(reply_.data(), reply_.size());
+      reply_.push_back(static_cast<std::uint8_t>(crc & 0xFF));
+      reply_.push_back(static_cast<std::uint8_t>(crc >> 8));
+    }
+  }
+  std::size_t read(std::uint8_t* out, std::size_t room) override {
+    if (!busy_ || now < at_) return 0;
+    std::size_t n = 0;
+    while (n < room && n < reply_.size()) { out[n] = reply_[n]; ++n; }
+    reply_.erase(reply_.begin(), reply_.begin() + static_cast<std::ptrdiff_t>(n));
+    if (reply_.empty()) busy_ = false;
+    return n;
+  }
+
+ private:
+  bool busy_ = false;
+  std::uint32_t at_ = 0;
+  std::vector<std::uint8_t> reply_;
+};
+
+void run_slow(vfd::Controller& c, SlowDrive& d, std::uint32_t ms) {
+  for (std::uint32_t i = 0; i < ms; i += 5) { d.now += 5; c.tick(d.now); }
+}
+
 }  // namespace
+
+// The stop of the drive is believed only once it says that it turns at nothing: an answer of an earlier order that arrives late is not the answer of the stop.
+static void test_controller_stop_is_confirmed_by_the_frequency() {
+  SlowDrive drive;
+  vfd::VfdSettings s;
+  vfd::Controller c(s, drive);
+  run_slow(c, drive, 1000);
+  c.command(24000, false);
+  run_slow(c, drive, 65);   // the frequency is answered, the run order is on its way and its answer has not come
+  CHECK(drive.running);
+  c.command(0, false);      // the stop is sent into a drive that is busy, and is lost
+  run_slow(c, drive, 5000);
+  CHECK(!drive.running);
+  CHECK(c.stopped() && !c.fault());
+
+  // a drive that never comes down to nothing is a fault, never stopped
+  SimulatedDrive stuck;
+  vfd::VfdSettings quick;
+  quick.stop_confirm_ms = 500;
+  vfd::Controller k(quick, stuck);
+  std::uint32_t now = 0;
+  run(k, now, 100);
+  k.command(24000, false);
+  run(k, now, 100);
+  k.command(0, false);
+  for (int i = 0; i < 400; ++i) { stuck.output_centihz = 500; now += 5; k.tick(now); }
+  CHECK(!k.stopped() && k.fault());
+  stuck.output_centihz = 0;
+  run(k, now, 300);
+  CHECK(k.stopped() && !k.fault());
+}
+
+// After a stop that nobody confirmed, a new run in the same direction sends the run order again; a run that nobody answered is given up and never starts by itself.
+static void test_controller_run_after_a_lost_stop_and_without_answer() {
+  SimulatedDrive drive;
+  vfd::VfdSettings s;
+  s.reply_timeout_ms = 50;
+  vfd::Controller c(s, drive);
+  std::uint32_t now = 0;
+  run(c, now, 100);
+  c.command(12000, false);
+  run(c, now, 100);
+  drive.answers = false;
+  c.command(0, false);
+  run(c, now, 300);
+  CHECK(c.fault() && !c.stopped());
+  drive.answers = true;
+  drive.seen.clear();
+  c.command(12000, false);
+  run(c, now, 100);
+  bool run_sent = false;
+  for (const auto& f : drive.seen) run_sent = run_sent || f == bytes(vfd::run_frame(1, false));
+  CHECK(run_sent);
+
+  c.command(0, false);
+  run(c, now, 300);
+  drive.answers = false;
+  c.command(12000, false);
+  run(c, now, 1000);
+  drive.answers = true;
+  drive.seen.clear();
+  run(c, now, 1000);
+  for (const auto& f : drive.seen) CHECK(f != bytes(vfd::run_frame(1, false)) && f != bytes(vfd::frequency_frame(1, 20000)));
+  CHECK(c.fault());
+  c.command(12000, false);   // a new order of the program clears it
+  run(c, now, 100);
+  CHECK(!c.fault());
+}
 
 static void test_crc_and_frames() {
   // the classic Modbus RTU request 01 03 00 00 00 01 has CRC 84 0A (low byte first)
@@ -165,7 +273,6 @@ static void test_controller_stop_wins_and_reports_silence() {
 
 static void test_controller_polls_the_output_frequency() {
   SimulatedDrive drive;
-  drive.output_centihz = 12345;
   vfd::VfdSettings s;
   s.poll_ms = 100;
   vfd::Controller c(s, drive);
@@ -173,6 +280,7 @@ static void test_controller_polls_the_output_frequency() {
   run(c, now, 50);
   CHECK(c.output_centihz() == 0);
   c.command(24000, false);
+  drive.output_centihz = 12345;
   run(c, now, 500);
   CHECK(c.output_centihz() == 12345);
   // a drive that is stopped is not polled
@@ -408,6 +516,8 @@ int main() {
   test_controller_starts_in_order();
   test_controller_stop_wins_and_reports_silence();
   test_controller_polls_the_output_frequency();
+  test_controller_stop_is_confirmed_by_the_frequency();
+  test_controller_run_after_a_lost_stop_and_without_answer();
   test_settings_wiring();
   test_settings_checks();
   test_pin_warnings();
