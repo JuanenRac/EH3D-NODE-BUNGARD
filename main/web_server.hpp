@@ -26,5 +26,7 @@ TlsStatus tls_status();
 
 // Restarts the node after `delay_ms` (the answer that caused it has time to leave).
 void restart_after(unsigned delay_ms);
+// For the guard when a task that drives the machine hangs: the restart does not wait for the machine to be disarmed, because the task that would say so is the one that is stuck.
+void restart_despite_the_machine(unsigned delay_ms);
 
 }  // namespace eh3d::web

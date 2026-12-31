@@ -1203,13 +1203,20 @@ void register_handlers(httpd_handle_t server, bool redirect_only) {
   }
 }
 
+std::atomic<bool> g_restart_cannot_wait{false};
+
 // A restart waits while the machine is armed (a periodic restart, the guard's own): it would cut a move in the middle. It is tried again in five seconds.
 void restart_now(void*) {
-  if (link_state().armed || link_state().draining) { restart_after(5000); return; }
+  if (!g_restart_cannot_wait && (link_state().armed || link_state().draining)) { restart_after(5000); return; }
   network::disconnect_before_restart();
   esp_restart();
 }
 }  // namespace
+
+void restart_despite_the_machine(unsigned delay_ms) {
+  g_restart_cannot_wait = true;
+  restart_after(delay_ms);
+}
 
 void restart_after(unsigned delay_ms) {
   static std::mutex timer_lock;   // two handlers may ask at once: the timer is made once and started by one of them at a time

@@ -44,6 +44,17 @@ class StopAndDriveStateTests(unittest.TestCase):
         self.assertIn("return g_started && g_cfg.max_rpm > 0 ?", source("main/spindle.cpp"))
         self.assertIn("g_fault || (g_wanted && !g_running)", source("main/vfd_modbus.cpp"))
 
+    def test_a_hung_task_of_the_machine_stops_it_and_restarts_without_waiting(self) -> None:
+        guard = source("main/node_guard.cpp")
+        self.assertIn("restart_cleanly(hung)", guard)
+        self.assertIn("link_emergency_stop();", guard)
+        self.assertLess(guard.index("restart_cleanly(hung)"), guard.index("link_emergency_stop();"))
+        self.assertIn("!g_restart_cannot_wait && (link_state().armed", source("main/web_server.cpp"))
+        watched = source("core/node_wiring.hpp")
+        for file in sorted((ROOT / "main").glob("*.cpp")):
+            for name in re.findall(r'expect_task\("(eh3d-[a-z-]+)"\)', file.read_text(encoding="utf-8")):
+                self.assertIn(f'"{name}"', watched, file.name)
+
 
 if __name__ == "__main__":
     unittest.main()

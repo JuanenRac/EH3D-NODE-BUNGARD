@@ -11,6 +11,7 @@
 
 #include "../core/node_config.hpp"
 #include "../core/json.hpp"
+#include "../core/node_wiring.hpp"
 #include "../core/frame.hpp"
 
 static int failures = 0;
@@ -263,7 +264,17 @@ static void test_machine_stopped() {
   CHECK(!bungard::machine_stopped(false, 0, false, 0, false));
 }
 
+static void test_tasks_that_drive_the_machine() {
+  CHECK(bungard::drives_the_machine({"eh3d-link"}));
+  CHECK(bungard::drives_the_machine({"mem-watch", "eh3d-uart-tx"}));
+  CHECK(bungard::drives_the_machine({"eh3d-estop"}));
+  CHECK(bungard::drives_the_machine({"eh3d-vfd"}));
+  CHECK(!bungard::drives_the_machine({"mem-watch"}));
+  CHECK(!bungard::drives_the_machine({}));
+}
+
 int main() {
+  test_tasks_that_drive_the_machine();
   test_machine_stopped();
   test_status_flags();
   test_defaults();

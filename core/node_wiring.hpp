@@ -9,6 +9,8 @@
 // The pieces (the brake on wrong tokens, the emergency-stop input, the spindle drive on the RS-485 line) have their own rules and tests; the firmware files only call them. What is
 // left in between is written here so that it is tested on a computer too: how the settings become each piece, and when a stop that nobody is connected to hear must be carried out.
 #pragma once
+#include <string>
+#include <vector>
 
 #include <atomic>
 #include <cstdint>
@@ -84,6 +86,14 @@ template <class Session>
 void apply_stop(StopInput& input, Session& session) {
   if (input.take()) session.on_estop(true);
   session.on_estop(input.level());
+}
+
+// The tasks that drive the machine: with one of them hung, nobody can be trusted to stop it or to say that it is armed, so the guard stops it itself and does not wait to restart.
+inline bool drives_the_machine(const std::vector<std::string>& tasks) {
+  for (const std::string& name : tasks) {
+    if (name == "eh3d-link" || name == "eh3d-uart-tx" || name == "eh3d-estop" || name == "eh3d-vfd") return true;
+  }
+  return false;
 }
 
 }  // namespace eh3d::bungard
