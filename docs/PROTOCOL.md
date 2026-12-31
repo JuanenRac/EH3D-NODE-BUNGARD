@@ -6,6 +6,8 @@ A program on the network drives the machine through one TCP connection to the no
 
 The control unit of a Bungard CCD machine takes **one byte per motor step** at 38400 baud 8N1; the time between steps is made by the computer that drives it. A USB serial adapter delivers bytes in bursts once a millisecond, which makes the motors sound rough above about a thousand steps a second. Here the program places each step byte in a continuous stream, so that the position of the byte carries the time: a step byte is followed by filler bytes `0x00` (no axis bits, no motion) that make up the pause, and each byte takes 260.4 microseconds on the line. The node writes the stream to the UART in order and the UART spaces the bytes exactly. The Rust protocol library has `paced_stream()` for this.
 
+A program may also send one byte per frame and keep the time itself (DRILLPRO does so for moves of Z alone): the node writes each one as soon as it is queued, so the time between two steps is the one at which the frames arrive. A network that holds frames back and then delivers them together puts those bytes on the line back to back.
+
 ## Frames
 
 ```

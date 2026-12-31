@@ -44,6 +44,13 @@ eh3d::bungard::ByteQueue* g_queue = nullptr;
 SemaphoreHandle_t g_lock = nullptr;
 SemaphoreHandle_t g_tx = nullptr;   // held by the writer from taking a chunk out of the queue until it is written, and by the stop around its 0xC0: the order on the line is the order of the decisions
 std::atomic<std::uint32_t> g_sent{0};
+TaskHandle_t g_writer = nullptr;
+
+// The writer sleeps while there is nothing to send and is woken as soon as something is queued: looking at the queue once per tick would hold
+// single bytes (one Z step each) back and then put them on the line back to back.
+void wake_writer() {
+  if (g_writer != nullptr) xTaskNotifyGive(g_writer);
+}
 
 // Two behaviours that change what goes out on the line, both off unless the build (Kconfig) or the settings (machine.stop) turn them on: neither has been run on a board.
 #if CONFIG_EH3D_STOP_DROPS_TX_FIFO
@@ -124,7 +131,8 @@ void writer_task(void*) {
       g_sent.fetch_add(static_cast<std::uint32_t>(n));
     }
     xSemaphoreGive(g_tx);
-    if (n == 0) vTaskDelay(1);
+    // one tick at most with nothing to do, so that the guard still hears from this task
+    if (n == 0) ulTaskNotifyTake(pdTRUE, 1);
   }
 }
 // Runs inside esp_restart() (not after a panic or a watchdog reset, which the 0xC0 at the start covers). The writer must not run again, so g_tx is taken and
@@ -182,7 +190,7 @@ bool uart_start(const config::UartSetting& pins, const config::StopSetting& stop
   if (g_stop.safe_state_on_restart) eh3d::bungard::drivers_off(g_line, g_latch, false);
   nodeguard::expect_task("eh3d-uart-tx");
   // The writer outranks the network tasks: a late chunk is a pause in the middle of a move.
-  if (xTaskCreate(writer_task, "eh3d-uart-tx", 3072, nullptr, configMAX_PRIORITIES - 3, nullptr) != pdPASS) return false;
+  if (xTaskCreate(writer_task, "eh3d-uart-tx", 3072, nullptr, configMAX_PRIORITIES - 3, &g_writer) != pdPASS) return false;
   if (g_stop.safe_state_on_restart && esp_register_shutdown_handler(safe_state_before_restart) != ESP_OK) ESP_LOGE(kTag, "the stop before a restart could not be registered");
   ESP_LOGI(kTag, "control unit line ready: %d baud, TX %d, RX %d, DTR %d, queue %u bytes", kBaud, g_pins.tx, g_pins.rx, g_pins.dtr, static_cast<unsigned>(queue_bytes));
   return true;
@@ -210,6 +218,7 @@ bool enqueue(const std::uint8_t* data, std::size_t n) {
   const bool ok = g_queue->push(data, n);
   if (ok) g_enq_total += static_cast<std::uint32_t>(n);
   xSemaphoreGive(g_lock);
+  if (ok) wake_writer();
   return ok;
 }
 
@@ -219,6 +228,7 @@ bool enqueue_spindle_event(std::uint32_t rpm, bool reverse) {
   const bool ok = g_event_count < kMaxEvents;
   if (ok) g_events[g_event_count++] = {g_enq_total, rpm, reverse};
   xSemaphoreGive(g_lock);
+  if (ok) wake_writer();
   return ok;
 }
 

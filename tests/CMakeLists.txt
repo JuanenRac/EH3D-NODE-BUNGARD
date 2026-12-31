@@ -90,4 +90,6 @@ if(Python3_FOUND)
   add_test(NAME task_safety COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/check_task_safety.py)
   # the run lines of the spindle get their inactive level before they become outputs
   add_test(NAME output_init COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/check_output_init.py)
+  # the writer of the control unit is woken by what is queued, not by the system tick
+  add_test(NAME writer_wake COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/check_writer_wake.py)
 endif()
