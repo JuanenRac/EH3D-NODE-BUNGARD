@@ -46,6 +46,7 @@ LinePort g_line;
 std::unique_ptr<bungard::vfd::Controller> g_controller;
 std::mutex g_lock;
 bool g_fault = false;
+bool g_wanted = false;   // the settings name a drive on the line, whether or not it could be started
 
 void vfd_task(void*) {
   for (;;) {
@@ -64,6 +65,7 @@ void vfd_task(void*) {
 }  // namespace
 
 bool vfd_start(const config::MachineSettings& machine) {
+  g_wanted = true;
   uart_config_t cfg{};
   cfg.baud_rate = machine.rs485.baud;
   cfg.data_bits = UART_DATA_8_BITS;
@@ -91,6 +93,12 @@ void vfd_command(std::uint32_t rpm, bool reverse) {
 bool vfd_fault() {
   std::lock_guard<std::mutex> guard(g_lock);
   return g_fault;
+}
+
+bool vfd_stopped() {
+  std::lock_guard<std::mutex> guard(g_lock);
+  if (!g_wanted) return true;
+  return g_controller && g_controller->stopped();
 }
 
 }  // namespace eh3d

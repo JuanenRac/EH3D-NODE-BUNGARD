@@ -19,5 +19,7 @@ bool vfd_start(const config::MachineSettings& machine);
 void vfd_command(std::uint32_t rpm, bool reverse);
 // True while the drive has not answered the last frames (the node never takes the spindle for stopped then).
 bool vfd_fault();
+// True when there is no drive on the line, or the drive has confirmed that it turns at nothing and nothing has been ordered since.
+bool vfd_stopped();
 
 }  // namespace eh3d

@@ -572,7 +572,7 @@ esp_err_t post_machine_stop(httpd_req_t* r) {
   if (header(r, "X-Requested-With") != "eh3d") return send_error(r, 403, "forbidden");
   ESP_LOGW(kTag, "stop button pressed by \"%s\"", who.user.c_str());
   link_emergency_stop();
-  return send_json(r, 200, "{\"stopped\":true}");
+  return send_json(r, 200, "{\"requested\":true}");   // the order is given; the status says when the machine is stopped
 }
 
 esp_err_t put_machine(httpd_req_t* r) {

@@ -26,6 +26,11 @@ inline std::uint8_t status_flags(bool draining, bool estop, bool drive_silent) {
   return static_cast<std::uint8_t>((draining ? 1 : 0) | (estop ? 2 : 0) | (drive_silent ? 4 : 0));
 }
 
+// Whether the machine can be told to a person as stopped: nothing armed or queued, no job being finished, no speed ordered to the spindle and, with a drive on the RS-485 line, its stop confirmed.
+inline bool machine_stopped(bool armed, std::size_t queued, bool draining, std::uint32_t spindle_rpm, bool drive_confirmed) {
+  return !armed && queued == 0 && !draining && spindle_rpm == 0 && drive_confirmed;
+}
+
 enum class Type : std::uint8_t {
   // program -> node
   Hello = 0x01,  // payload: the access token (text); must be the first frame. Refused while a token is set unless machine.link.allow_plain_token is on: use HelloMac

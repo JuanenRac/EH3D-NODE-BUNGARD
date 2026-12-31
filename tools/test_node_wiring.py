@@ -29,6 +29,15 @@ class StopAndDriveStateTests(unittest.TestCase):
         self.assertIn('note(t("stEstop"), "bad")', panel)
         self.assertIn('note(t("stDriveSilent"), "bad")', panel)
 
+    def test_the_stop_button_is_only_told_as_done_when_the_status_says_so(self) -> None:
+        handler = source("main/web_server.cpp").split("post_machine_stop(httpd_req_t* r) {", 1)[1].split("\n}", 1)[0]
+        self.assertNotIn('\\"stopped\\":true', handler)
+        self.assertIn('.field("stopped", bungard::machine_stopped(', source("main/machine_api.cpp"))
+        panel = source("panel/app.js")
+        click = panel.split("async function stopMachine() {", 1)[1].split("\n}", 1)[0]
+        self.assertNotIn('t("stStopped")', click)
+        self.assertIn("if (m.stopped)", panel)
+
 
 if __name__ == "__main__":
     unittest.main()

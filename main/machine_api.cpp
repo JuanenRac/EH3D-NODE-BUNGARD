@@ -5,6 +5,8 @@
 // =============================================================================
 // EH3D-NODE-BUNGARD - what the panel does over HTTP for the machine: its settings and its status. Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 #include "machine_api.hpp"
+#include "spindle.hpp"
+#include "core/frame.hpp"
 
 extern "C" {
 #include "esp_timer.h"
@@ -48,6 +50,7 @@ std::string status_json() {
       .field("sent", static_cast<long long>(bytes_sent())).field("lines", static_cast<int>(input_lines())).field("lamps", static_cast<int>(peek_lamps()))
       .field("spindle_rpm", static_cast<long long>(link.spindle_rpm)).field("spindle_reverse", link.spindle_reverse).field("draining", link.draining)
       .field("estop", link.estop).field("drive_silent", now.drive_silent)
+      .field("stopped", bungard::machine_stopped(link.armed, queue_size(), link.draining, spindle_rpm_now(), vfd_stopped()))
       .field("selfcheck", check.overall()).field("selfcheck_codes", check.codes()).end_object();
   return w.str();
 }

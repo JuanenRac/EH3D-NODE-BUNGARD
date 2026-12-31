@@ -486,6 +486,7 @@ const PAGES = [
   { id: "system", icon: "▣", label: "navSystem", group: "grpSystem" },
 ];
 const REPO_NAME = "EH3D-NODE-BUNGARD";
+const STOP_CONFIRM_MS = 20000;   // longer than the node waits for a drive to confirm its stop
 
 const card = (title, ...kids) => el("section", { class: "card" }, title ? el("h2", {}, title) : null, ...kids);
 const kv = rows => el("dl", { class: "kv" }, rows.filter(Boolean).flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)]));
@@ -514,8 +515,20 @@ async function stopMachine() {
   const button = document.getElementById("st-stop");
   if (button) button.disabled = true;
   const r = await api("POST", "machine/stop", {});
-  S.message = r.ok ? { kind: "ok", text: t("stStopped") } : { kind: "bad", text: errorText(r.data.error) };
+  S.message = r.ok ? { kind: "info", text: t("stStopRequested") } : { kind: "bad", text: errorText(r.data.error) };
+  S.stop = null;   // what was polled before the order says nothing about it
   render();
+  if (!r.ok) return;
+  S.stop = { since: Date.now(), late: false };
+  await refreshStatus();
+  patchStatus();
+}
+
+// The node answers that the order was taken; "Stopped." is shown only when its status says so.
+function checkStop(m) {
+  if (!S.stop) return;
+  if (m.stopped) { S.stop = null; S.message = { kind: "ok", text: t("stStopped") }; render(); }
+  else if (!S.stop.late && Date.now() - S.stop.since > STOP_CONFIRM_MS) { S.stop.late = true; S.message = { kind: "bad", text: t("stStopUnconfirmed") }; render(); }
 }
 
 function statusPage() {
@@ -555,6 +568,7 @@ function patchStatus() {
   const m = S.ms;
   lost.replaceChildren(...(m ? [] : [note(t("stLost"), "bad")]));
   if (!m) return;
+  checkStop(m);
   setPill("st-p-link", t(m.link_up ? "stLinkUp" : "stLinkDown"), m.link_up ? "ok" : "bad");
   setPill("st-p-client", t(m.client ? "stClientYes" : "stClientNo"), m.client ? "ok" : "");
   setPill("st-p-auth", t(m.authenticated ? "stAuthYes" : "stAuthNo"), m.authenticated ? "ok" : "");

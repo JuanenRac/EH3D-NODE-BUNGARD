@@ -254,7 +254,17 @@ static void test_status_flags() {
   CHECK(bungard::status_flags(true, true, true) == 7);
 }
 
+static void test_machine_stopped() {
+  CHECK(bungard::machine_stopped(false, 0, false, 0, true));
+  CHECK(!bungard::machine_stopped(true, 0, false, 0, true));
+  CHECK(!bungard::machine_stopped(false, 1, false, 0, true));
+  CHECK(!bungard::machine_stopped(false, 0, true, 0, true));
+  CHECK(!bungard::machine_stopped(false, 0, false, 100, true));
+  CHECK(!bungard::machine_stopped(false, 0, false, 0, false));
+}
+
 int main() {
+  test_machine_stopped();
   test_status_flags();
   test_defaults();
   test_unconfigured_node();
