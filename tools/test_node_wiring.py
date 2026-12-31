@@ -67,5 +67,22 @@ class StopAndDriveStateTests(unittest.TestCase):
         self.assertNotIn("no setting reads it yet", (ROOT / "core/board_p4_pins.hpp").read_text(encoding="utf-8"))
 
 
+class HttpsOnlyModeTests(unittest.TestCase):
+    """In https mode the two routes of the server update, which ask for the key of the node, never answer over plain HTTP."""
+
+    def test_the_plain_port_only_redirects(self) -> None:
+        body = source("main/web_server.cpp").split("esp_err_t redirect_handler(httpd_req_t* r) {", 1)[1].split("\n}", 1)[0]
+        self.assertNotIn("api_handler", body)
+        self.assertNotIn("plain_http_serves", body)
+
+    def test_without_the_https_server_the_update_routes_stay_closed(self) -> None:
+        api = source("main/web_server.cpp").split("esp_err_t api_handler(httpd_req_t* r) {", 1)[1].split("\n}", 1)[0]
+        self.assertIn('"https_required"', api)
+        refusal = api.index('"https_required"')
+        self.assertIn('(route == "server-update" || route == "server-update/image") && webpolicy::http_redirects(g_started_with.web) && !is_tls(r)', api[:refusal])
+        self.assertLess(refusal, api.index("return get_server_update(r);"))
+        self.assertLess(refusal, api.index("return post_server_update(r);"))
+
+
 if __name__ == "__main__":
     unittest.main()

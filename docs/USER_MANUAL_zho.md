@@ -88,7 +88,7 @@ PUT  /api/v1/config machine account users/{name}
 DELETE /api/v1/users/{name}
 ```
 
-**EH3D-SERVER 发送的更新**（出厂时关闭）：`GET /api/v1/server-update` 和 `POST /api/v1/server-update/image`，无需登录。每个请求都带有用本节点密钥和一次性随机数生成的证明。镜像只有带发布版本签名、适用于本板且版本更新时才会安装，机器处于上电待命状态时会拒绝。在 HTTPS 模式下，只要该设置开启，这两个接口也通过 HTTP 应答。仅在计算机上测试过。
+**EH3D-SERVER 发送的更新**（出厂时关闭）：`GET /api/v1/server-update` 和 `POST /api/v1/server-update/image`，无需登录。每个请求都带有用本节点密钥和一次性随机数生成的证明。镜像只有带发布版本签名、适用于本板且版本更新时才会安装，机器处于上电待命状态时会拒绝。在 `https` 模式下，这两个路由只通过 HTTPS 应答：请在 EH3D-SERVER 中以 `https` 方案登记节点，并确认其证书指纹。仅在计算机上测试过。
 
 ## 设置
 

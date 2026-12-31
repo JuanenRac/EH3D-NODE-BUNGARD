@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **In the `https` web mode the two routes of the server update no longer answer over plain HTTP** (tested by reading the sources, not built or run on a board): a node that EH3D-SERVER updates has to be registered there with the scheme `https` and the fingerprint of its certificate confirmed. If the HTTPS server cannot start, the panel stays on plain HTTP and these two routes answer `403 https_required`.
+
 ### Fixed
 
 - **A stop of the drive on the RS-485 line is confirmed by its output frequency (not tried with a drive):** the late answer of a run order was taken as the answer of the stop, so the node could report a stopped spindle that was turning. The drive is now asked for its frequency until it says twice that it turns at nothing, told to stop again while it turns, and a stop not confirmed in 15 seconds is a fault.

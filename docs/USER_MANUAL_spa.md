@@ -88,7 +88,7 @@ PUT  /api/v1/config machine account users/{name}
 DELETE /api/v1/users/{name}
 ```
 
-**Actualización enviada por EH3D-SERVER** (apagada de fábrica): `GET /api/v1/server-update` y `POST /api/v1/server-update/image`, sin inicio de sesión. Cada petición lleva una prueba hecha con la clave de este nodo y un número de un solo uso. La imagen solo se instala con la firma de las releases, para esta placa y más nueva, y se rechaza con la máquina armada. En modo HTTPS estas dos rutas responden también por HTTP mientras el ajuste está activado. Solo probado en un ordenador.
+**Actualización enviada por EH3D-SERVER** (apagada de fábrica): `GET /api/v1/server-update` y `POST /api/v1/server-update/image`, sin inicio de sesión. Cada petición lleva una prueba hecha con la clave de este nodo y un número de un solo uso. La imagen solo se instala con la firma de las releases, para esta placa y más nueva, y se rechaza con la máquina armada. En el modo `https` estas dos rutas responden solo por HTTPS: registra el nodo en EH3D-SERVER con el esquema `https` y confirma la huella de su certificado. Solo probado en un ordenador.
 
 ## Ajustes
 

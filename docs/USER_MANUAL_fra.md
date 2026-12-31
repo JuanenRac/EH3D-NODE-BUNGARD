@@ -88,7 +88,7 @@ PUT  /api/v1/config machine account users/{name}
 DELETE /api/v1/users/{name}
 ```
 
-**Mise à jour envoyée par EH3D-SERVER** (désactivée d'usine) : `GET /api/v1/server-update` et `POST /api/v1/server-update/image`, sans connexion. Chaque requête porte une preuve faite avec la clé de ce nœud et un nonce à usage unique. L'image n'est installée qu'avec la signature des versions publiées, pour cette carte et plus récente, et elle est refusée tant que la machine est armée. En mode HTTPS, ces deux routes répondent aussi en HTTP tant que le réglage est activé. Testé sur ordinateur uniquement.
+**Mise à jour envoyée par EH3D-SERVER** (désactivée d'usine) : `GET /api/v1/server-update` et `POST /api/v1/server-update/image`, sans connexion. Chaque requête porte une preuve faite avec la clé de ce nœud et un nonce à usage unique. L'image n'est installée qu'avec la signature des versions publiées, pour cette carte et plus récente, et elle est refusée tant que la machine est armée. En mode `https`, ces deux routes ne répondent qu'en HTTPS : enregistrez le nœud dans EH3D-SERVER avec le schéma `https` et confirmez l'empreinte de son certificat. Testé sur ordinateur uniquement.
 
 ## Réglages
 

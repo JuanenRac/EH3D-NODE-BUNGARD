@@ -88,7 +88,7 @@ PUT  /api/v1/config machine account users/{name}
 DELETE /api/v1/users/{name}
 ```
 
-**Update sent by EH3D-SERVER** (off from the factory): `GET /api/v1/server-update` and `POST /api/v1/server-update/image`, with no sign-in. Each request carries a proof made with the key of this node and a single-use nonce. The image is installed only with the signature of the releases, for this board and newer, and it is refused while the machine is armed. In HTTPS mode these two routes also answer on plain HTTP while the setting is on. Tested on a computer only.
+**Update sent by EH3D-SERVER** (off from the factory): `GET /api/v1/server-update` and `POST /api/v1/server-update/image`, with no sign-in. Each request carries a proof made with the key of this node and a single-use nonce. The image is installed only with the signature of the releases, for this board and newer, and it is refused while the machine is armed. In `https` mode these two routes answer over HTTPS only: register the node in EH3D-SERVER with the scheme `https` and confirm the fingerprint of its certificate. Tested on a computer only.
 
 ## Settings
 
