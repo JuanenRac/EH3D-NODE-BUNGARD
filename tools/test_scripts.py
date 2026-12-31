@@ -3,10 +3,15 @@
 # Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 # GPL-3.0-or-later - see LICENSE
 # =============================================================================
-"""The scripts of tools/ start: Node refuses a `#!` line that is not the first one of the file. Nothing is run: it only reads the files."""
+"""The scripts of tools/ start: Node refuses a `#!` line that is not the first one of the file. Of the launchers only the wrapper is run, with a stand-in for the panel of the run: nothing is built."""
 from __future__ import annotations
 
+import os
 import re
+import shutil
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -32,6 +37,28 @@ class PanelMockTests(unittest.TestCase):
         given = set(re.findall(r"^  ([a-z0-9_]+):", document.replace("\r", ""), re.MULTILINE))
         self.assertTrue(wanted)
         self.assertEqual(sorted(wanted - given), [])
+
+class LauncherTests(unittest.TestCase):
+    """build.bat and test.bat hand their run to tools/pretty_run.py: a failure there has to be the exit code of the script."""
+
+    @unittest.skipUnless(sys.platform == "win32", "cmd.exe only")
+    def test_a_failed_run_is_a_failed_script(self) -> None:
+        for script in ("build.bat", "test.bat"):
+            for wanted in (0, 1):
+                with tempfile.TemporaryDirectory() as folder:
+                    shutil.copy(TOOLS.parent / script, folder)
+                    (Path(folder) / "tools").mkdir()
+                    (Path(folder) / "tools" / "pretty_run.py").write_text(f"raise SystemExit({wanted})\n", encoding="utf-8")
+                    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("PRETTY_")}
+                    env["NOPAUSE"] = "1"
+                    run = subprocess.run(["cmd", "/d", "/c", str(Path(folder) / script)], env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=60,
+                                         creationflags=subprocess.CREATE_NO_WINDOW)
+                    self.assertEqual(run.returncode, wanted, script)
+
+    def test_build_bat_keeps_the_code_of_a_failed_step(self) -> None:
+        script = (TOOLS.parent / "build.bat").read_text(encoding="utf-8")
+        self.assertNotIn("if errorlevel 1 goto :end", script)
+        self.assertIn("exit /b %CODE%", script)
 
 
 if __name__ == "__main__":

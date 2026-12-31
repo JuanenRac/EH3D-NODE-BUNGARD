@@ -9,7 +9,7 @@ if not defined PRETTY_RUN if exist "%~dp0tools\pretty_run.py" (
     set "NOPAUSE=1"
     %PRETTY_PY% "%~dp0tools\pretty_run.py" --wrap --mode %PRETTY_MODE% -- cmd /d /c "%~f0" %*
     rem 9009: python is not there; the script then runs by itself and waits before it closes
-    if not errorlevel 9009 exit /b
+    if not errorlevel 9009 goto :pretty_done
     set "NOPAUSE="
 )
 rem PRETTY_RUN_END
@@ -35,3 +35,6 @@ ctest --test-dir build\host -C Debug --output-on-failure
 set "RESULT=%ERRORLEVEL%"
 if not defined NOPAUSE pause
 exit /b %RESULT%
+rem The panel of the run ended: its exit code is the one of the script (an `exit /b` with no code inside a block loses it).
+:pretty_done
+exit /b %errorlevel%
