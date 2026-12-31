@@ -114,7 +114,7 @@ constexpr int kFactoryTool = 6;
 constexpr int kFactorySpindlePwm = 33;
 constexpr int kFactorySpindleFwd = 46;
 constexpr int kFactorySpindleRev = 47;
-// The input of the emergency stop; no setting reads it yet (docs/NOT_YET.md).
+// The input of the emergency stop: the factory proposal of `machine.estop.pin`. The input is off until it is switched on (docs/WIRING.md).
 constexpr int kProposedEstop = 48;
 // The RS-485 line of a spindle drive (the transceiver on the carrier board): transmit, receive and the driver-enable of the transceiver; free header pins, with 14-19 left alone for a radio
 // companion that this build does not have.

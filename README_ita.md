@@ -72,7 +72,7 @@ Ogni riga è una parte di questo repository e il semaforo dice a che punto è og
 * L'**autoprotezione**: un guardiano che osserva i task e la memoria, un cancello alla porta del pannello quando la memoria scarseggia e la conferma di una nuova immagine appena il nodo è raggiungibile.
 * Le **schede**: la Waveshare ESP32-S3-ETH (Ethernet W5500) e una ESP32-S3-WROOM-1 N16R8 (Wi-Fi), un'immagine per ciascuna. Il progetto della scheda portante (100 x 100 mm) è in `docs/BOARD.md`.
 * Le **macchine**: la Bungard CCD MTC e la CCD/2 MTC, con l'unità di controllo a porta seriale del software DOS 4.6. I due modelli ATC non sono coperti; i modelli XL e le macchine successive hanno una propria unità di controllo moderna.
-* La **fine autonoma** (disattivata per impostazione predefinita, un'impostazione): quando il programma o il server sparisce, il nodo esegue fino in fondo i byte già in coda - compresi i comandi del mandrino in coda - poi spegne mandrino e driver. La coda vive nella RAM esterna (fino a 4 MB, minuti di movimento), un limite di tempo la termina e così un Abort e il pulsante di stop del pannello. **Previsto, non ancora costruito**: un ingresso a pulsante per uno stop fisico.
+* La **fine autonoma** (disattivata per impostazione predefinita, un'impostazione): quando il programma o il server sparisce, il nodo esegue fino in fondo i byte già in coda - compresi i comandi del mandrino in coda - poi spegne mandrino e driver. La coda vive nella RAM esterna (fino a 4 MB, minuti di movimento), un limite di tempo la termina e così un Abort e il pulsante di stop del pannello. Il nodo ha anche un ingresso per un pulsante di stop fisico (disattivato di fabbrica, mai provato su una scheda).
 
 ## 🧩 Ruolo in EH3D
 
@@ -287,7 +287,7 @@ EH3D-NODE-BUNGARD/
 
 * Scrivere un'immagine su ciascuna scheda, fare la prima configurazione e verificare il collegamento con la libreria Rust.
 * Disegnare e costruire la scheda portante e collegare un variatore del mandrino e una macchina.
-* Aggiungere l'ingresso a pulsante per uno stop fisico.
+* Provare su una scheda l'ingresso dello stop fisico.
 * Dare la prova del token nel programma che pilota il nodo, così il token in chiaro non viene più accettato.
 
 ## 🌍 Lingue

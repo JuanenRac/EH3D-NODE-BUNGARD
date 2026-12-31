@@ -83,7 +83,7 @@ The local build (`build.bat`, `build.sh` and the compiler script of the maintain
 ## What is not done
 
 - The node's **finishing of the job it holds** has not run on a board; its rules (the state machine, the queued spindle commands and their direction rules) are tested on a computer.
-- A **physical stop input** (the carrier board has a place for a push-button).
-- The **signature of the releases**: checked by the update from GitHub against the key of the EH3D releases and tested on a computer with a signature made by `ssh-keygen`; the update from GitHub itself has not run on a board against the real GitHub, and the upload in the panel is not checked against it.
+- The **physical stop input** (`machine.estop`, off from the factory; the carrier board has a place for a push-button) has not been tried on a board; its rules are tested on a computer.
+- The **signature of the releases**: checked by the update from GitHub against the key of the EH3D releases and tested on a computer with a signature made by `ssh-keygen`; the upload in the panel is checked against the same key unless `update.allow_unsigned_upload` is on, and the update from GitHub itself has not run on a board against the real GitHub.
 - The panel has been looked at in a real browser (Edge, against the stand-in node `tools/panel_mock.mjs`, which serves it without a board), not on a board.
 - Everything on a **real board**: the first flash, the first set-up, the link against the Rust library and a machine.

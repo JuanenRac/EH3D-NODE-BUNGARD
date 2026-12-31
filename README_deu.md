@@ -72,7 +72,7 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 * Der **Selbstschutz**: ein Wächter, der Tasks und Speicher beobachtet, ein Tor an der Tür des Panels bei Speichermangel und die Bestätigung eines neuen Abbilds, sobald der Knoten erreichbar ist.
 * Die **Platinen**: das Waveshare ESP32-S3-ETH (W5500-Ethernet) und ein ESP32-S3-WROOM-1 N16R8 (WLAN), je ein Abbild. Der Entwurf der Trägerplatine (100 x 100 mm) steht in `docs/BOARD.md`.
 * Die **Maschinen**: die Bungard CCD MTC und CCD/2 MTC, mit der seriellen Steuereinheit der DOS-Software 4.6. Die beiden ATC-Modelle sind nicht abgedeckt; die XL-Modelle und spätere Maschinen haben eine eigene moderne Steuereinheit.
-* Das **autonome Beenden** (standardmäßig aus, eine Einstellung): Wenn das Programm oder der Server wegfällt, führt der Knoten die bereits in seiner Warteschlange liegenden Bytes bis zum Ende aus - die eingereihten Spindelbefehle eingeschlossen - und schaltet dann Spindel und Treiber ab. Die Warteschlange liegt im externen RAM (bis 4 MB, Minuten an Bewegung), ein Zeitlimit beendet sie, ebenso ein Abort und die Stopptaste des Panels. **Geplant, noch nicht gebaut**: ein Tastereingang für einen physischen Stopp.
+* Das **autonome Beenden** (standardmäßig aus, eine Einstellung): Wenn das Programm oder der Server wegfällt, führt der Knoten die bereits in seiner Warteschlange liegenden Bytes bis zum Ende aus - die eingereihten Spindelbefehle eingeschlossen - und schaltet dann Spindel und Treiber ab. Die Warteschlange liegt im externen RAM (bis 4 MB, Minuten an Bewegung), ein Zeitlimit beendet sie, ebenso ein Abort und die Stopptaste des Panels. Der Knoten hat außerdem einen Eingang für einen physischen Stopptaster (ab Werk aus, auf keiner Platine erprobt).
 
 ## 🧩 Rolle in EH3D
 
@@ -287,7 +287,7 @@ EH3D-NODE-BUNGARD/
 
 * Auf jede Platine ein Abbild flashen, die erste Einrichtung machen und die Verbindung gegen die Rust-Bibliothek prüfen.
 * Die Trägerplatine zeichnen und bauen und einen Spindelantrieb sowie eine Maschine anschließen.
-* Den Tastereingang für einen physischen Stopp ergänzen.
+* Den Eingang für den physischen Stopp auf einer Platine erproben.
 * Den Nachweis des Tokens im Programm einbauen, das den Knoten steuert, damit das Token im Klartext gar nicht mehr angenommen wird.
 
 ## 🌍 Sprachen

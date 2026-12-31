@@ -18,8 +18,8 @@ The node between the network and the control unit of the drill: a program connec
 
 ## What it will not do
 
-* No emergency-stop input yet and no view of the limit switches except through the lamps (see below).
-* No signed update: the update checks the SHA-256 that the release publishes, and the signing key is still missing.
+* No view of the limit switches except through the lamps (see below). The input for a physical stop button is off from the factory, has never been tried on a board and does not replace a stop that cuts the power.
+* No unsigned update: firmware is installed only with the signature of the key of the EH3D releases, unless the bench setting `update.allow_unsigned_upload` (off from the factory) lets an uploaded file in.
 * No drive of a machine other than the Bungard CCD control unit.
 * No change of the settings that keep the machine safe without an administrator, and none that opens them by default.
 

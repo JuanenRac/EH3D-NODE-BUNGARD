@@ -12,6 +12,7 @@
 - A hung task of the machine (control link, line writer, stop input or spindle drive) while armed left the node waiting for ever: the restart was put off while armed, and the hung task was the one that says whether it is. The guard now empties the queue, tells the drivers and the spindle off and restarts without waiting (not tried on a board).
 - A search for Wi-Fi networks holds the web server for seconds, and the stop button of the panel with it; it is now refused (409 `machine_armed`) while the machine is armed or finishing a job.
 - The hardware-day self-test (`tools/selftest.py`) sent the token in the clear, which the node refuses by default, so every step on the control link failed. It now proves the token (HelloMac) and seals its frames.
+- The README (eight languages), the scope, the firmware notes and a comment of the P4 pins said that the input for a physical stop, and the signature of the releases, were still to be built; both exist (the stop input is off from the factory and untried on a board).
 
 ## [0.2.2] - Single bytes reach the control unit as they arrive
 

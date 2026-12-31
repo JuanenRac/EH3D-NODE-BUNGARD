@@ -60,6 +60,12 @@ class StopAndDriveStateTests(unittest.TestCase):
         self.assertIn('if (link_state().armed || link_state().draining) return send_error(r, 409, "machine_armed");', handler)
         self.assertLess(handler.index("link_state().armed"), handler.index("wifi_scan_json"))
 
+    def test_no_document_says_the_stop_input_is_still_to_be_built(self) -> None:
+        for name, claim in (("docs/SCOPE.md", "No emergency-stop input yet"), ("docs/SCOPE.md", "signing key is still missing"), ("README.md", "Add the push-button input"),
+                            ("README.md", "a push-button input for a physical stop"), ("docs/NODE_FIRMWARE.md", "upload in the panel is not checked")):
+            self.assertNotIn(claim, (ROOT / name).read_text(encoding="utf-8"), name)
+        self.assertNotIn("no setting reads it yet", (ROOT / "core/board_p4_pins.hpp").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

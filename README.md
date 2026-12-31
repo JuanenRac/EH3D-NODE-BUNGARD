@@ -72,7 +72,7 @@ Each line is one part of this repository and the light says how far it is today.
 * The **self-protection**: a guard that watches the tasks and the memory, a gate at the door of the panel when memory is short, and the confirmation of a new image once the node can be reached.
 * The **boards**: the Waveshare ESP32-S3-ETH (W5500 Ethernet) and an ESP32-S3-WROOM-1 N16R8 (Wi-Fi), one image for each. The design of the carrier board (100 x 100 mm) is in `docs/BOARD.md`.
 * The **machines**: the Bungard CCD MTC and CCD/2 MTC, with the serial-port control unit of the DOS software 4.6. The two ATC models are not covered; the XL models and later machines have a modern control unit of their own.
-* The **autonomous finish** (off by default, a setting): when the program or the server goes away, the node runs the bytes already in its queue to the end - the spindle commands queued among them included - then switches the spindle and the drivers off. The queue lives in the external RAM (up to 4 MB, minutes of motion), a time limit ends it and so do an Abort and the panel's stop button. **Planned, not built yet**: a push-button input for a physical stop.
+* The **autonomous finish** (off by default, a setting): when the program or the server goes away, the node runs the bytes already in its queue to the end - the spindle commands queued among them included - then switches the spindle and the drivers off. The queue lives in the external RAM (up to 4 MB, minutes of motion), a time limit ends it and so do an Abort and the panel's stop button. The node also has an input for a physical stop button (off from the factory, not tried on a board).
 
 ## 🧩 Role in EH3D
 
@@ -287,7 +287,7 @@ EH3D-NODE-BUNGARD/
 
 * Flash an image to each board, do the first set-up and check the link against the Rust library.
 * Draw and build the carrier board, and connect a spindle drive and a machine.
-* Add the push-button input for a physical stop.
+* Try the input of the physical stop on a board.
 * Give the proof of the token in the program that drives the node, so the token in the clear is no longer accepted at all.
 
 ## 🌍 Languages

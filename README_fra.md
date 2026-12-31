@@ -72,7 +72,7 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 * L'**autoprotection** : un gardien qui surveille les tâches et la mémoire, une porte à l'entrée du panneau quand la mémoire manque, et la confirmation d'une nouvelle image dès que le nœud est joignable.
 * Les **cartes** : la Waveshare ESP32-S3-ETH (Ethernet W5500) et une ESP32-S3-WROOM-1 N16R8 (Wi-Fi), une image pour chacune. Le projet de la carte porteuse (100 x 100 mm) est dans `docs/BOARD.md`.
 * Les **machines** : la Bungard CCD MTC et la CCD/2 MTC, avec l'unité de commande à port série du logiciel DOS 4.6. Les deux modèles ATC ne sont pas couverts ; les modèles XL et les machines suivantes ont une unité de commande moderne qui leur est propre.
-* La **fin autonome** (désactivée par défaut, un réglage) : quand le programme ou le serveur disparaît, le nœud exécute jusqu'au bout les octets déjà dans sa file - les commandes de broche en file comprises - puis coupe la broche et les drivers. La file vit dans la RAM externe (jusqu'à 4 Mo, des minutes de mouvement), une limite de temps y met fin, de même qu'un Abort et le bouton d'arrêt du panneau. **Prévu, pas encore construit** : une entrée de bouton-poussoir pour un arrêt physique.
+* La **fin autonome** (désactivée par défaut, un réglage) : quand le programme ou le serveur disparaît, le nœud exécute jusqu'au bout les octets déjà dans sa file - les commandes de broche en file comprises - puis coupe la broche et les drivers. La file vit dans la RAM externe (jusqu'à 4 Mo, des minutes de mouvement), une limite de temps y met fin, de même qu'un Abort et le bouton d'arrêt du panneau. Le nœud a aussi une entrée pour un bouton d'arrêt physique (désactivée d'usine, jamais essayée sur une carte).
 
 ## 🧩 Rôle dans EH3D
 
@@ -287,7 +287,7 @@ EH3D-NODE-BUNGARD/
 
 * Flasher une image sur chaque carte, faire la première mise en service et vérifier le lien avec la bibliothèque Rust.
 * Dessiner et construire la carte porteuse, et brancher un variateur de broche et une machine.
-* Ajouter l'entrée de bouton-poussoir pour un arrêt physique.
+* Essayer l'entrée d'arrêt physique sur une carte.
 * Donner la preuve du jeton dans le programme qui pilote le nœud, pour ne plus accepter du tout le jeton en clair.
 
 ## 🌍 Langues
