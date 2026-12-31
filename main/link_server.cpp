@@ -37,6 +37,7 @@ extern "C" {
 #include "node_guard.hpp"
 #include "node_store.hpp"
 #include "spindle.hpp"
+#include "vfd_modbus.hpp"
 
 namespace eh3d {
 namespace {
@@ -235,7 +236,7 @@ void serve(int fd) {
         s[11] = static_cast<std::uint8_t>(g_rpm.load() >> 8);
         s[12] = g_reverse.load() ? 1 : 0;
         s[13] = g_lamps;
-        s[14] = g_draining ? 1 : 0;
+        s[14] = bungard::status_flags(g_draining, g_estop.level(), eh3d::vfd_fault());
         hw.reply(bungard::Type::Status, s, sizeof s);
       }
     }

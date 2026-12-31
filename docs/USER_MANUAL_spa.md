@@ -52,7 +52,7 @@ HTTP en el puerto 80 y HTTPS en el 443 con un certificado que el propio nodo gen
 
 | Página | Significado |
 |---|---|
-| Status | Enlace, cola, lámparas, líneas de entrada, husillo; la única acción sobre la máquina es el **botón de parada** (administradores). |
+| Status | Enlace, cola, lámparas, líneas de entrada, husillo; la única acción sobre la máquina es el **botón de parada** (administradores). La página avisa cuando la entrada de parada está pulsada y cuando el variador del husillo no responde. |
 | Machine | Cuatro tarjetas: Enlace, Unidad de control, Lámparas, Husillo. Pines, puerto y cola se aplican tras reiniciar. |
 | Network | Ethernet o Wi-Fi, DHCP o dirección fija, nombre de equipo, punto de acceso, redes de reserva. |
 | Users | Crear, cambiar y borrar usuarios y roles; cambiar la propia contraseña (8 a 64 caracteres). |

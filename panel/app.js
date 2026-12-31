@@ -522,6 +522,8 @@ function statusPage() {
   return el("div", { class: "grid" },
     el("div", { class: "span-all" }, note(t("statusNoControl"), "info")),
     el("div", { class: "span-all", id: "st-lost" }),
+    el("div", { class: "span-all", id: "st-estop" }),
+    el("div", { class: "span-all", id: "st-drive" }),
     el("div", { class: "span-all", id: "st-draining" }),
     el("div", { class: "span-all actions" }, el("button", { class: "b danger", type: "button", id: "st-stop", onclick: stopMachine }, t("stStop")), el("span", { class: "hint" }, t("stStopHint"))),
     card(t("stLink"), el("div", { class: "pills" }, el("span", { id: "st-p-link" }), el("span", { id: "st-p-client" }), el("span", { id: "st-p-auth" }), el("span", { id: "st-p-armed" })),
@@ -557,6 +559,10 @@ function patchStatus() {
   setPill("st-p-client", t(m.client ? "stClientYes" : "stClientNo"), m.client ? "ok" : "");
   setPill("st-p-auth", t(m.authenticated ? "stAuthYes" : "stAuthNo"), m.authenticated ? "ok" : "");
   setPill("st-p-armed", t(m.armed ? "stArmed" : "stDisarmed"), m.armed ? "warn" : "");
+  const estop = document.getElementById("st-estop");
+  if (estop) estop.replaceChildren(...(m.estop ? [note(t("stEstop"), "bad")] : []));
+  const drive = document.getElementById("st-drive");
+  if (drive) drive.replaceChildren(...(m.drive_silent ? [note(t("stDriveSilent"), "bad")] : []));
   const draining = document.getElementById("st-draining");
   if (draining) draining.replaceChildren(...(m.draining ? [note(t("stDraining"), "bad")] : []));
   const capacity = S.machine ? S.machine.link.queue_bytes : 0;

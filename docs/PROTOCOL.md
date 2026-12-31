@@ -30,7 +30,7 @@ The CRC covers the type, the length and the payload. The largest payload is 2048
 | 0x09 | StopOnHome | to node | 1 byte: axes to watch (bit 0 X, 1 Y, 2 Z; 0 cancels). When one of their HOME lamps lights, the node empties its queue once and answers HomeSeen |
 | 0x08 | Spindle | to node | speed in rpm (u16), optionally 1 byte direction (0 forward, 1 reverse; left out: the last one) and 1 byte of flags (bit 0: **at the end of the queue** - the command waits among the queued bytes and is applied when those before it have gone out). 0 rpm stops it |
 | 0x81 | Info | to program | major, minor, patch (3 bytes), baud (u32), queue capacity (u32) |
-| 0x82 | Status | to program | queue fill (u32), bytes sent (u32), armed (1), lines (1: CTS 1, DSR 2, RI 4, DCD 8), spindle rpm (u16), spindle direction (1), lamps (1: HOME X 1, HOME Y 2, HOME Z 4, ENABLE 8, TOOL 16), flags (1: bit 0 the node is finishing the job it holds) |
+| 0x82 | Status | to program | queue fill (u32), bytes sent (u32), armed (1), lines (1: CTS 1, DSR 2, RI 4, DCD 8), spindle rpm (u16), spindle direction (1), lamps (1: HOME X 1, HOME Y 2, HOME Z 4, ENABLE 8, TOOL 16), flags (1: bit 0 the node is finishing the job it holds, bit 1 the emergency-stop input is pressed, bit 2 the spindle drive does not answer or has not confirmed a stop) |
 | 0x83 | Rx | to program | bytes the control unit sent |
 | 0x85 | HomeSeen | to program | 1 byte: the lamps when a StopOnHome emptied the queue |
 | 0x86 | Challenge | to program | 16 bytes: the nonce of this connection, new each time, sent as soon as the program connects |

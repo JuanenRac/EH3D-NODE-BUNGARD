@@ -52,7 +52,7 @@ HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo
 
 | Pagina | Significato |
 |---|---|
-| Status | Collegamento, coda, spie, linee di ingresso, mandrino; l'unica azione sulla macchina è il **pulsante di arresto** (amministratori). |
+| Status | Collegamento, coda, spie, linee di ingresso, mandrino; l'unica azione sulla macchina è il **pulsante di arresto** (amministratori). La pagina avvisa quando l'ingresso di arresto è premuto e quando l'inverter del mandrino non risponde. |
 | Machine | Quattro schede: Collegamento, Unità di controllo, Spie, Mandrino. Pin, porta e coda valgono dopo il riavvio. |
 | Network | Ethernet o Wi-Fi, DHCP o indirizzo fisso, nome host, punto di accesso, reti di riserva. |
 | Users | Creare, modificare ed eliminare utenti e ruoli; cambiare la propria password (da 8 a 64 caratteri). |

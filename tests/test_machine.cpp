@@ -11,6 +11,7 @@
 
 #include "../core/node_config.hpp"
 #include "../core/json.hpp"
+#include "../core/frame.hpp"
 
 static int failures = 0;
 static int checks = 0;
@@ -245,7 +246,16 @@ static void test_live_settings() {
   CHECK(config::to_json(ca, true) != config::to_json(cb, true));
 }
 
+static void test_status_flags() {
+  CHECK(bungard::status_flags(false, false, false) == 0);
+  CHECK(bungard::status_flags(true, false, false) == 1);
+  CHECK(bungard::status_flags(false, true, false) == 2);
+  CHECK(bungard::status_flags(false, false, true) == 4);
+  CHECK(bungard::status_flags(true, true, true) == 7);
+}
+
 int main() {
+  test_status_flags();
   test_defaults();
   test_unconfigured_node();
   test_round_trip();

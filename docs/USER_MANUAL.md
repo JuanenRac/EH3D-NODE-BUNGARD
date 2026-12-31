@@ -52,7 +52,7 @@ HTTP on port 80 and HTTPS on 443 with a certificate the node makes for itself (m
 
 | Page | Meaning |
 |---|---|
-| Status | Link, queue, lamps, input lines, spindle; the only action on the machine is the **stop button** (administrators). |
+| Status | Link, queue, lamps, input lines, spindle; the only action on the machine is the **stop button** (administrators). The page warns when the stop input is pressed and when the spindle drive does not answer. |
 | Machine | Four cards: Link, Control unit, Lamps, Spindle. Pins, port and queue take effect after a restart. |
 | Network | Ethernet or Wi-Fi, DHCP or fixed address, host name, access point, backup networks. |
 | Users | Create, change and delete users and roles; change your own password (8 to 64 characters). |

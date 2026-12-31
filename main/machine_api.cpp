@@ -47,6 +47,7 @@ std::string status_json() {
       .field("client", link.client).field("authenticated", link.authenticated).field("armed", link.armed).field("queue", static_cast<long long>(queue_size()))
       .field("sent", static_cast<long long>(bytes_sent())).field("lines", static_cast<int>(input_lines())).field("lamps", static_cast<int>(peek_lamps()))
       .field("spindle_rpm", static_cast<long long>(link.spindle_rpm)).field("spindle_reverse", link.spindle_reverse).field("draining", link.draining)
+      .field("estop", link.estop).field("drive_silent", now.drive_silent)
       .field("selfcheck", check.overall()).field("selfcheck_codes", check.codes()).end_object();
   return w.str();
 }

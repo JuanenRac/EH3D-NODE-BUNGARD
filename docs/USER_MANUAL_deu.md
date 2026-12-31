@@ -52,7 +52,7 @@ HTTP auf Port 80 und HTTPS auf 443 mit einem selbst erzeugten Zertifikat (Modus 
 
 | Seite | Bedeutung |
 |---|---|
-| Status | Verbindung, Warteschlange, Lampen, Eingänge, Spindel; die einzige Aktion an der Maschine ist der **Stopp-Knopf** (Administratoren). |
+| Status | Verbindung, Warteschlange, Lampen, Eingänge, Spindel; die einzige Aktion an der Maschine ist der **Stopp-Knopf** (Administratoren). Die Seite warnt, wenn der Stopp-Eingang betätigt ist und wenn der Spindelumrichter nicht antwortet. |
 | Machine | Vier Karten: Verbindung, Steuerung, Lampen, Spindel. Pins, Port und Warteschlange gelten nach Neustart. |
 | Network | Ethernet oder WLAN, DHCP oder feste Adresse, Hostname, Zugangspunkt, Ersatznetze. |
 | Users | Benutzer und Rollen anlegen, ändern, löschen; eigenes Passwort ändern (8 bis 64 Zeichen). |

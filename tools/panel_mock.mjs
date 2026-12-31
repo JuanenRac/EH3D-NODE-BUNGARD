@@ -111,7 +111,7 @@ function liveStatus() {
     version: manifestVersion, uptime_s: step + 5400, ip: "192.168.0.50", link_up: true, client: connected, authenticated: connected, armed: armed || (connected && step % 40 >= 8),
     queue: connected ? Math.round(12000 + 9000 * Math.sin(seconds / 3)) : 0, sent: connected ? 100000 + step * 380 : 0,
     lines: (step % 6 < 3 ? 8 : 0) | (step % 10 < 5 ? 4 : 0), lamps: (step % 12 < 4 ? 1 : 0) | (step % 12 >= 4 && step % 12 < 8 ? 2 : 0) | (step % 12 >= 8 ? 4 : 0) | (connected ? 8 : 0),
-    spindle_rpm: rpm, spindle_reverse: step % 40 >= 20 && rpm > 0, draining: flag("--draining"),
+    spindle_rpm: rpm, spindle_reverse: step % 40 >= 20 && rpm > 0, draining: flag("--draining"), estop: flag("--estop"), drive_silent: flag("--drive-silent"),
   };
 }
 

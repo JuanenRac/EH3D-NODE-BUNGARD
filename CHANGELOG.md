@@ -6,6 +6,7 @@
 
 - **A stop of the drive on the RS-485 line is confirmed by its output frequency (not tried with a drive):** the late answer of a run order was taken as the answer of the stop, so the node could report a stopped spindle that was turning. The drive is now asked for its frequency until it says twice that it turns at nothing, told to stop again while it turns, and a stop not confirmed in 15 seconds is a fault.
 - **A run order is not repeated by itself (not tried with a drive):** after a stop that was not confirmed, a new run in the same direction sent the frequency but not the run command; a run order nobody answered was tried without end and the spindle would start when the line came back. It is now given up until the program orders it again.
+- The panel and the Status frame of the control link now say when the emergency-stop input is pressed and when the spindle drive does not answer or has not confirmed a stop.
 
 ## [0.2.2] - Single bytes reach the control unit as they arrive
 
