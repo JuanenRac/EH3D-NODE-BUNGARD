@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.2] - Single bytes reach the control unit as they arrive
+
 ### Documentation
 
 - **The manufacturing pilot names the published release 0.2.1:** the whole flow ran again on a computer with its images of the `s3-eth` board (the lot is simulated; no image was run or flashed). The page, in eight languages, asks for the `eh3d-project` of EH3D-COMMON 0.5.5 or later.
