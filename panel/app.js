@@ -486,6 +486,7 @@ const PAGES = [
   { id: "system", icon: "▣", label: "navSystem", group: "grpSystem" },
 ];
 const REPO_NAME = "EH3D-NODE-BUNGARD";
+const STOP_CONFIRM_MS = 20000;   // longer than the node waits for a drive to confirm its stop
 
 const card = (title, ...kids) => el("section", { class: "card" }, title ? el("h2", {}, title) : null, ...kids);
 const kv = rows => el("dl", { class: "kv" }, rows.filter(Boolean).flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)]));
@@ -514,14 +515,28 @@ async function stopMachine() {
   const button = document.getElementById("st-stop");
   if (button) button.disabled = true;
   const r = await api("POST", "machine/stop", {});
-  S.message = r.ok ? { kind: "ok", text: t("stStopped") } : { kind: "bad", text: errorText(r.data.error) };
+  S.message = r.ok ? { kind: "info", text: t("stStopRequested") } : { kind: "bad", text: errorText(r.data.error) };
+  S.stop = null;   // what was polled before the order says nothing about it
   render();
+  if (!r.ok) return;
+  S.stop = { since: Date.now(), late: false };
+  await refreshStatus();
+  patchStatus();
+}
+
+// The node answers that the order was taken; "Stopped." is shown only when its status says so.
+function checkStop(m) {
+  if (!S.stop) return;
+  if (m.stopped) { S.stop = null; S.message = { kind: "ok", text: t("stStopped") }; render(); }
+  else if (!S.stop.late && Date.now() - S.stop.since > STOP_CONFIRM_MS) { S.stop.late = true; S.message = { kind: "bad", text: t("stStopUnconfirmed") }; render(); }
 }
 
 function statusPage() {
   return el("div", { class: "grid" },
     el("div", { class: "span-all" }, note(t("statusNoControl"), "info")),
     el("div", { class: "span-all", id: "st-lost" }),
+    el("div", { class: "span-all", id: "st-estop" }),
+    el("div", { class: "span-all", id: "st-drive" }),
     el("div", { class: "span-all", id: "st-draining" }),
     el("div", { class: "span-all actions" }, el("button", { class: "b danger", type: "button", id: "st-stop", onclick: stopMachine }, t("stStop")), el("span", { class: "hint" }, t("stStopHint"))),
     card(t("stLink"), el("div", { class: "pills" }, el("span", { id: "st-p-link" }), el("span", { id: "st-p-client" }), el("span", { id: "st-p-auth" }), el("span", { id: "st-p-armed" })),
@@ -553,10 +568,15 @@ function patchStatus() {
   const m = S.ms;
   lost.replaceChildren(...(m ? [] : [note(t("stLost"), "bad")]));
   if (!m) return;
+  checkStop(m);
   setPill("st-p-link", t(m.link_up ? "stLinkUp" : "stLinkDown"), m.link_up ? "ok" : "bad");
   setPill("st-p-client", t(m.client ? "stClientYes" : "stClientNo"), m.client ? "ok" : "");
   setPill("st-p-auth", t(m.authenticated ? "stAuthYes" : "stAuthNo"), m.authenticated ? "ok" : "");
   setPill("st-p-armed", t(m.armed ? "stArmed" : "stDisarmed"), m.armed ? "warn" : "");
+  const estop = document.getElementById("st-estop");
+  if (estop) estop.replaceChildren(...(m.estop ? [note(t("stEstop"), "bad")] : []));
+  const drive = document.getElementById("st-drive");
+  if (drive) drive.replaceChildren(...(m.drive_silent ? [note(t("stDriveSilent"), "bad")] : []));
   const draining = document.getElementById("st-draining");
   if (draining) draining.replaceChildren(...(m.draining ? [note(t("stDraining"), "bad")] : []));
   const capacity = S.machine ? S.machine.link.queue_bytes : 0;

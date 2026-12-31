@@ -8,7 +8,7 @@ if not defined PRETTY_RUN if exist "%~dp0tools\pretty_run.py" (
     set "NOPAUSE=1"
     %PRETTY_PY% "%~dp0tools\pretty_run.py" --wrap --mode %PRETTY_MODE% -- cmd /d /c "%~f0" %*
     rem 9009: python is not there; the script then runs by itself and waits before it closes
-    if not errorlevel 9009 exit /b
+    if not errorlevel 9009 goto :pretty_done
     set "NOPAUSE="
 )
 rem PRETTY_RUN_END
@@ -17,10 +17,18 @@ rem   build.bat            runs the host tests
 setlocal
 cd /d "%~dp0"
 cmake -S tests -B build\host
-if errorlevel 1 goto :end
+if errorlevel 1 goto :failed
 cmake --build build\host --config Debug
-if errorlevel 1 goto :end
+if errorlevel 1 goto :failed
 ctest --test-dir build\host -C Debug --output-on-failure
+if errorlevel 1 goto :failed
+set "CODE=0"
+goto :end
+:failed
+set "CODE=1"
 :end
 if not defined NOPAUSE pause
-endlocal
+exit /b %CODE%
+rem The panel of the run ended: its exit code is the one of the script (an `exit /b` with no code inside a block loses it).
+:pretty_done
+exit /b %errorlevel%

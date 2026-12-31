@@ -102,7 +102,8 @@ bool spindle_start(const config::SpindleSetting& setting) {
   return true;
 }
 
-std::uint32_t spindle_max_rpm() { return g_cfg.max_rpm > 0 ? static_cast<std::uint32_t>(g_cfg.max_rpm) : 0u; }
+std::uint32_t spindle_max_rpm() { return g_started && g_cfg.max_rpm > 0 ? static_cast<std::uint32_t>(g_cfg.max_rpm) : 0u; }
+void spindle_unavailable() { g_started = false; }
 
 std::uint32_t spindle_rpm_now() { return g_now_rpm.load(); }
 bool spindle_reverse_now() { return g_now_reverse.load(); }

@@ -11,6 +11,8 @@
 
 #include "../core/node_config.hpp"
 #include "../core/json.hpp"
+#include "../core/node_wiring.hpp"
+#include "../core/frame.hpp"
 
 static int failures = 0;
 static int checks = 0;
@@ -245,7 +247,36 @@ static void test_live_settings() {
   CHECK(config::to_json(ca, true) != config::to_json(cb, true));
 }
 
+static void test_status_flags() {
+  CHECK(bungard::status_flags(false, false, false) == 0);
+  CHECK(bungard::status_flags(true, false, false) == 1);
+  CHECK(bungard::status_flags(false, true, false) == 2);
+  CHECK(bungard::status_flags(false, false, true) == 4);
+  CHECK(bungard::status_flags(true, true, true) == 7);
+}
+
+static void test_machine_stopped() {
+  CHECK(bungard::machine_stopped(false, 0, false, 0, true));
+  CHECK(!bungard::machine_stopped(true, 0, false, 0, true));
+  CHECK(!bungard::machine_stopped(false, 1, false, 0, true));
+  CHECK(!bungard::machine_stopped(false, 0, true, 0, true));
+  CHECK(!bungard::machine_stopped(false, 0, false, 100, true));
+  CHECK(!bungard::machine_stopped(false, 0, false, 0, false));
+}
+
+static void test_tasks_that_drive_the_machine() {
+  CHECK(bungard::drives_the_machine({"eh3d-link"}));
+  CHECK(bungard::drives_the_machine({"mem-watch", "eh3d-uart-tx"}));
+  CHECK(bungard::drives_the_machine({"eh3d-estop"}));
+  CHECK(bungard::drives_the_machine({"eh3d-vfd"}));
+  CHECK(!bungard::drives_the_machine({"mem-watch"}));
+  CHECK(!bungard::drives_the_machine({}));
+}
+
 int main() {
+  test_tasks_that_drive_the_machine();
+  test_machine_stopped();
+  test_status_flags();
   test_defaults();
   test_unconfigured_node();
   test_round_trip();

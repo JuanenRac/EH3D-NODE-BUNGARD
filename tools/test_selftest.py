@@ -5,6 +5,8 @@
 # =============================================================================
 """Tests of tools/selftest.py against a toy node (a thread with an HTTP server and a control-link server)."""
 import contextlib
+import hashlib
+import hmac
 import http.server
 import io
 import json
@@ -24,7 +26,7 @@ WIFI_SECRET = "wifi-secret-zzz"
 
 
 class ToyLink:
-    """The control link of a node: Hello, Arm, Spindle (also at the end of the queue), Write, Abort, Disarm and a Status every 100 ms."""
+    """The control link of a node that asks for the proof of the token: Challenge, HelloMac, sealed frames, Arm, Spindle (also at the end of the queue), Write, Abort, Disarm and a Status every 100 ms."""
 
     def __init__(self, deaf=False, rate=40000):
         self.deaf, self.rate = deaf, rate
@@ -66,6 +68,10 @@ class ToyLink:
     def _serve(self, conn):
         conn.settimeout(0.05)
         buf, ok, last = b"", False, time.time()
+        nonce = os.urandom(16)
+        key = hmac.new(TOKEN.encode(), b"eh3d-bungard-session" + nonce, hashlib.sha256).digest()
+        counter = 1
+        conn.sendall(st.frame(0x86, nonce))
         while self.alive:
             try:
                 data = conn.recv(8192)
@@ -82,9 +88,19 @@ class ToyLink:
                     break
                 kind, payload = buf[1], buf[4:4 + n]
                 buf = buf[6 + n:]
+                if ok:   # after a HelloMac every frame comes sealed, with the next counter
+                    body, tag = payload[:-16], payload[-16:]
+                    if kind != 0x0B or body[:4] != struct.pack("<I", counter) or tag != hmac.new(key, body, hashlib.sha256).digest()[:16]:
+                        conn.sendall(st.frame(st.T_ERROR, bytes([13 if kind == 0x0B else 14])))
+                        return
+                    counter += 1
+                    kind, payload = body[4], body[5:]
                 self.seen.append(kind)
-                if kind == st.T_HELLO:
-                    if payload.decode() != TOKEN:
+                if kind == st.T_HELLO:   # the token in the clear: refused, as the node does by default
+                    conn.sendall(st.frame(st.T_ERROR, bytes([12])))
+                    return
+                if kind == 0x0A:
+                    if payload != hmac.new(TOKEN.encode(), b"eh3d-bungard-hello" + nonce, hashlib.sha256).digest():
                         conn.sendall(st.frame(st.T_ERROR, bytes([2])))
                         return
                     ok = True

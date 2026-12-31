@@ -16,6 +16,8 @@ namespace eh3d {
 bool spindle_start(const config::SpindleSetting& setting);
 // The top speed the output was set up for (0: no spindle output).
 std::uint32_t spindle_max_rpm();
+// The output could not be started: there is no spindle until a restart, so a run order is refused instead of being taken and lost.
+void spindle_unavailable();
 // Speed in rpm (0 = stopped) and direction. The speed becomes a PWM duty cycle: 0 % at 0 rpm, 100 % at the top speed of the settings,
 // which an external PWM to 0-10 V converter turns into the 0-10 V speed signal of the spindle's control unit.
 void spindle_set(std::uint32_t rpm, bool reverse);

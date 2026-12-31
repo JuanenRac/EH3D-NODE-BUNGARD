@@ -32,6 +32,8 @@ extern "C" {
 #endif
 #include "psram_mem.hpp"
 #include "web_server.hpp"
+#include "core/node_wiring.hpp"
+#include "link_server.hpp"
 
 namespace eh3d::nodeguard {
 namespace {
@@ -130,11 +132,12 @@ void report_core_dump() {
 #endif
 }
 
-void restart_cleanly() {
+void restart_cleanly(bool machine_task_hung) {
   g_ledger.note_restart(uptime_s());
   save_ledger();
   ESP_LOGW(kTag, "restarting once, cleanly, in %u s (%u restarts of this kind in the last hour; the limit is %u)", kRestartDelayMs / 1000, g_ledger.recent(uptime_s()), kMaxRestartsPerHour);
-  web::restart_after(kRestartDelayMs);
+  if (machine_task_hung) web::restart_despite_the_machine(kRestartDelayMs);
+  else web::restart_after(kRestartDelayMs);
 }
 
 void guard_task(void*) {
@@ -168,8 +171,14 @@ void guard_task(void*) {
     if (action == Action::kNone) continue;
     const std::string reason = reason_text(missing, in, state.memory_low, stalled);
     ESP_LOGE(kTag, "%s", reason.c_str());
-    if (action == Action::kAlertAndRestart) restart_cleanly();
+    const bool hung = bungard::drives_the_machine(missing) || bungard::drives_the_machine(stalled);
+    // The restart is ordered before the machine is stopped: the stop takes locks that the hung task may hold, and the timer of the restart does not.
+    if (action == Action::kAlertAndRestart) restart_cleanly(hung);
     else ESP_LOGE(kTag, "no restart: the limit of %u in an hour is used up, the node stays up and says so again in ten minutes", kMaxRestartsPerHour);
+    if (hung) {
+      ESP_LOGE(kTag, "a task that drives the machine is hung: the queue is emptied and the drivers and the spindle are told off");
+      link_emergency_stop();
+    }
   }
 }
 }  // namespace

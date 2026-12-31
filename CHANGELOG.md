@@ -2,10 +2,22 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **In the `https` web mode the two routes of the server update no longer answer over plain HTTP** (tested by reading the sources, not built or run on a board): a node that EH3D-SERVER updates has to be registered there with the scheme `https` and the fingerprint of its certificate confirmed. If the HTTPS server cannot start, the panel stays on plain HTTP and these two routes answer `403 https_required`.
+
 ### Fixed
 
 - **A stop of the drive on the RS-485 line is confirmed by its output frequency (not tried with a drive):** the late answer of a run order was taken as the answer of the stop, so the node could report a stopped spindle that was turning. The drive is now asked for its frequency until it says twice that it turns at nothing, told to stop again while it turns, and a stop not confirmed in 15 seconds is a fault.
 - **A run order is not repeated by itself (not tried with a drive):** after a stop that was not confirmed, a new run in the same direction sent the frequency but not the run command; a run order nobody answered was tried without end and the spindle would start when the line came back. It is now given up until the program orders it again.
+- The panel and the Status frame of the control link now say when the emergency-stop input is pressed and when the spindle drive does not answer or has not confirmed a stop.
+- The stop button of the panel said "Stopped." as soon as the order was taken. It now says the stop was ordered and shows "Stopped." only when the status confirms it (queue empty, not armed, no speed ordered and, with a drive on the RS-485 line, its stop confirmed). `POST /api/v1/machine/stop` answers `{"requested":true}` and the machine status carries `stopped`.
+- A spindle output that did not start (the RS-485 line or the PWM could not be set up) was only logged: run orders were taken and dropped and the status showed no fault. Run orders are now refused (no spindle output) and, with a drive on the line, the status says it does not answer (not tried on a board).
+- A hung task of the machine (control link, line writer, stop input or spindle drive) while armed left the node waiting for ever: the restart was put off while armed, and the hung task was the one that says whether it is. The guard now empties the queue, tells the drivers and the spindle off and restarts without waiting (not tried on a board).
+- A search for Wi-Fi networks holds the web server for seconds, and the stop button of the panel with it; it is now refused (409 `machine_armed`) while the machine is armed or finishing a job.
+- The hardware-day self-test (`tools/selftest.py`) sent the token in the clear, which the node refuses by default, so every step on the control link failed. It now proves the token (HelloMac) and seals its frames.
+- The README (eight languages), the scope, the firmware notes and a comment of the P4 pins said that the input for a physical stop, and the signature of the releases, were still to be built; both exist (the stop input is off from the factory and untried on a board).
+- `build.bat` and `test.bat` ended with exit code 0 when the build or a test had failed.
 
 ## [0.2.2] - Single bytes reach the control unit as they arrive
 

@@ -52,7 +52,7 @@ HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo
 
 | Pagina | Significato |
 |---|---|
-| Status | Collegamento, coda, spie, linee di ingresso, mandrino; l'unica azione sulla macchina è il **pulsante di arresto** (amministratori). |
+| Status | Collegamento, coda, spie, linee di ingresso, mandrino; l'unica azione sulla macchina è il **pulsante di arresto** (amministratori). La pagina avvisa quando l'ingresso di arresto è premuto e quando l'inverter del mandrino non risponde. |
 | Machine | Quattro schede: Collegamento, Unità di controllo, Spie, Mandrino. Pin, porta e coda valgono dopo il riavvio. |
 | Network | Ethernet o Wi-Fi, DHCP o indirizzo fisso, nome host, punto di accesso, reti di riserva. |
 | Users | Creare, modificare ed eliminare utenti e ruoli; cambiare la propria password (da 8 a 64 caratteri). |
@@ -88,7 +88,7 @@ PUT  /api/v1/config machine account users/{name}
 DELETE /api/v1/users/{name}
 ```
 
-**Aggiornamento inviato da EH3D-SERVER** (disattivato di fabbrica): `GET /api/v1/server-update` e `POST /api/v1/server-update/image`, senza accesso. Ogni richiesta porta una prova fatta con la chiave di questo nodo e un nonce monouso. L'immagine viene installata solo con la firma delle release, per questa scheda e più nuova, e viene rifiutata con la macchina armata. In modalità HTTPS queste due rotte rispondono anche in HTTP finché l'impostazione è attiva. Provato solo su un computer.
+**Aggiornamento inviato da EH3D-SERVER** (disattivato di fabbrica): `GET /api/v1/server-update` e `POST /api/v1/server-update/image`, senza accesso. Ogni richiesta porta una prova fatta con la chiave di questo nodo e un nonce monouso. L'immagine viene installata solo con la firma delle release, per questa scheda e più nuova, e viene rifiutata con la macchina armata. Nel modo `https` queste due rotte rispondono solo in HTTPS: registra il nodo in EH3D-SERVER con lo schema `https` e conferma l'impronta del suo certificato. Provato solo su un computer.
 
 ## Impostazioni
 

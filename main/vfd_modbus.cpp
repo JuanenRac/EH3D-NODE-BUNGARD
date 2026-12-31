@@ -46,6 +46,8 @@ LinePort g_line;
 std::unique_ptr<bungard::vfd::Controller> g_controller;
 std::mutex g_lock;
 bool g_fault = false;
+bool g_running = false;  // the task that talks to the drive was started
+bool g_wanted = false;   // the settings name a drive on the line, whether or not it could be started
 
 void vfd_task(void*) {
   for (;;) {
@@ -64,6 +66,7 @@ void vfd_task(void*) {
 }  // namespace
 
 bool vfd_start(const config::MachineSettings& machine) {
+  g_wanted = true;
   uart_config_t cfg{};
   cfg.baud_rate = machine.rs485.baud;
   cfg.data_bits = UART_DATA_8_BITS;
@@ -79,6 +82,10 @@ bool vfd_start(const config::MachineSettings& machine) {
   if (!g_controller) return false;
   nodeguard::expect_task("eh3d-vfd");
   if (xTaskCreate(vfd_task, "eh3d-vfd", 3072, nullptr, 4, nullptr) != pdPASS) return false;
+  {
+    std::lock_guard<std::mutex> guard(g_lock);
+    g_running = true;
+  }
   ESP_LOGI(kTag, "spindle drive on the RS-485 line: slave %d, %d baud, TX %d RX %d DE %d", machine.vfd.slave, machine.rs485.baud, machine.rs485.tx, machine.rs485.rx, machine.rs485.de);
   return true;
 }
@@ -90,7 +97,13 @@ void vfd_command(std::uint32_t rpm, bool reverse) {
 
 bool vfd_fault() {
   std::lock_guard<std::mutex> guard(g_lock);
-  return g_fault;
+  return g_fault || (g_wanted && !g_running);   // a drive that could not be started is not known to be stopped either
+}
+
+bool vfd_stopped() {
+  std::lock_guard<std::mutex> guard(g_lock);
+  if (!g_wanted) return true;
+  return g_controller && g_controller->stopped();
 }
 
 }  // namespace eh3d

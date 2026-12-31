@@ -72,7 +72,7 @@ Cada línea es una parte de este repositorio y la luz dice hasta dónde llega ho
 * La **autoprotección**: un vigilante que observa las tareas y la memoria, una compuerta a la puerta del panel cuando falta memoria y la confirmación de una imagen nueva en cuanto se puede llegar al nodo.
 * Las **placas**: la Waveshare ESP32-S3-ETH (Ethernet W5500) y una ESP32-S3-WROOM-1 N16R8 (Wi-Fi), una imagen para cada una. El diseño de la placa portadora (100 x 100 mm) está en `docs/BOARD.md`.
 * Las **máquinas**: la Bungard CCD MTC y la CCD/2 MTC, con la unidad de control de puerto serie del software DOS 4.6. Los dos modelos ATC no están cubiertos; los modelos XL y las máquinas posteriores tienen una unidad de control moderna propia.
-* El **final autónomo** (desactivado por defecto, un ajuste): cuando el programa o el servidor desaparece, el nodo ejecuta hasta el final los bytes que ya tiene en la cola - incluidas las órdenes de husillo en cola - y luego apaga el husillo y los drivers. La cola vive en la RAM externa (hasta 4 MB, minutos de movimiento), un límite de tiempo la termina y también un Abort y el botón de parada del panel. **Previsto, aún sin construir**: una entrada de pulsador para una parada física.
+* El **final autónomo** (desactivado por defecto, un ajuste): cuando el programa o el servidor desaparece, el nodo ejecuta hasta el final los bytes que ya tiene en la cola - incluidas las órdenes de husillo en cola - y luego apaga el husillo y los drivers. La cola vive en la RAM externa (hasta 4 MB, minutos de movimiento), un límite de tiempo la termina y también un Abort y el botón de parada del panel. El nodo tiene además una entrada para un pulsador de parada física (apagada de fábrica, sin probar en placa).
 
 ## 🧩 Papel en EH3D
 
@@ -287,7 +287,7 @@ EH3D-NODE-BUNGARD/
 
 * Grabar una imagen en cada placa, hacer la primera puesta en marcha y comprobar el enlace con la biblioteca de Rust.
 * Dibujar y construir la placa portadora y conectar un variador de husillo y una máquina.
-* Añadir la entrada de pulsador para una parada física.
+* Probar en placa la entrada de la parada física.
 * Dar la prueba del token en el programa que maneja el nodo, para no aceptar ya el token en claro.
 
 ## 🌍 Idiomas

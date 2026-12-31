@@ -379,7 +379,8 @@ static void after_a_cut_the_next_request_installs() {
   CHECK(node.bootable && node.slot == image);
 }
 
-static void in_https_only_mode_plain_http_serves_these_two_routes_and_no_other() {
+// The rule of the shared base that names the two routes of the update. This node does not ask it: in https mode none of the two answers over plain HTTP.
+static void the_shared_rule_names_exactly_the_two_update_routes() {
   CHECK(su::plain_http_serves("/api/v1/server-update", true));
   CHECK(su::plain_http_serves("/api/v1/server-update/image", true));
   CHECK(su::plain_http_serves("/api/v1/server-update?x=1", true));
@@ -405,7 +406,7 @@ int main() {
   an_image_that_names_no_board_is_refused_although_it_is_signed();
   a_flash_that_fails_leaves_nothing_to_boot();
   after_a_cut_the_next_request_installs();
-  in_https_only_mode_plain_http_serves_these_two_routes_and_no_other();
+  the_shared_rule_names_exactly_the_two_update_routes();
   if (g_failures != 0) return 1;
   std::printf("server update: all checks passed\n");
   return 0;

@@ -7,7 +7,7 @@
 """Hardware-day self-test of the EH3D-NODE-BUNGARD node (standard library only, Windows and Linux).
 
 Read-only by default: version, state, settings, the settings export (compared with itself, never applied), backup networks, OTA state, the control link
-(Hello, Info, Status) and the spindle state. Nothing is written to the node, nothing is moved.
+(HelloMac, Info, Status) and the spindle state. Nothing is written to the node, nothing is moved.
 
 With --active (and a typed SI, or --yes) it also runs the tests that arm the machine link and turn the spindle: the spindle by the queue, the Abort and the
 panel's stop button, each timed from the order to the stopped state. Every active test ends by stopping the spindle and disarming, and the end of the run
@@ -19,6 +19,8 @@ checks it with a fresh connection.
 The report selftest_bungard_<time>.txt is written to the current folder: one line per step (OK, FALLO, OMITIDO) with the measured value.
 """
 import argparse
+import hashlib
+import hmac
 import http.client
 import json
 import os
@@ -277,10 +279,13 @@ def add_common_args(p, default_port):
 
 # ---- the control link (docs/PROTOCOL.md) ----
 T_HELLO, T_ARM, T_DISARM, T_DTR, T_WRITE, T_ABORT, T_PING, T_SPINDLE = 1, 2, 3, 4, 5, 6, 7, 8
-T_INFO, T_STATUS, T_RX, T_ERROR = 0x81, 0x82, 0x83, 0x84
+T_HELLO_MAC, T_SEALED = 0x0A, 0x0B
+T_INFO, T_STATUS, T_RX, T_ERROR, T_CHALLENGE = 0x81, 0x82, 0x83, 0x84, 0x86
 STEP_BYTE_S = 10.0 / 38400.0  # one byte on the line at 38400 baud 8N1
 ERRORS = {1: "not logged in", 2: "bad token", 3: "not armed", 4: "queue full", 5: "bad frame", 6: "open control refused", 7: "idle timeout",
-          8: "no spindle output", 9: "spindle must stop before reversing", 10: "spindle stopped too recently to reverse", 11: "the node is finishing the job it holds"}
+          8: "no spindle output", 9: "spindle must stop before reversing", 10: "spindle stopped too recently to reverse", 11: "the node is finishing the job it holds",
+          12: "the token was sent in the clear and the node asks for the proof", 13: "wrong tag or counter", 14: "frame in the clear in a sealed session", 15: "emergency stop",
+          16: "locked by the brake on wrong tokens", 17: "a new image is being installed"}
 
 
 def crc16(data):
@@ -308,8 +313,15 @@ class Link:
         self.status = None
         self.info = None
         self.errors = []
+        self.nonce = None
+        self.key = None   # set by hello: every frame after it goes sealed
+        self.counter = 0
 
     def send(self, kind, payload=b""):
+        if self.key is not None:
+            self.counter += 1
+            body = struct.pack("<I", self.counter) + bytes([kind]) + payload
+            kind, payload = T_SEALED, body + hmac.new(self.key, body, hashlib.sha256).digest()[:16]
         self.sock.sendall(frame(kind, payload))
 
     def pump(self, wait=0.2):
@@ -353,9 +365,18 @@ class Link:
                                "reverse": payload[12], "lamps": payload[13], "flags": payload[14]}
             elif kind == T_ERROR and payload:
                 self.errors.append(payload[0])
+            elif kind == T_CHALLENGE and len(payload) == 16:
+                self.nonce = payload
 
     def hello(self, token):
-        self.send(T_HELLO, token.encode())
+        """Proves the token (docs/PROTOCOL.md): the token itself never travels."""
+        end = time.time() + 3.0
+        while time.time() < end and self.nonce is None:
+            self.pump(0.1)
+        if self.nonce is None:
+            raise Fail("the node sent no Challenge (a firmware too old for this test)")
+        self.send(T_HELLO_MAC, hmac.new(token.encode(), b"eh3d-bungard-hello" + self.nonce, hashlib.sha256).digest())
+        self.key = hmac.new(token.encode(), b"eh3d-bungard-session" + self.nonce, hashlib.sha256).digest()
         end = time.time() + 3.0
         while time.time() < end and (self.info is None or self.status is None):
             self.pump(0.1)

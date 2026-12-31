@@ -72,7 +72,7 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 * A **autoproteção**: um guarda que vigia as tarefas e a memória, um portão à porta do painel quando falta memória e a confirmação de uma imagem nova assim que o nó é alcançável.
 * As **placas**: a Waveshare ESP32-S3-ETH (Ethernet W5500) e uma ESP32-S3-WROOM-1 N16R8 (Wi-Fi), uma imagem para cada uma. O projeto da placa de suporte (100 x 100 mm) está em `docs/BOARD.md`.
 * As **máquinas**: a Bungard CCD MTC e a CCD/2 MTC, com a unidade de controlo de porta série do software DOS 4.6. Os dois modelos ATC não estão cobertos; os modelos XL e as máquinas posteriores têm uma unidade de controlo moderna própria.
-* O **fim autónomo** (desativado por omissão, uma definição): quando o programa ou o servidor desaparece, o nó executa até ao fim os bytes que já tem na fila - incluindo os comandos de fuso em fila - e depois desliga o fuso e os drivers. A fila vive na RAM externa (até 4 MB, minutos de movimento), um limite de tempo termina-a e também um Abort e o botão de paragem do painel. **Previsto, ainda por construir**: uma entrada de botão para uma paragem física.
+* O **fim autónomo** (desativado por omissão, uma definição): quando o programa ou o servidor desaparece, o nó executa até ao fim os bytes que já tem na fila - incluindo os comandos de fuso em fila - e depois desliga o fuso e os drivers. A fila vive na RAM externa (até 4 MB, minutos de movimento), um limite de tempo termina-a e também um Abort e o botão de paragem do painel. O nó tem também uma entrada para um botão de paragem física (desligada de fábrica, por experimentar numa placa).
 
 ## 🧩 Papel no EH3D
 
@@ -287,7 +287,7 @@ EH3D-NODE-BUNGARD/
 
 * Gravar uma imagem em cada placa, fazer a primeira configuração e verificar a ligação com a biblioteca Rust.
 * Desenhar e construir a placa de suporte e ligar um variador de fuso e uma máquina.
-* Acrescentar a entrada de botão para uma paragem física.
+* Experimentar numa placa a entrada da paragem física.
 * Dar a prova do token no programa que comanda o nó, para que o token em claro deixe de ser aceite.
 
 ## 🌍 Idiomas

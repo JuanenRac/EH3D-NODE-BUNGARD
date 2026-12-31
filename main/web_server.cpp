@@ -532,6 +532,8 @@ esp_err_t put_config(httpd_req_t* r) {
 esp_err_t get_wifi_scan(httpd_req_t* r) {
   Who who;
   if (!require(r, who, true, false)) return ESP_OK;
+  // the search holds the only task of the web server for seconds, and with it the stop button: none is made while the machine is armed or finishing a job
+  if (link_state().armed || link_state().draining) return send_error(r, 409, "machine_armed");
   std::string data, error;
   if (!api::wifi_scan_json(data, error)) return send_error(r, 503, error.empty() ? "scan_failed" : error.c_str());
   return send_json(r, 200, data);
@@ -572,7 +574,7 @@ esp_err_t post_machine_stop(httpd_req_t* r) {
   if (header(r, "X-Requested-With") != "eh3d") return send_error(r, 403, "forbidden");
   ESP_LOGW(kTag, "stop button pressed by \"%s\"", who.user.c_str());
   link_emergency_stop();
-  return send_json(r, 200, "{\"stopped\":true}");
+  return send_json(r, 200, "{\"requested\":true}");   // the order is given; the status says when the machine is stopped
 }
 
 esp_err_t put_machine(httpd_req_t* r) {
@@ -1106,6 +1108,8 @@ esp_err_t api_handler(httpd_req_t* r) {
   // The panel is for the house (or a VPN into it): a request from another network is refused, except the public look at the node's identity. A port opened by mistake on the router
   // therefore does not let the Internet try passwords here.
   if (!(method == HTTP_GET && route == "session") && !adminsrc::allowed(source_of(r), store::settings().admin_sources)) return send_error(r, 403, "outside_network");
+  // In https mode the routes of the server update, which ask for the key of the node, never answer over plain HTTP, not even when the HTTPS server could not start.
+  if ((route == "server-update" || route == "server-update/image") && webpolicy::http_redirects(g_started_with.web) && !is_tls(r)) return send_error(r, 403, "https_required");
   if (method == HTTP_GET) {
     if (route == "session") return get_session(r);
     if (route == "server-update") return get_server_update(r);
@@ -1157,8 +1161,6 @@ esp_err_t page_handler(httpd_req_t* r) {
 
 // In https mode the plain-HTTP port only sends the browser to the same address over HTTPS.
 esp_err_t redirect_handler(httpd_req_t* r) {
-  // EH3D-SERVER talks plain HTTP only: with its setting on, its two routes are answered here too. They carry their own proof, never a password or a cookie.
-  if (server_update::plain_http_serves(r->uri, store::settings().machine.update.server_enabled)) return api_handler(r);
   const std::string location = webpolicy::redirect_location(header(r, "Host"), r->uri);
   if (location.empty()) return send_error(r, 400, "bad_host");
   httpd_resp_set_status(r, "308 Permanent Redirect");
@@ -1203,13 +1205,20 @@ void register_handlers(httpd_handle_t server, bool redirect_only) {
   }
 }
 
+std::atomic<bool> g_restart_cannot_wait{false};
+
 // A restart waits while the machine is armed (a periodic restart, the guard's own): it would cut a move in the middle. It is tried again in five seconds.
 void restart_now(void*) {
-  if (link_state().armed || link_state().draining) { restart_after(5000); return; }
+  if (!g_restart_cannot_wait && (link_state().armed || link_state().draining)) { restart_after(5000); return; }
   network::disconnect_before_restart();
   esp_restart();
 }
 }  // namespace
+
+void restart_despite_the_machine(unsigned delay_ms) {
+  g_restart_cannot_wait = true;
+  restart_after(delay_ms);
+}
 
 void restart_after(unsigned delay_ms) {
   static std::mutex timer_lock;   // two handlers may ask at once: the timer is made once and started by one of them at a time

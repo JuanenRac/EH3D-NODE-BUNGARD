@@ -52,7 +52,7 @@ HTTP en el puerto 80 y HTTPS en el 443 con un certificado que el propio nodo gen
 
 | Página | Significado |
 |---|---|
-| Status | Enlace, cola, lámparas, líneas de entrada, husillo; la única acción sobre la máquina es el **botón de parada** (administradores). |
+| Status | Enlace, cola, lámparas, líneas de entrada, husillo; la única acción sobre la máquina es el **botón de parada** (administradores). La página avisa cuando la entrada de parada está pulsada y cuando el variador del husillo no responde. |
 | Machine | Cuatro tarjetas: Enlace, Unidad de control, Lámparas, Husillo. Pines, puerto y cola se aplican tras reiniciar. |
 | Network | Ethernet o Wi-Fi, DHCP o dirección fija, nombre de equipo, punto de acceso, redes de reserva. |
 | Users | Crear, cambiar y borrar usuarios y roles; cambiar la propia contraseña (8 a 64 caracteres). |
@@ -88,7 +88,7 @@ PUT  /api/v1/config machine account users/{name}
 DELETE /api/v1/users/{name}
 ```
 
-**Actualización enviada por EH3D-SERVER** (apagada de fábrica): `GET /api/v1/server-update` y `POST /api/v1/server-update/image`, sin inicio de sesión. Cada petición lleva una prueba hecha con la clave de este nodo y un número de un solo uso. La imagen solo se instala con la firma de las releases, para esta placa y más nueva, y se rechaza con la máquina armada. En modo HTTPS estas dos rutas responden también por HTTP mientras el ajuste está activado. Solo probado en un ordenador.
+**Actualización enviada por EH3D-SERVER** (apagada de fábrica): `GET /api/v1/server-update` y `POST /api/v1/server-update/image`, sin inicio de sesión. Cada petición lleva una prueba hecha con la clave de este nodo y un número de un solo uso. La imagen solo se instala con la firma de las releases, para esta placa y más nueva, y se rechaza con la máquina armada. En el modo `https` estas dos rutas responden solo por HTTPS: registra el nodo en EH3D-SERVER con el esquema `https` y confirma la huella de su certificado. Solo probado en un ordenador.
 
 ## Ajustes
 

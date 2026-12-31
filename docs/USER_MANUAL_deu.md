@@ -52,7 +52,7 @@ HTTP auf Port 80 und HTTPS auf 443 mit einem selbst erzeugten Zertifikat (Modus 
 
 | Seite | Bedeutung |
 |---|---|
-| Status | Verbindung, Warteschlange, Lampen, Eingänge, Spindel; die einzige Aktion an der Maschine ist der **Stopp-Knopf** (Administratoren). |
+| Status | Verbindung, Warteschlange, Lampen, Eingänge, Spindel; die einzige Aktion an der Maschine ist der **Stopp-Knopf** (Administratoren). Die Seite warnt, wenn der Stopp-Eingang betätigt ist und wenn der Spindelumrichter nicht antwortet. |
 | Machine | Vier Karten: Verbindung, Steuerung, Lampen, Spindel. Pins, Port und Warteschlange gelten nach Neustart. |
 | Network | Ethernet oder WLAN, DHCP oder feste Adresse, Hostname, Zugangspunkt, Ersatznetze. |
 | Users | Benutzer und Rollen anlegen, ändern, löschen; eigenes Passwort ändern (8 bis 64 Zeichen). |
@@ -88,7 +88,7 @@ PUT  /api/v1/config machine account users/{name}
 DELETE /api/v1/users/{name}
 ```
 
-**Von EH3D-SERVER gesendetes Update** (ab Werk aus): `GET /api/v1/server-update` und `POST /api/v1/server-update/image`, ohne Anmeldung. Jede Anfrage trägt einen Nachweis mit dem Schlüssel dieses Knotens und einer einmal gültigen Nonce. Das Abbild wird nur mit der Signatur der Releases, für diese Platine und wenn neuer installiert, und bei scharfer Maschine abgelehnt. Im HTTPS-Modus antworten diese zwei Routen auch über HTTP, solange die Einstellung an ist. Nur auf einem Rechner getestet.
+**Von EH3D-SERVER gesendetes Update** (ab Werk aus): `GET /api/v1/server-update` und `POST /api/v1/server-update/image`, ohne Anmeldung. Jede Anfrage trägt einen Nachweis mit dem Schlüssel dieses Knotens und einer einmal gültigen Nonce. Das Abbild wird nur mit der Signatur der Releases, für diese Platine und wenn neuer installiert, und bei scharfer Maschine abgelehnt. Im Modus `https` antworten diese zwei Routen nur über HTTPS: Den Knoten in EH3D-SERVER mit dem Schema `https` eintragen und den Fingerabdruck seines Zertifikats bestätigen. Nur auf einem Rechner getestet.
 
 ## Einstellungen
 
