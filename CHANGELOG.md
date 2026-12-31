@@ -17,6 +17,7 @@
 
 ### Fixed
 
+- **Single bytes are written to the control unit as they arrive:** with its queue empty, the task that writes the line looked again only at the next system tick (10 ms), so bytes a millisecond or so apart (one Z step each) piled up and went out back to back, faster than a motor follows. It is now woken when something is queued. Checked by reading the source (`tests/check_writer_wake.py`); not built for a board and not tried on a machine. Update the node before using a program that sends Z steps at their planned speed through it.
 - **The README and the security policy described the node as it was:** they said there was no emergency-stop input (there is one, off from the factory and untried on a board) and that updates are not signed (they are checked; only the bench setting lets an unsigned file in). README in eight languages.
 
 ## [0.2.1] - Images without a board mark are refused
