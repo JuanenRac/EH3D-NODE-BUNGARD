@@ -55,6 +55,11 @@ class StopAndDriveStateTests(unittest.TestCase):
             for name in re.findall(r'expect_task\("(eh3d-[a-z-]+)"\)', file.read_text(encoding="utf-8")):
                 self.assertIn(f'"{name}"', watched, file.name)
 
+    def test_no_wifi_search_is_made_while_the_machine_is_armed(self) -> None:
+        handler = source("main/web_server.cpp").split("get_wifi_scan(httpd_req_t* r) {", 1)[1].split("\n}", 1)[0]
+        self.assertIn('if (link_state().armed || link_state().draining) return send_error(r, 409, "machine_armed");', handler)
+        self.assertLess(handler.index("link_state().armed"), handler.index("wifi_scan_json"))
+
 
 if __name__ == "__main__":
     unittest.main()

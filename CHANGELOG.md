@@ -10,6 +10,7 @@
 - The stop button of the panel said "Stopped." as soon as the order was taken. It now says the stop was ordered and shows "Stopped." only when the status confirms it (queue empty, not armed, no speed ordered and, with a drive on the RS-485 line, its stop confirmed). `POST /api/v1/machine/stop` answers `{"requested":true}` and the machine status carries `stopped`.
 - A spindle output that did not start (the RS-485 line or the PWM could not be set up) was only logged: run orders were taken and dropped and the status showed no fault. Run orders are now refused (no spindle output) and, with a drive on the line, the status says it does not answer (not tried on a board).
 - A hung task of the machine (control link, line writer, stop input or spindle drive) while armed left the node waiting for ever: the restart was put off while armed, and the hung task was the one that says whether it is. The guard now empties the queue, tells the drivers and the spindle off and restarts without waiting (not tried on a board).
+- A search for Wi-Fi networks holds the web server for seconds, and the stop button of the panel with it; it is now refused (409 `machine_armed`) while the machine is armed or finishing a job.
 
 ## [0.2.2] - Single bytes reach the control unit as they arrive
 

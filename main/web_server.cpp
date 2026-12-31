@@ -532,6 +532,8 @@ esp_err_t put_config(httpd_req_t* r) {
 esp_err_t get_wifi_scan(httpd_req_t* r) {
   Who who;
   if (!require(r, who, true, false)) return ESP_OK;
+  // the search holds the only task of the web server for seconds, and with it the stop button: none is made while the machine is armed or finishing a job
+  if (link_state().armed || link_state().draining) return send_error(r, 409, "machine_armed");
   std::string data, error;
   if (!api::wifi_scan_json(data, error)) return send_error(r, 503, error.empty() ? "scan_failed" : error.c_str());
   return send_json(r, 200, data);
