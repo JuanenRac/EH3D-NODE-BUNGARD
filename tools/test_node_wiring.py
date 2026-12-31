@@ -38,6 +38,12 @@ class StopAndDriveStateTests(unittest.TestCase):
         self.assertNotIn('t("stStopped")', click)
         self.assertIn("if (m.stopped)", panel)
 
+    def test_a_spindle_that_did_not_start_refuses_run_orders_and_is_a_fault(self) -> None:
+        start = source("main/app_main.cpp").split("eh3d::vfd_start(machine);", 1)[1].split("subsystem_up", 1)[0]
+        self.assertIn("eh3d::spindle_unavailable();", start)
+        self.assertIn("return g_started && g_cfg.max_rpm > 0 ?", source("main/spindle.cpp"))
+        self.assertIn("g_fault || (g_wanted && !g_running)", source("main/vfd_modbus.cpp"))
+
 
 if __name__ == "__main__":
     unittest.main()

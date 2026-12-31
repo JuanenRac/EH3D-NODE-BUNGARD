@@ -153,8 +153,10 @@ extern "C" void app_main() {
     eh3d::nodeguard::subsystem_up(eh3d::nodeguard::kSubLamps);
     bool spindle_ok = eh3d::spindle_start(machine.spindle);
     if (spindle_ok && machine.spindle.max_rpm > 0 && machine.spindle.drive == eh3d::config::SpindleDrive::kModbus) spindle_ok = eh3d::vfd_start(machine);   // the drive on the RS-485 line
-    if (!spindle_ok) ESP_LOGE(kTag, "the spindle output did not start");
-    else eh3d::nodeguard::subsystem_up(eh3d::nodeguard::kSubSpindle);
+    if (!spindle_ok) {
+      eh3d::spindle_unavailable();   // run orders are refused (no spindle output) and, with a drive on the line, the status says it is silent
+      ESP_LOGE(kTag, "the spindle output did not start");
+    } else eh3d::nodeguard::subsystem_up(eh3d::nodeguard::kSubSpindle);
   } else {
     // nothing is driven: these parts are as the settings ask, so a new image is not taken back for not starting them
     ESP_LOGW(kTag, "the pins of the machine are off (machine.pinout.enabled): no line, lamp or spindle output is used");

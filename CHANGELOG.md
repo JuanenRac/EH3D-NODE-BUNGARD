@@ -8,6 +8,7 @@
 - **A run order is not repeated by itself (not tried with a drive):** after a stop that was not confirmed, a new run in the same direction sent the frequency but not the run command; a run order nobody answered was tried without end and the spindle would start when the line came back. It is now given up until the program orders it again.
 - The panel and the Status frame of the control link now say when the emergency-stop input is pressed and when the spindle drive does not answer or has not confirmed a stop.
 - The stop button of the panel said "Stopped." as soon as the order was taken. It now says the stop was ordered and shows "Stopped." only when the status confirms it (queue empty, not armed, no speed ordered and, with a drive on the RS-485 line, its stop confirmed). `POST /api/v1/machine/stop` answers `{"requested":true}` and the machine status carries `stopped`.
+- A spindle output that did not start (the RS-485 line or the PWM could not be set up) was only logged: run orders were taken and dropped and the status showed no fault. Run orders are now refused (no spindle output) and, with a drive on the line, the status says it does not answer (not tried on a board).
 
 ## [0.2.2] - Single bytes reach the control unit as they arrive
 
