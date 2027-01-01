@@ -52,7 +52,7 @@ HTTP sulla porta 80 e HTTPS sulla 443 con un certificato generato dal nodo (modo
 
 | Pagina | Significato |
 |---|---|
-| Status | Collegamento, coda, spie, linee di ingresso, mandrino; l'unica azione sulla macchina è il **pulsante di arresto** (amministratori). La pagina avvisa quando l'ingresso di arresto è premuto e quando l'inverter del mandrino non risponde. |
+| Status | Collegamento, coda, spie, linee di ingresso, mandrino; l'unica azione sulla macchina è il **pulsante di arresto** (chiunque abbia effettuato l'accesso). La pagina avvisa quando l'ingresso di arresto è premuto e quando l'inverter del mandrino non risponde. |
 | Machine | Quattro schede: Collegamento, Unità di controllo, Spie, Mandrino. Pin, porta e coda valgono dopo il riavvio. |
 | Network | Ethernet o Wi-Fi, DHCP o indirizzo fisso, nome host, punto di accesso, reti di riserva. |
 | Users | Creare, modificare ed eliminare utenti e ruoli; cambiare la propria password (da 8 a 64 caratteri). |
@@ -155,6 +155,7 @@ Trama di errore (0x84) del collegamento:
 | 15 | Arresto di emergenza premuto. |
 | 16 | Bloccato dal freno sui token errati. |
 | 17 | Si sta installando un'immagine. |
+| 18 | Qualcuno ha premuto il pulsante di arresto del pannello: la macchina è stata fermata e disarmata. |
 
 Codici di autodiagnosi (in `selfcheck_codes`; il verdetto è `ok`, `warn` o `fail`):
 

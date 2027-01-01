@@ -64,13 +64,13 @@ El nodo es el extremo DTE del cable. **Un pin del ESP32 es de 3,3 V y el RS-232 
 
 Las órdenes siguientes usan el archivo `s3-eth`. Para la placa Wi-Fi cambie `s3-eth` por `s3-wifi`.
 
-Descargue `eh3d-node-bungard-0.1.6-s3-eth-complete.bin` y `eh3d-node-bungard-0.1.6-s3-eth-complete.bin.sha256` en una misma carpeta desde la [última release](https://github.com/JuanenRac/EH3D-NODE-BUNGARD/releases/latest) (0.1.6 al escribir esto; use los nombres más recientes).
+Descargue `eh3d-node-bungard-0.2.2-s3-eth-complete.bin` y `eh3d-node-bungard-0.2.2-s3-eth-complete.bin.sha256` en una misma carpeta desde la [última release](https://github.com/JuanenRac/EH3D-NODE-BUNGARD/releases/latest) (0.2.2 al escribir esto; use los nombres más recientes).
 
 Compruebe la descarga en PowerShell. Los dos valores deben ser iguales; si no, no use el archivo.
 
 ```powershell
-(Get-FileHash .\eh3d-node-bungard-0.1.6-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-bungard-0.1.6-s3-eth-complete.bin.sha256
+(Get-FileHash .\eh3d-node-bungard-0.2.2-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-bungard-0.2.2-s3-eth-complete.bin.sha256
 ```
 
 Instale esptool, conecte la placa con un cable USB de datos y busque su puerto en el Administrador de dispositivos (`COM5` es un ejemplo). Si el puerto no aparece, mantenga BOOT, pulse RESET y suelte BOOT. `flash_id` debe responder antes de grabar nada.
@@ -78,7 +78,7 @@ Instale esptool, conecte la placa con un cable USB de datos y busque su puerto e
 ```powershell
 py -m pip install esptool
 py -m esptool --chip esp32s3 -p COM5 flash_id
-py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 eh3d-node-bungard-0.1.6-s3-eth-complete.bin
+py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 eh3d-node-bungard-0.2.2-s3-eth-complete.bin
 ```
 
 El archivo `-complete.bin` se graba en la dirección `0x0` y **borra los ajustes y usuarios guardados**. El `-app.bin` es solo para la página Firmware del panel, con el nodo ya funcionando.

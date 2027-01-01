@@ -64,13 +64,13 @@
 
 以下命令使用 `s3-eth` 文件。Wi-Fi 板请把 `s3-eth` 换成 `s3-wifi`。
 
-从[最新版本](https://github.com/JuanenRac/EH3D-NODE-BUNGARD/releases/latest)下载 `eh3d-node-bungard-0.1.6-s3-eth-complete.bin` 和 `eh3d-node-bungard-0.1.6-s3-eth-complete.bin.sha256` 到同一文件夹（撰写时为 0.1.6，请使用最新的文件名）。
+从[最新版本](https://github.com/JuanenRac/EH3D-NODE-BUNGARD/releases/latest)下载 `eh3d-node-bungard-0.2.2-s3-eth-complete.bin` 和 `eh3d-node-bungard-0.2.2-s3-eth-complete.bin.sha256` 到同一文件夹（撰写时为 0.2.2，请使用最新的文件名）。
 
 在 PowerShell 中校验下载。两个值必须一致，否则不要使用该文件。
 
 ```powershell
-(Get-FileHash .\eh3d-node-bungard-0.1.6-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-bungard-0.1.6-s3-eth-complete.bin.sha256
+(Get-FileHash .\eh3d-node-bungard-0.2.2-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-bungard-0.2.2-s3-eth-complete.bin.sha256
 ```
 
 安装 esptool，用 USB 数据线连接电路板，在设备管理器中找到端口（`COM5` 仅为示例）。如果端口未出现，按住 BOOT，按一下 RESET，再松开 BOOT。写入前 `flash_id` 必须有响应。
@@ -78,7 +78,7 @@ Get-Content .\eh3d-node-bungard-0.1.6-s3-eth-complete.bin.sha256
 ```powershell
 py -m pip install esptool
 py -m esptool --chip esp32s3 -p COM5 flash_id
-py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 eh3d-node-bungard-0.1.6-s3-eth-complete.bin
+py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 eh3d-node-bungard-0.2.2-s3-eth-complete.bin
 ```
 
 `-complete.bin` 写入地址 `0x0`，**会覆盖已保存的设置和用户**。`-app.bin` 仅用于节点运行后在面板的固件页面升级。

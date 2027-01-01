@@ -13,6 +13,8 @@ A firmware update is installed only with the signature of the key of the EH3D re
 
 What it does **not** do: its emergency-stop input is off until it is switched on and wired and it does not replace a stop that cuts the power, it does not see the machine's limit switches except through the lamps, the control link is not encrypted, and it has had no independent review. Nothing has run on a board or on a machine yet. It is not a safety system.
 
+What is kept in the flash of the module (the access token, the Wi-Fi password, the keys and the other settings) is **not encrypted**: whoever has the board and a cable can read it. Treat a node that is lost or given away as having leaked them: reset it first and change the token and the passwords.
+
 ## Reporting a problem
 
 Please report a vulnerability privately to **electrohobby3d@gmail.com**, with the steps that show it. Do not open a public issue for it. You will get an answer as soon as possible; this is a one-person project.

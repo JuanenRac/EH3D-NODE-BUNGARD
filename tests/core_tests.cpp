@@ -5,6 +5,7 @@
 // =============================================================================
 // EH3D-NODE-BUNGARD host tests: the frames, the queue and the session rules, on a computer with a stand-in for the UART.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -1386,9 +1387,50 @@ static void update_and_boot_tests() {
     s.on_frame(frame_of(Type::Arm), 4);
     CHECK(s.armed());
   }
-  {  // the numbers of the three codes are part of the link: the program that drives the node names the same ones
-    const std::uint8_t numbers[] = {static_cast<std::uint8_t>(Error::EmergencyStop), static_cast<std::uint8_t>(Error::Locked), static_cast<std::uint8_t>(Error::UpdateBusy)};
-    CHECK(numbers[0] == 15 && numbers[1] == 16 && numbers[2] == 17);
+  {  // the panel's stop button: what arrived behind it is not obeyed, and the program is told why
+    FakeHardware hw;
+    Session s(st, info, hw);
+    s.on_frame(frame_of(Type::Hello, text("secret")), 0);
+    s.on_frame(frame_of(Type::Arm), 1);
+    std::atomic<bool> button{true};
+    apply_panel_stop(button, s);
+    CHECK(!button.load() && !s.armed() && hw.drivers_off == 1 && hw.last_error() == Error::PanelStop);
+    s.on_frame(frame_of(Type::Write, {0x43}), 2);
+    CHECK(hw.queue.size() == 0 && hw.last_error() == Error::NotArmed);
+    apply_panel_stop(button, s);
+    CHECK(hw.drivers_off == 1);
+  }
+  {  // a guesser on one computer does not lock out the program on another; many addresses together are slowed, never for more than ten seconds
+    AddressBrakes brakes(3, 1000, 300000);
+    for (int i = 0; i < 3; ++i) brakes.of(1, 0).failed(0);
+    CHECK(brakes.of(1, 1).locked(1) && !brakes.of(2, 1).locked(1) && brakes.locked(1));
+    for (int i = 0; i < 40; ++i) brakes.everybody().failed(0);
+    CHECK(brakes.everybody().locked(9999) && !brakes.everybody().locked(10000));
+    for (std::uint32_t address = 10; address < 30; ++address) brakes.of(address, 2);
+    CHECK(brakes.of(1, 3).locked(3));   // a locked address keeps its slot while others are free to take
+    Settings own = st;
+    TokenBrake mine(3, 1000, 4000), all(1, 1000, 4000);
+    all.failed(0);
+    own.brake = &mine;
+    own.global_brake = &all;
+    FakeHardware hw;
+    Session s(own, info, hw);
+    s.on_frame(frame_of(Type::Hello, text("secret")), 5);
+    CHECK(!s.authenticated() && hw.last_error() == Error::Locked);
+  }
+  {  // the rescue network opens after the node has been out of reach for the whole time, at the start or later
+    RescueWatch watch(90);
+    for (int i = 0; i < 20; ++i) CHECK(!watch.update(true, 10));
+    for (int i = 0; i < 8; ++i) CHECK(!watch.update(false, 10));
+    CHECK(watch.update(false, 10));
+    CHECK(!watch.update(true, 10) && !watch.update(false, 10));
+    CHECK(image_is_reachable(true, false, false) && image_is_reachable(false, true, false));
+    CHECK(!image_is_reachable(false, true, true) && !image_is_reachable(false, false, false));
+  }
+  {  // the numbers of the codes are part of the link: the program that drives the node names the same ones
+    const std::uint8_t numbers[] = {static_cast<std::uint8_t>(Error::EmergencyStop), static_cast<std::uint8_t>(Error::Locked), static_cast<std::uint8_t>(Error::UpdateBusy),
+                                    static_cast<std::uint8_t>(Error::PanelStop)};
+    CHECK(numbers[0] == 15 && numbers[1] == 16 && numbers[2] == 17 && numbers[3] == 18);
   }
   {  // after a restart no spindle starts until the wait has passed, in either direction, and then the usual rules apply
     BootHardware hw;

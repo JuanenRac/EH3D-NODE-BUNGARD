@@ -362,6 +362,8 @@ inline void machine_validate(const MachineSettings& m, Problems& problems, const
   if (m.spindle.drive == SpindleDrive::kModbus) {
     // a stop that reads as a run order would start the spindle where it has to stop
     if (m.vfd.stop == m.vfd.run_forward || m.vfd.stop == m.vfd.run_reverse) bad(problems, prefix + "vfd.stop", "conflict");
+    // and one code for both directions would turn the spindle the wrong way
+    if (m.vfd.run_forward == m.vfd.run_reverse) bad(problems, prefix + "vfd.run_reverse", "conflict");
     if (m.spindle.max_rpm <= 0) bad(problems, prefix + "spindle.max_rpm", "required");
     const std::pair<int, const char*> line[] = {{m.rs485.tx, "tx"}, {m.rs485.rx, "rx"}, {m.rs485.de, "de"}};
     for (const auto& pin : line) {

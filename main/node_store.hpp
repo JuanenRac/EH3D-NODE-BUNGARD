@@ -27,6 +27,8 @@ unsigned mac_sum();
 config::Settings settings();                     // a copy
 bool settings_are_stored();                      // false until the panel (or a build) has saved them once
 bool save_settings(const config::Settings& s);   // false when flash writing failed
+bool settings_were_lost();                       // the settings store had to be erased and nobody has saved settings from the panel since
+void settings_loss_seen();
 
 bool users_empty();
 std::string users_json();                        // names and roles only, never hashes

@@ -52,7 +52,7 @@ HTTP na porta 80 e HTTPS na 443 com um certificado que o próprio nó cria (modo
 
 | Página | Significado |
 |---|---|
-| Status | Ligação, fila, lâmpadas, linhas de entrada, árvore; a única ação sobre a máquina é o **botão de paragem** (administradores). A página avisa quando a entrada de paragem está premida e quando o variador do eixo-árvore não responde. |
+| Status | Ligação, fila, lâmpadas, linhas de entrada, árvore; a única ação sobre a máquina é o **botão de paragem** (qualquer pessoa com sessão iniciada). A página avisa quando a entrada de paragem está premida e quando o variador do eixo-árvore não responde. |
 | Machine | Quatro cartões: Ligação, Unidade de controlo, Lâmpadas, Árvore. Pinos, porta e fila aplicam-se após reinício. |
 | Network | Ethernet ou Wi-Fi, DHCP ou endereço fixo, nome de anfitrião, ponto de acesso, redes de reserva. |
 | Users | Criar, alterar e eliminar utilizadores e funções; alterar a própria palavra-passe (8 a 64 caracteres). |
@@ -155,6 +155,7 @@ Trama de erro (0x84) da ligação de controlo:
 | 15 | Paragem de emergência premida. |
 | 16 | Bloqueado pelo travão de tokens errados. |
 | 17 | Está a ser instalada uma imagem. |
+| 18 | Alguém premiu o botão de paragem do painel: a máquina foi parada e desarmada. |
 
 Códigos de autoverificação (em `selfcheck_codes`; o veredicto é `ok`, `warn` ou `fail`):
 

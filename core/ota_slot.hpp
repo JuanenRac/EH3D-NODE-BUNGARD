@@ -10,6 +10,9 @@
 
 namespace eh3d::ota {
 
+// The size of an application slot in partitions.csv: the largest image every way of installing takes.
+constexpr std::size_t kSlotBytes = 0x300000;
+
 // The first bytes of the image (where the magic byte is) are held back and written only by commit(), after the signature has been judged: a refused upload, a cut one, a restart or a
 // power cut in the middle leave a slot that no boot loader and no change of slot takes. A check that refuses the image after commit() erases that first sector again, unless keep().
 // `Flash` has write(offset, data, size) and erase_header(), both answering whether they worked.

@@ -198,6 +198,7 @@ PutResult put_config(std::string_view document, config::Problems& problems, bool
   problems.clear();
   if (!config::load(document, *before, *after, problems)) return PutResult::kInvalid;
   if (!store::save_settings(*after)) return PutResult::kStorage;
+  store::settings_loss_seen();   // somebody has looked at the settings and saved them
   restart_required = needs_restart(*before, *after);
   if (before->time.zone != after->time.zone) clocksync::set_zone(after->time.zone);
   return PutResult::kSaved;

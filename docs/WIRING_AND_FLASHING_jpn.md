@@ -64,13 +64,13 @@ USB-C または 5 V ピンから給電します。Ethernet 基板は PoE 部が�
 
 以下のコマンドは `s3-eth` のファイルを使います。Wi-Fi 基板では `s3-eth` を `s3-wifi` に置き換えます。
 
-[最新リリース](https://github.com/JuanenRac/EH3D-NODE-BUNGARD/releases/latest)から `eh3d-node-bungard-0.1.6-s3-eth-complete.bin` と `eh3d-node-bungard-0.1.6-s3-eth-complete.bin.sha256` を同じフォルダーにダウンロードします（執筆時点は 0.1.6。最新のファイル名を使ってください）。
+[最新リリース](https://github.com/JuanenRac/EH3D-NODE-BUNGARD/releases/latest)から `eh3d-node-bungard-0.2.2-s3-eth-complete.bin` と `eh3d-node-bungard-0.2.2-s3-eth-complete.bin.sha256` を同じフォルダーにダウンロードします（執筆時点は 0.2.2。最新のファイル名を使ってください）。
 
 PowerShell でダウンロードを確認します。2 つの値が一致しない場合、そのファイルは使わないでください。
 
 ```powershell
-(Get-FileHash .\eh3d-node-bungard-0.1.6-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-bungard-0.1.6-s3-eth-complete.bin.sha256
+(Get-FileHash .\eh3d-node-bungard-0.2.2-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-bungard-0.2.2-s3-eth-complete.bin.sha256
 ```
 
 esptool を入れ、データ通信対応の USB ケーブルで接続し、デバイスマネージャーでポートを調べます（`COM5` は例です）。ポートが現れない場合は BOOT を押したまま RESET を押し、BOOT を離します。書き込む前に `flash_id` が応答することを確認します。
@@ -78,7 +78,7 @@ esptool を入れ、データ通信対応の USB ケーブルで接続し、デ�
 ```powershell
 py -m pip install esptool
 py -m esptool --chip esp32s3 -p COM5 flash_id
-py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 eh3d-node-bungard-0.1.6-s3-eth-complete.bin
+py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 eh3d-node-bungard-0.2.2-s3-eth-complete.bin
 ```
 
 `-complete.bin` はアドレス `0x0` に書き込み、**保存された設定とユーザーを上書きします**。`-app.bin` はノード稼働後にパネルの Firmware ページで使うものです。

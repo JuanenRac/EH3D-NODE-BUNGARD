@@ -79,7 +79,7 @@ constexpr char kCookie[] = "eh3d_session";
 // so with one shared name a login over HTTP after one over HTTPS looked as if it did nothing.
 constexpr char kCookieTls[] = "eh3d_session_tls";
 constexpr std::size_t kMaxBody = 12 * 1024;
-constexpr std::size_t kMaxFirmware = 0x2E0000;   // a slot of the partition table is 0x300000
+constexpr std::size_t kMaxFirmware = ota::kSlotBytes;
 
 std::mutex g_lock;
 std::mutex g_setup_lock;
@@ -373,13 +373,17 @@ esp_err_t post_setup(httpd_req_t* r) {
   {
     // The plain port and the HTTPS one can both be answering a set-up at the same moment: "there is still no administrator" and "create the first one" are one step, so two cannot be made.
     std::lock_guard<std::mutex> once(g_setup_lock);
-    result = store::users_empty() ? store::user_add(user, password, auth::Role::kAdmin) : auth::Result::kExists;
+    result = auth::Result::kExists;
+    if (store::users_empty()) {
+      // the settings first: a node that cannot write them says so and stays in set-up, instead of restarting with an administrator and without its network
+      if (!store::save_settings(s)) return send_error(r, 500, "storage");
+      result = store::user_add(user, password, auth::Role::kAdmin);
+    }
   }
   if (result == auth::Result::kExists) return send_error(r, 403, "forbidden");
   if (result == auth::Result::kInvalidName) return send_error(r, 422, "invalid_name");
   if (result == auth::Result::kWeakPassword) return send_error(r, 422, "weak_password");
   if (result != auth::Result::kOk) return send_error(r, 500, "storage");
-  store::save_settings(s);
   {
     std::lock_guard<std::mutex> guard(g_lock);
     g_throttle.success(source);

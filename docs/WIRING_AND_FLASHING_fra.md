@@ -64,13 +64,13 @@ Le nœud est l'extrémité DTE du câble. **Une broche ESP32 est en 3,3 V et le 
 
 Les commandes ci-dessous utilisent le fichier `s3-eth`. Pour la carte Wi-Fi, remplacez `s3-eth` par `s3-wifi`.
 
-Téléchargez `eh3d-node-bungard-0.1.6-s3-eth-complete.bin` et `eh3d-node-bungard-0.1.6-s3-eth-complete.bin.sha256` dans un même dossier depuis la [dernière release](https://github.com/JuanenRac/EH3D-NODE-BUNGARD/releases/latest) (0.1.6 à la rédaction ; prenez les noms les plus récents).
+Téléchargez `eh3d-node-bungard-0.2.2-s3-eth-complete.bin` et `eh3d-node-bungard-0.2.2-s3-eth-complete.bin.sha256` dans un même dossier depuis la [dernière release](https://github.com/JuanenRac/EH3D-NODE-BUNGARD/releases/latest) (0.2.2 à la rédaction ; prenez les noms les plus récents).
 
 Vérifiez le téléchargement dans PowerShell. Les deux valeurs doivent être égales ; sinon, n'utilisez pas le fichier.
 
 ```powershell
-(Get-FileHash .\eh3d-node-bungard-0.1.6-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-bungard-0.1.6-s3-eth-complete.bin.sha256
+(Get-FileHash .\eh3d-node-bungard-0.2.2-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-bungard-0.2.2-s3-eth-complete.bin.sha256
 ```
 
 Installez esptool, branchez la carte avec un câble USB de données et trouvez son port dans le Gestionnaire de périphériques (`COM5` est un exemple). Si le port n'apparaît pas, maintenez BOOT, appuyez sur RESET puis relâchez BOOT. `flash_id` doit répondre avant toute écriture.
@@ -78,7 +78,7 @@ Installez esptool, branchez la carte avec un câble USB de données et trouvez s
 ```powershell
 py -m pip install esptool
 py -m esptool --chip esp32s3 -p COM5 flash_id
-py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 eh3d-node-bungard-0.1.6-s3-eth-complete.bin
+py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 eh3d-node-bungard-0.2.2-s3-eth-complete.bin
 ```
 
 Le fichier `-complete.bin` s'écrit à l'adresse `0x0` et **écrase les réglages et utilisateurs enregistrés**. `-app.bin` sert uniquement à la page Firmware du panneau, une fois le nœud en marche.

@@ -30,7 +30,7 @@ The menu is on the left of a wide screen (the same layout as the panels of the A
 
 | Page | What it does |
 |---|---|
-| Status | Live: the link (program connected, logged in, armed), the queue and the bytes sent, the five lamps, the control unit's input lines, the spindle's speed and direction, and a warning while the node is finishing a job it holds. The only thing it does to the machine is the **stop button** (administrators): it empties the queue and switches the spindle and the drivers off, with or without a program connected |
+| Status | Live: the link (program connected, logged in, armed), the queue and the bytes sent, the five lamps, the control unit's input lines, the spindle's speed and direction, and a warning while the node is finishing a job it holds. The only thing it does to the machine is the **stop button** (anyone signed in): it empties the queue and switches the spindle and the drivers off, with or without a program connected |
 | Machine | The `machine` settings in four cards: **Link** (port, access token, open control, idle time, queue, whether it finishes the job it holds when the program goes away, and for how long at most), **Control unit** (TX, RX, DTR, DCD, RI, CTS, DSR and whether the transceiver inverts the lines), **Lamps** (the five pins and their polarity) and **Spindle** (top speed, PWM pin and frequency, run forward / reverse pins, single direction line, polarity, settling time between directions). Wrong values are shown next to their field |
 | Network | Ethernet or Wi-Fi (scan and join), fixed address or DHCP, the node's host name, the node's own access point |
 | Users | Create, change and delete users and roles; change the own password |

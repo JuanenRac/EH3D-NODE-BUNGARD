@@ -43,7 +43,7 @@ namespace {
 constexpr const char* kTag = "github_update";
 constexpr std::size_t kMaxApiResponse = 24 * 1024;   // the release's own JSON, a changelog included; anything bigger is not trusted
 constexpr std::size_t kMinFirmware = 100 * 1024;
-constexpr std::size_t kMaxFirmware = 0x300000;   // the size of an application slot in partitions.csv: a bigger image fits nowhere
+constexpr std::size_t kMaxFirmware = ota::kSlotBytes;
 // GitHub answers a download with a redirect to a storage server whose address is long and signed (the headers of that answer add up to more than 5 KB): the header buffer must hold them.
 // Its size, and why it is above 16384 bytes, is told in core/release_assets.hpp.
 int header_buffer() { return release::header_buffer_size(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)); }

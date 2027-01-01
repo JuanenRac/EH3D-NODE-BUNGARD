@@ -28,6 +28,7 @@ constexpr char kNamespace[] = "eh3d";
 constexpr char kSettingsKey[] = "config";
 constexpr char kUsersKey[] = "users";
 constexpr char kSetupCodeKey[] = "setup_code";
+constexpr char kLostKey[] = "lost";   // the store had to be erased: the panel says so until somebody saves the settings
 constexpr unsigned kHashIterations = 10000;
 
 std::mutex g_lock;
@@ -84,12 +85,15 @@ config::Settings first_settings() {
 
 void init() {
   esp_err_t err = nvs_flash_init();
+  bool lost = false;
   if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
     ESP_LOGW(kTag, "the NVS partition is unusable (%s): erasing it", esp_err_to_name(err));
     const esp_err_t erased = nvs_flash_erase();
     if (erased != ESP_OK) ESP_LOGE(kTag, "the NVS partition could not be erased: %s", esp_err_to_name(erased));
     err = nvs_flash_init();
+    lost = true;
   }
+  if (lost && err == ESP_OK && !write_blob(kLostKey, "1")) ESP_LOGE(kTag, "the loss of the settings could not be noted");
   // Without storage the node still starts, on the default settings and without remembering anything: it can be reached and set up again, which a node that aborts in a loop cannot.
   if (err != ESP_OK) ESP_LOGE(kTag, "the settings storage could not be started (%s): running on the defaults, nothing will be kept", esp_err_to_name(err));
   esp_read_mac(g_mac, ESP_MAC_WIFI_STA);
@@ -146,6 +150,18 @@ bool save_settings(const config::Settings& s) {
   g_settings = s;
   g_stored = true;
   return true;
+}
+
+bool settings_were_lost() {
+  std::string mark;
+  return read_blob(kLostKey, mark);
+}
+
+void settings_loss_seen() {
+  nvs_handle_t handle;
+  if (nvs_open(kNamespace, NVS_READWRITE, &handle) != ESP_OK) return;
+  if (nvs_erase_key(handle, kLostKey) == ESP_OK) nvs_commit(handle);
+  nvs_close(handle);
 }
 
 bool blob_read(const char* key, std::string& out) { return read_blob(key, out); }

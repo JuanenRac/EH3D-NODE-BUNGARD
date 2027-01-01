@@ -50,6 +50,8 @@ std::string status_json() {
       .field("sent", static_cast<long long>(bytes_sent())).field("lines", static_cast<int>(input_lines())).field("lamps", static_cast<int>(peek_lamps()))
       .field("spindle_rpm", static_cast<long long>(link.spindle_rpm)).field("spindle_reverse", link.spindle_reverse).field("draining", link.draining)
       .field("estop", link.estop).field("drive_silent", now.drive_silent)
+      .field("estop_off", stored != nullptr && !stored->machine.estop.enabled)
+      .field("settings_lost", store::settings_were_lost())
       .field("stopped", bungard::machine_stopped(link.armed, queue_size(), link.draining, spindle_rpm_now(), vfd_stopped()))
       .field("selfcheck", check.overall()).field("selfcheck_codes", check.codes()).end_object();
   return w.str();

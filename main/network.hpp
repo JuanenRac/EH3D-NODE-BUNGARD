@@ -24,6 +24,7 @@ struct Status {
   std::string ip, netmask, gateway, dns, mac;
   bool ap_active = false;
   bool ap_setup = false;              // the setup access point of a node that has no user yet
+  bool ap_rescue = false;             // the access point was opened because the node could not be reached
   std::string ap_ssid;
   int ap_channel = 0;
   int ap_clients = 0;
@@ -38,8 +39,8 @@ struct Status {
 bool start(const config::Settings& settings, const netplan::Plan& plan);
 
 // Whether the node can be reached: the station has an address, or an access point is up (its own address is 192.168.4.1).
-// If, `after_seconds` after the start, the node has no address and no access point of its own, it opens `rescue_plan`'s access point (the set-up one) so
-// that it can still be reached. Does nothing when the node already has an access point.
+// When the node has had no address and no access point of its own for `after_seconds` in a row, at the start or at any later time, it opens `rescue_plan`'s
+// access point (the set-up one) so that it can still be reached. Does nothing when the node already has an access point.
 void arm_rescue(const netplan::Plan& rescue_plan, int after_seconds);
 
 bool has_ip();

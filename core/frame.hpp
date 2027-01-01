@@ -71,6 +71,7 @@ enum class Error : std::uint8_t {
   EmergencyStop = 15,     // the emergency-stop input is pressed: nothing arms, writes or starts the spindle until it is released and the program arms again
   Locked = 16,            // the brake on wrong tokens holds the node locked: the Hello is not looked at until the wait is over
   UpdateBusy = 17,        // a new image is being installed: the machine cannot be armed until the node restarts
+  PanelStop = 18,         // somebody pressed the stop button of the panel: the machine was stopped and disarmed
 };
 
 inline std::uint16_t crc16(const std::uint8_t* data, std::size_t n, std::uint16_t crc = 0xFFFF) {

@@ -186,6 +186,8 @@ struct Settings {
   bool allow_plain_token = true;
   // the count of wrong tokens that outlives a connection (the firmware keeps one for the whole run); null: only the limit of one connection (max_bad_hellos) applies
   TokenBrake* brake = nullptr;
+  // the softer count of wrong tokens from every address together (`brake` is then the one of this address); null: none
+  TokenBrake* global_brake = nullptr;
 };
 
 // Time one byte takes on the line at 38400 baud 8N1 (10 bits), in microseconds: the filler bytes of a stream are the pauses of a job.
@@ -329,6 +331,12 @@ class Session {
   // An emergency stop that does not come over the link (the panel's stop button): everything stops now.
   void emergency_stop() { stop(); }
 
+  // The panel's stop button: everything stops and a program that is logged in is told why, so that it does not take the disarm for its own.
+  void panel_stop() {
+    stop();
+    if (authenticated_) error(Error::PanelStop);
+  }
+
   // The emergency-stop input (core/estop_input.hpp): `pressed` is what EstopInput says now. The press stops everything at once and tells a program that is connected;
   // while it lasts nothing arms, writes or starts the spindle, and the program is answered EmergencyStop. Letting go of the button does not arm the machine again: the program must send Arm.
   void on_estop(bool pressed) {
@@ -358,7 +366,9 @@ class Session {
  private:
   // The brake on wrong tokens that outlives a connection: while it is locked the Hello is not even looked at.
   bool brake_locked(std::uint32_t now_ms) {
-    if (settings_.brake == nullptr || !settings_.brake->locked(now_ms)) return false;
+    const bool own = settings_.brake != nullptr && settings_.brake->locked(now_ms);
+    const bool everybody = settings_.global_brake != nullptr && settings_.global_brake->locked(now_ms);
+    if (!own && !everybody) return false;
     error(Error::Locked);   // the program is told the node is locked, so it waits instead of trying again
     return true;
   }
@@ -390,6 +400,7 @@ class Session {
 
   void count_bad_hello(std::uint32_t now_ms) {
     if (settings_.brake != nullptr) settings_.brake->failed(now_ms);
+    if (settings_.global_brake != nullptr) settings_.global_brake->failed(now_ms);
     if (settings_.max_bad_hellos != 0 && ++bad_hellos_ >= settings_.max_bad_hellos) close_requested_ = true;
   }
 
@@ -412,6 +423,7 @@ class Session {
 
   void accept(std::uint32_t now_ms) {
     if (settings_.brake != nullptr && !settings_.token.empty()) settings_.brake->succeeded();
+    if (settings_.global_brake != nullptr && !settings_.token.empty()) settings_.global_brake->succeeded();
     authenticated_ = true;
     last_ms_ = now_ms;
     std::uint8_t p[11] = {info_.major, info_.minor, info_.patch};

@@ -62,13 +62,13 @@ The node is the DTE end of the cable. **An ESP32 pin is 3.3 V and RS-232 is abou
 
 The commands below use the `s3-eth` file. For the Wi-Fi board replace `s3-eth` with `s3-wifi`.
 
-Download `eh3d-node-bungard-0.1.6-s3-eth-complete.bin` and `eh3d-node-bungard-0.1.6-s3-eth-complete.bin.sha256` into one folder from the [latest release](https://github.com/JuanenRac/EH3D-NODE-BUNGARD/releases/latest) (0.1.6 when this was written; use the newest names).
+Download `eh3d-node-bungard-0.2.2-s3-eth-complete.bin` and `eh3d-node-bungard-0.2.2-s3-eth-complete.bin.sha256` into one folder from the [latest release](https://github.com/JuanenRac/EH3D-NODE-BUNGARD/releases/latest) (0.2.2 when this was written; use the newest names).
 
 Check the download in PowerShell. The two values must be equal; if not, do not use the file.
 
 ```powershell
-(Get-FileHash .\eh3d-node-bungard-0.1.6-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
-Get-Content .\eh3d-node-bungard-0.1.6-s3-eth-complete.bin.sha256
+(Get-FileHash .\eh3d-node-bungard-0.2.2-s3-eth-complete.bin -Algorithm SHA256).Hash.ToLower()
+Get-Content .\eh3d-node-bungard-0.2.2-s3-eth-complete.bin.sha256
 ```
 
 Install esptool, connect the board with a USB data cable and find its port in Device Manager (`COM5` below is an example). If the port does not appear, hold BOOT, press RESET and release BOOT. `flash_id` must answer before you write anything.
@@ -76,7 +76,7 @@ Install esptool, connect the board with a USB data cable and find its port in De
 ```powershell
 py -m pip install esptool
 py -m esptool --chip esp32s3 -p COM5 flash_id
-py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 eh3d-node-bungard-0.1.6-s3-eth-complete.bin
+py -m esptool --chip esp32s3 -p COM5 write_flash 0x0 eh3d-node-bungard-0.2.2-s3-eth-complete.bin
 ```
 
 The `-complete.bin` file goes to address `0x0` and **overwrites the stored settings and users**. The `-app.bin` file is only for the Firmware page of the panel, once the node runs.
