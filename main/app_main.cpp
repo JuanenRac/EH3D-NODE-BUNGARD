@@ -36,6 +36,7 @@ extern "C" {
 #include "core/factory_button.hpp"
 #include "estop.hpp"
 #include "core/netplan.hpp"
+#include "core/node_wiring.hpp"
 #include "improv_serial.hpp"
 #include "lamps.hpp"
 #include "link_server.hpp"
@@ -51,19 +52,21 @@ extern "C" {
 namespace {
 constexpr char kTag[] = "eh3d-node";
 
-// While the node has no user, says every 15 seconds how to set it up. The code appears only here, on the USB console.
+// Set when the emergency-stop input of the settings did not start: a new image with this is not confirmed.
+bool g_stop_input_failed = false;
+
+// While the node has no user, says every 15 seconds how to set it up. The code appears only here, on the USB console: it is printed, not logged, because the panel shows the log.
 void setup_reminder_task(void*) {
   for (;;) {
     if (!eh3d::store::users_empty()) vTaskDelete(nullptr);
     const eh3d::network::Status n = eh3d::network::status();
     if (eh3d::board::kHasWifi) {
-      ESP_LOGW(kTag, "SETUP: this node has no user yet. Join the Wi-Fi \"%s\", open http://192.168.4.1/ and enter the setup code %s", n.ap_ssid.empty() ? "EH3D-SETUP-..." : n.ap_ssid.c_str(),
-               eh3d::store::setup_code().c_str());
+      ESP_LOGW(kTag, "SETUP: this node has no user yet. Join the Wi-Fi \"%s\", open http://192.168.4.1/ and enter the setup code shown on the USB console", n.ap_ssid.empty() ? "EH3D-SETUP-..." : n.ap_ssid.c_str());
     } else {
       // a chip with no radio has no setup network: the node is reached by its cable
-      ESP_LOGW(kTag, "SETUP: this node has no user yet. Open http://%s/ from a computer on the same cable network and enter the setup code %s", n.ip.empty() ? "<the address the router gave the node>" : n.ip.c_str(),
-               eh3d::store::setup_code().c_str());
+      ESP_LOGW(kTag, "SETUP: this node has no user yet. Open http://%s/ from a computer on the same cable network and enter the setup code shown on the USB console", n.ip.empty() ? "<the address the router gave the node>" : n.ip.c_str());
     }
+    std::printf("SETUP: setup code %s\n", eh3d::store::setup_code().c_str());
     vTaskDelay(pdMS_TO_TICKS(15000));
   }
 }
@@ -113,11 +116,16 @@ void confirm_firmware_task(void* argument) {
       esp_ota_mark_app_invalid_rollback_and_reboot();
     }
     // A panel that is up is not enough: a node that cannot be reached (no address from the network, no access point of its own) would stay that way and need a cable to be rescued. The image
-    // is confirmed once the node can be reached, and goes back to the previous one when five minutes pass without.
+    // is confirmed once the node can be reached, and goes back to the previous one when five minutes pass without. The rescue access point does not count, and neither does an image whose
+    // stop input did not start.
+    if (g_stop_input_failed) {
+      ESP_LOGE(kTag, "the new firmware did not start the emergency-stop input: going back to the previous one");
+      esp_ota_mark_app_invalid_rollback_and_reboot();
+    }
     bool reachable = false;
     for (int waited = 0; waited < 300 && !reachable; waited += 5) {
       const eh3d::network::Status link = eh3d::network::status();
-      reachable = link.has_ip || link.ap_active;
+      reachable = eh3d::bungard::image_is_reachable(link.has_ip, link.ap_active, link.ap_rescue);
       if (!reachable) vTaskDelay(pdMS_TO_TICKS(5000));
     }
     if (!reachable) {
@@ -164,7 +172,10 @@ extern "C" void app_main() {
     eh3d::nodeguard::subsystem_up(eh3d::nodeguard::kSubSpindle);
     eh3d::nodeguard::subsystem_up(eh3d::nodeguard::kSubUart);
   }
-  if (!eh3d::estop_start(machine.estop)) ESP_LOGE(kTag, "the emergency-stop input did not start");
+  if (!eh3d::estop_start(machine.estop)) {
+    g_stop_input_failed = true;
+    ESP_LOGE(kTag, "the emergency-stop input did not start");
+  }
   for (const eh3d::config::Problem& warning : eh3d::config::machine_warnings(machine)) ESP_LOGW(kTag, "pin warning: %s (%s)", warning.path.c_str(), warning.code.c_str());
   if (pins_on) {
     if (!eh3d::uart_start(machine.uart, machine.stop, static_cast<std::size_t>(machine.link.queue_bytes))) ESP_LOGE(kTag, "the control unit line did not start");
@@ -173,8 +184,8 @@ extern "C" void app_main() {
 
   const eh3d::netplan::Plan plan = eh3d::netplan::plan_network(settings, setup, eh3d::store::setup_code(), eh3d::store::mac_tail(), eh3d::store::mac_sum());
   const bool network_ok = eh3d::network::start(settings, plan);
-  if (network_ok && !plan.ap.enabled) {
-    // Without an address after 90 s (no cable, no Wi-Fi it can join) the node would be unreachable: it opens the set-up access point again.
+  if (!plan.ap.enabled) {
+    // Without an address for 90 s in a row (no cable, no Wi-Fi it can join, a network part that did not start), at the start or later, the node would be unreachable: it opens the set-up access point again.
     eh3d::network::arm_rescue(eh3d::netplan::plan_network(settings, true, eh3d::store::setup_code(), eh3d::store::mac_tail(), eh3d::store::mac_sum()), 90);
   }
   if (!network_ok) ESP_LOGE(kTag, "the network could not be started: the node stays local");

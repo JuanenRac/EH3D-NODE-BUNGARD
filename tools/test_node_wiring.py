@@ -67,6 +67,65 @@ class StopAndDriveStateTests(unittest.TestCase):
         self.assertNotIn("no setting reads it yet", (ROOT / "core/board_p4_pins.hpp").read_text(encoding="utf-8"))
 
 
+class PanelStopAndReachTests(unittest.TestCase):
+    def test_the_panel_stop_comes_before_the_frames_already_received(self) -> None:
+        link = source("main/link_server.cpp")
+        loop = link.split("if (decoder.feed(rx[i], frame)) {", 1)[1].split("} while", 1)[0]
+        self.assertIn("bungard::apply_panel_stop(g_stop_request, session);", loop)
+        self.assertLess(loop.index("apply_panel_stop"), loop.index("session.on_frame"))
+        self.assertIn("!g_stop_request.load() && eh3d::enqueue(d, n)", link)
+
+    def test_the_link_brakes_each_address_on_its_own(self) -> None:
+        link = source("main/link_server.cpp")
+        self.assertIn("settings.brake = &g_brakes.of(peer, now_ms());", link)
+        self.assertIn("settings.global_brake = &g_brakes.everybody();", link)
+        self.assertIn("serve(fd, peer.sin_addr.s_addr);", link)
+
+    def test_the_setup_code_stays_out_of_the_log_of_the_panel(self) -> None:
+        reminder = source("main/app_main.cpp").split("void setup_reminder_task(void*) {", 1)[1].split("\n}", 1)[0]
+        for call in re.findall(r"ESP_LOG\w\(.*?\);", reminder, re.S):
+            self.assertNotIn("setup_code", call)
+        self.assertIn("std::printf(", reminder)
+
+    def test_the_setup_says_when_the_settings_were_not_saved(self) -> None:
+        setup = source("main/web_server.cpp")
+        self.assertIn('if (!store::save_settings(s)) return send_error(r, 500, "storage");', setup)
+        self.assertLess(setup.index("if (!store::save_settings(s))"), setup.index("store::user_add(user, password, auth::Role::kAdmin)"))
+
+    def test_the_rescue_access_point_is_watched_for_as_long_as_the_node_runs(self) -> None:
+        network = source("main/network.cpp")
+        task = network.split("void rescue_task(void*) {", 1)[1].split("\n}", 1)[0]
+        self.assertIn("RescueWatch", task)
+        self.assertIn("for (;;)", task)
+        main = source("main/app_main.cpp")
+        self.assertIn("if (!plan.ap.enabled) {", main)
+        self.assertNotIn("network_ok && !plan.ap.enabled", main)
+
+    def test_the_rescue_access_point_does_not_confirm_a_new_image(self) -> None:
+        main = source("main/app_main.cpp")
+        confirm = main.split("void confirm_firmware_task(void* argument) {", 1)[1].split("\n}", 1)[0]
+        self.assertIn("image_is_reachable(link.has_ip, link.ap_active, link.ap_rescue)", confirm)
+        self.assertIn("g_stop_input_failed", confirm)
+        self.assertIn("g_status.ap_rescue = true;", source("main/network.cpp"))
+
+    def test_both_ways_of_installing_take_the_same_largest_image(self) -> None:
+        for name in ("main/web_server.cpp", "main/github_update.cpp"):
+            self.assertIn("kMaxFirmware = ota::kSlotBytes;", source(name), name)
+        self.assertIn("kSlotBytes = 0x300000;", source("core/ota_slot.hpp"))
+        rows = re.findall(r"^ota_\d,\s*app,\s*ota_\d,\s*0x[0-9a-f]+,\s*(0x[0-9a-f]+)", (ROOT / "partitions.csv").read_text(encoding="utf-8"), re.M)
+        self.assertEqual(rows, ["0x300000", "0x300000"])
+
+    def test_a_panel_says_when_there_is_no_stop_input_and_when_the_settings_were_lost(self) -> None:
+        api = source("main/machine_api.cpp")
+        self.assertIn('.field("estop_off", ', api)
+        self.assertIn('.field("settings_lost", store::settings_were_lost())', api)
+        panel = source("panel/app.js")
+        self.assertIn('note(t("stEstopOff"), "bad")', panel)
+        self.assertIn('note(t("stSettingsLost"), "bad")', panel)
+        init = source("main/node_store.cpp").split("void init() {", 1)[1].split("\n}", 1)[0]
+        self.assertIn("write_blob(kLostKey", init)
+
+
 class HttpsOnlyModeTests(unittest.TestCase):
     """In https mode the two routes of the server update, which ask for the key of the node, never answer over plain HTTP."""
 

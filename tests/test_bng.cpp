@@ -508,6 +508,15 @@ static void test_pinout_and_frame_codes() {
   bool conflict = false;
   for (const config::Problem& p : bad) conflict = conflict || (p.path == "machine.vfd.stop" && p.code == "conflict");
   CHECK(conflict);
+
+  // one code for both directions is refused too
+  m.vfd.stop = s.machine.vfd.stop;
+  m.vfd.run_reverse = m.vfd.run_forward;
+  config::Problems same;
+  config::machine_validate(m, same);
+  bool both = false;
+  for (const config::Problem& p : same) both = both || (p.path == "machine.vfd.run_reverse" && p.code == "conflict");
+  CHECK(both);
 }
 
 int main() {

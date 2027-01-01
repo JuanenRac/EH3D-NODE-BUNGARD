@@ -13,6 +13,7 @@
 #include <vector>
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 
 #include "estop_input.hpp"
@@ -87,6 +88,83 @@ void apply_stop(StopInput& input, Session& session) {
   if (input.take()) session.on_estop(true);
   session.on_estop(input.level());
 }
+
+// What the link does with the panel's stop button before it takes a frame of the program: the frames that arrived behind the button are not obeyed, and the program is told.
+template <class Session>
+void apply_panel_stop(std::atomic<bool>& requested, Session& session) {
+  if (requested.exchange(false)) session.panel_stop();
+}
+
+// The brake on wrong tokens by address, so that somebody who guesses from one computer does not make the program on another one wait. Behind them a softer count for every address together
+// (four times the free tries, never more than ten seconds of wait) slows down a guesser who changes address. One client at a time: not thread safe.
+class AddressBrakes {
+ public:
+  static constexpr std::size_t kSlots = 8;
+  static constexpr std::uint32_t kEverybodyMaxWaitMs = 10000;
+
+  AddressBrakes() = default;
+  AddressBrakes(std::uint32_t free_tries, std::uint32_t first_wait_ms, std::uint32_t max_wait_ms)
+      : fresh_(free_tries, first_wait_ms, max_wait_ms),
+        everybody_(free_tries * 4, first_wait_ms < kEverybodyMaxWaitMs ? first_wait_ms : kEverybodyMaxWaitMs, max_wait_ms < kEverybodyMaxWaitMs ? max_wait_ms : kEverybodyMaxWaitMs) {
+    for (Slot& slot : slots_) slot.brake = fresh_;
+  }
+
+  // The brake of `address`; a new address takes the slot that was used longest ago, a locked one only when every slot is locked.
+  TokenBrake& of(std::uint32_t address, std::uint32_t now_ms) {
+    Slot* oldest = nullptr;
+    for (Slot& slot : slots_) {
+      if (slot.used != 0 && slot.address == address) {
+        slot.used = ++turn_;
+        return slot.brake;
+      }
+      if (oldest == nullptr || (oldest->brake.locked(now_ms) && !slot.brake.locked(now_ms)) || (oldest->brake.locked(now_ms) == slot.brake.locked(now_ms) && slot.used < oldest->used)) oldest = &slot;
+    }
+    oldest->address = address;
+    oldest->brake = fresh_;
+    oldest->used = ++turn_;
+    return oldest->brake;
+  }
+
+  TokenBrake& everybody() { return everybody_; }
+
+  // Whether anybody is locked out now (what the panel shows).
+  bool locked(std::uint32_t now_ms) const {
+    for (const Slot& slot : slots_)
+      if (slot.used != 0 && slot.brake.locked(now_ms)) return true;
+    return everybody_.locked(now_ms);
+  }
+
+ private:
+  struct Slot {
+    std::uint32_t address = 0;
+    std::uint64_t used = 0;
+    TokenBrake brake;
+  };
+  TokenBrake fresh_, everybody_;
+  Slot slots_[kSlots];
+  std::uint64_t turn_ = 0;
+};
+
+inline AddressBrakes address_brakes_from(const config::LinkSetting& link) {
+  return AddressBrakes(static_cast<std::uint32_t>(link.brake_free_tries), static_cast<std::uint32_t>(link.brake_first_wait_ms), static_cast<std::uint32_t>(link.brake_max_wait_ms));
+}
+
+// Watches whether the node can be reached, for as long as it runs: true once the node has been out of reach for `after_s` seconds in a row (at the start or later).
+class RescueWatch {
+ public:
+  explicit RescueWatch(std::uint32_t after_s) : after_s_(after_s) {}
+  bool update(bool reachable, std::uint32_t passed_s) {
+    lost_s_ = reachable ? 0 : lost_s_ + passed_s;
+    return lost_s_ >= after_s_;
+  }
+
+ private:
+  std::uint32_t after_s_, lost_s_ = 0;
+};
+
+// Whether a new image has been reached well enough to be confirmed: an address of the network, or an access point the settings ask for. The rescue access point does not count: it is
+// what a node opens when its own network does not work.
+inline bool image_is_reachable(bool has_ip, bool ap_active, bool ap_is_rescue) { return has_ip || (ap_active && !ap_is_rescue); }
 
 // The tasks that drive the machine: with one of them hung, nobody can be trusted to stop it or to say that it is armed, so the guard stops it itself and does not wait to restart.
 inline bool drives_the_machine(const std::vector<std::string>& tasks) {

@@ -44,6 +44,7 @@ extern "C" {
 #endif
 #include "core/backoff.hpp"
 #include "core/net_text.hpp"
+#include "core/node_wiring.hpp"
 
 namespace eh3d::network {
 namespace {
@@ -379,18 +380,24 @@ void open_rescue_access_point() {
   std::lock_guard<std::mutex> guard(g_lock);
   g_status.ap_active = true;
   g_status.ap_setup = true;
+  g_status.ap_rescue = true;
   g_status.ap_ssid = plan.ap.ssid;
   g_status.ap_channel = plan.ap.channel;
 }
 
 void rescue_task(void*) {
-  vTaskDelay(pdMS_TO_TICKS(g_rescue_after_s * 1000));
-  bool reachable;
-  {
-    std::lock_guard<std::mutex> guard(g_lock);
-    reachable = g_status.has_ip || g_status.ap_active;
+  constexpr std::uint32_t kLookEveryS = 5;
+  bungard::RescueWatch watch(static_cast<std::uint32_t>(g_rescue_after_s));
+  for (;;) {
+    vTaskDelay(pdMS_TO_TICKS(kLookEveryS * 1000));
+    bool reachable;
+    {
+      std::lock_guard<std::mutex> guard(g_lock);
+      reachable = g_status.has_ip || g_status.ap_active;
+    }
+    if (watch.update(reachable, kLookEveryS)) break;
   }
-  if (!reachable) open_rescue_access_point();
+  open_rescue_access_point();
   vTaskDelete(nullptr);
 }
 #endif  // EH3D_NET_WIFI

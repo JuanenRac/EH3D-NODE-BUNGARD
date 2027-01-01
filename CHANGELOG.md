@@ -8,6 +8,16 @@
 
 ### Fixed
 
+- **The stop button of the panel comes before the orders already received (not tried on a board):** frames that had arrived with it were still obeyed for some milliseconds. A logged-in program is now told why it was disarmed (new error 18, `PanelStop`; the program that drives the node has to name it).
+- The same code can no longer be set for run forward and run reverse of the drive (`machine.vfd.run_reverse`, `conflict`).
+- Wrong tokens on the control link are counted for each address, with a softer count for all of them together: somebody guessing from one computer made the legitimate program wait up to five minutes.
+- The set-up code is printed on the USB console and no longer written to the log that the panel shows to any signed-in user.
+- The rescue access point is watched for as long as the node runs, also when the network could not be started: it was decided once, 90 seconds after the start (not tried on a board).
+- A new image is no longer confirmed with only the rescue access point, or when the emergency-stop input did not start (not tried on a board).
+- The set-up answers an error when the settings cannot be written, instead of reporting success and restarting.
+- The panel upload and the installation from GitHub accept the same largest image (the size of the slot).
+- The Status page warns when the emergency-stop input is off, and when the settings store had to be erased.
+- Documents: who may press the stop button, what switching the slot can do (help of the Firmware page), the p4-eth profile, the file names of the flashing guide, the spindle with a drive on the RS-485 line when the node dies, and that what the module keeps is not encrypted.
 - **A stop of the drive on the RS-485 line is confirmed by its output frequency (not tried with a drive):** the late answer of a run order was taken as the answer of the stop, so the node could report a stopped spindle that was turning. The drive is now asked for its frequency until it says twice that it turns at nothing, told to stop again while it turns, and a stop not confirmed in 15 seconds is a fault.
 - **A run order is not repeated by itself (not tried with a drive):** after a stop that was not confirmed, a new run in the same direction sent the frequency but not the run command; a run order nobody answered was tried without end and the spindle would start when the line came back. It is now given up until the program orders it again.
 - The panel and the Status frame of the control link now say when the emergency-stop input is pressed and when the spindle drive does not answer or has not confirmed a stop.

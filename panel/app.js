@@ -574,7 +574,7 @@ function patchStatus() {
   setPill("st-p-auth", t(m.authenticated ? "stAuthYes" : "stAuthNo"), m.authenticated ? "ok" : "");
   setPill("st-p-armed", t(m.armed ? "stArmed" : "stDisarmed"), m.armed ? "warn" : "");
   const estop = document.getElementById("st-estop");
-  if (estop) estop.replaceChildren(...(m.estop ? [note(t("stEstop"), "bad")] : []));
+  if (estop) estop.replaceChildren(...(m.estop ? [note(t("stEstop"), "bad")] : []), ...(m.estop_off ? [note(t("stEstopOff"), "bad")] : []), ...(m.settings_lost ? [note(t("stSettingsLost"), "bad")] : []));
   const drive = document.getElementById("st-drive");
   if (drive) drive.replaceChildren(...(m.drive_silent ? [note(t("stDriveSilent"), "bad")] : []));
   const draining = document.getElementById("st-draining");
