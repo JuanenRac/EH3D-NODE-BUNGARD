@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **A Wi-Fi search no longer holds the stop button of the panel (not built or run on a board):** the search runs in a task of its own, so the web server goes on answering while it lasts. It is still refused while the machine is armed or finishing a job.
+
 ## [0.2.3] - The panel stop comes first, and safer link, update and drive (not tried on a board)
 
 ### Changed

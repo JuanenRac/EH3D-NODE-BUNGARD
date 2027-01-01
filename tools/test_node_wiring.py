@@ -58,7 +58,16 @@ class StopAndDriveStateTests(unittest.TestCase):
     def test_no_wifi_search_is_made_while_the_machine_is_armed(self) -> None:
         handler = source("main/web_server.cpp").split("get_wifi_scan(httpd_req_t* r) {", 1)[1].split("\n}", 1)[0]
         self.assertIn('if (link_state().armed || link_state().draining) return send_error(r, 409, "machine_armed");', handler)
-        self.assertLess(handler.index("link_state().armed"), handler.index("wifi_scan_json"))
+        self.assertLess(handler.index("link_state().armed"), handler.index("wifi_scan_task"))
+
+    def test_a_wifi_search_does_not_hold_the_task_of_the_web_server(self) -> None:
+        web = source("main/web_server.cpp")
+        handler = web.split("get_wifi_scan(httpd_req_t* r) {", 1)[1].split("\n}", 1)[0]
+        self.assertNotIn("wifi_scan_json", handler)
+        self.assertIn("httpd_req_async_handler_begin(r, &later)", handler)
+        task = web.split("void wifi_scan_task(void* arg) {", 1)[1].split("\n}", 1)[0]
+        self.assertIn("api::wifi_scan_json(data, error)", task)
+        self.assertIn("httpd_req_async_handler_complete(r);", task)
 
     def test_no_document_says_the_stop_input_is_still_to_be_built(self) -> None:
         for name, claim in (("docs/SCOPE.md", "No emergency-stop input yet"), ("docs/SCOPE.md", "signing key is still missing"), ("README.md", "Add the push-button input"),
