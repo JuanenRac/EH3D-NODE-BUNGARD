@@ -52,7 +52,7 @@ HTTP sur le port 80 et HTTPS sur le 443 avec un certificat que le nœud fabrique
 
 | Page | Signification |
 |---|---|
-| Status | Liaison, file, voyants, lignes d'entrée, broche ; la seule action sur la machine est le **bouton d'arrêt** (administrateurs). La page avertit quand l'entrée d'arrêt est enfoncée et quand le variateur de la broche ne répond pas. |
+| Status | Liaison, file, voyants, lignes d'entrée, broche ; la seule action sur la machine est le **bouton d'arrêt** (toute personne connectée). La page avertit quand l'entrée d'arrêt est enfoncée et quand le variateur de la broche ne répond pas. |
 | Machine | Quatre cartes : Liaison, Unité de commande, Voyants, Broche. Broches, port et file s'appliquent après redémarrage. |
 | Network | Ethernet ou Wi-Fi, DHCP ou adresse fixe, nom d'hôte, point d'accès, réseaux de secours. |
 | Users | Créer, modifier, supprimer utilisateurs et rôles ; changer son mot de passe (8 à 64 caractères). |
@@ -155,6 +155,7 @@ Trame d'erreur (0x84) de la liaison de commande :
 | 15 | Arrêt d'urgence enfoncé. |
 | 16 | Bloqué par le frein des mauvais jetons. |
 | 17 | Une image est en cours d'installation. |
+| 18 | Quelqu'un a appuyé sur le bouton d'arrêt du panneau : la machine a été arrêtée et désarmée. |
 
 Codes d'auto-contrôle (dans `selfcheck_codes` ; le verdict est `ok`, `warn` ou `fail`) :
 
