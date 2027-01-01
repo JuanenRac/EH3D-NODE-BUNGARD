@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.3] - The panel stop comes first, and safer link, update and drive (not tried on a board)
+
 ### Changed
 
 - **In the `https` web mode the two routes of the server update no longer answer over plain HTTP** (tested by reading the sources, not built or run on a board): a node that EH3D-SERVER updates has to be registered there with the scheme `https` and the fingerprint of its certificate confirmed. If the HTTPS server cannot start, the panel stays on plain HTTP and these two routes answer `403 https_required`.
