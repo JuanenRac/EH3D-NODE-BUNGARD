@@ -15,6 +15,7 @@ NEEDS = {
     "slot-copy": (6144, "copies a firmware slot"),
     "improv": (5120, "the Wi-Fi setup over USB"),
     "net-rescue": (6144, "brings the network back"),
+    "wifi-scan": (6144, "searches the Wi-Fi networks and answers the panel, over TLS too"),
     "setup-hint": (3072, "the lamp of the setup mode"),
     "boot-button": (3072, "the button of the board"),
     "confirm": (3072, "the confirm button"),

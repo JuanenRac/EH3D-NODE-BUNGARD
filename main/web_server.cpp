@@ -33,6 +33,8 @@ extern "C" {
 #include "esp_partition.h"
 #include "esp_system.h"
 #include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "mbedtls/sha256.h"
 #include "mbedtls/sha512.h"
 #include "sdkconfig.h"
@@ -533,14 +535,30 @@ esp_err_t put_config(httpd_req_t* r) {
   return send_error(r, 500, "storage");
 }
 
+// The search takes seconds: it runs in a task of its own with a copy of the request, so that the only task of the web server stays free for the stop button.
+void wifi_scan_task(void* arg) {
+  httpd_req_t* r = static_cast<httpd_req_t*>(arg);
+  {   // the strings are freed here: vTaskDelete does not run destructors
+    std::string data, error;
+    if (api::wifi_scan_json(data, error)) send_json(r, 200, data);
+    else send_error(r, 503, error.empty() ? "scan_failed" : error.c_str());
+  }
+  httpd_req_async_handler_complete(r);
+  vTaskDelete(nullptr);
+}
+
 esp_err_t get_wifi_scan(httpd_req_t* r) {
   Who who;
   if (!require(r, who, true, false)) return ESP_OK;
-  // the search holds the only task of the web server for seconds, and with it the stop button: none is made while the machine is armed or finishing a job
+  // the radio leaves its channel while it searches, and the program that drives the machine may be on it: none is made while the machine is armed or finishing a job
   if (link_state().armed || link_state().draining) return send_error(r, 409, "machine_armed");
-  std::string data, error;
-  if (!api::wifi_scan_json(data, error)) return send_error(r, 503, error.empty() ? "scan_failed" : error.c_str());
-  return send_json(r, 200, data);
+  httpd_req_t* later = nullptr;
+  if (httpd_req_async_handler_begin(r, &later) != ESP_OK) return send_error(r, 503, "scan_failed");
+  if (xTaskCreate(wifi_scan_task, "wifi-scan", 6144, later, 2, nullptr) != pdPASS) {
+    send_error(later, 503, "scan_failed");
+    httpd_req_async_handler_complete(later);
+  }
+  return ESP_OK;
 }
 
 esp_err_t get_status(httpd_req_t* r) {
